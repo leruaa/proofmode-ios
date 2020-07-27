@@ -1,0 +1,16 @@
+PODS:
+  - ObjectivePGP (0.15.0)
+
+DEPENDENCIES:
+  - ObjectivePGP
+
+SPEC REPOS:
+  trunk:
+    - ObjectivePGP
+
+SPEC CHECKSUMS:
+  ObjectivePGP: 35a73ed3253e7e2982184ea86b1ff6c5773d1299
+
+PODFILE CHECKSUM: 57de1ae9e6b129a1864409f0c3b2d3ac94b409ce
+
+COCOAPODS: 1.9.3
