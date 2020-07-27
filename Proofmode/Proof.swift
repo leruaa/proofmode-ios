@@ -1,0 +1,180 @@
+//
+//  Proofmode.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2020-07-22.
+//
+
+import Foundation
+import CryptoKit
+import ObjectivePGP
+import Photos
+
+// CryptoKit.Digest utils
+extension Digest {
+    var bytes: [UInt8] { Array(makeIterator()) }
+    var data: Data { Data(bytes) }
+
+    var hexStr: String {
+        bytes.map { String(format: "%02X", $0) }.joined()
+    }
+}
+
+class Proof: NSObject {
+    static let shared = Proof()
+    
+    private var pgpKey:Key?
+    
+    lazy var processingQueue: OperationQueue = {
+        var queue = OperationQueue()
+        queue.name = "Proof processing queue"
+        queue.maxConcurrentOperationCount = 1
+        return queue
+    }()
+    
+    override init() {
+        super.init()
+        do {
+            let s = try String(contentsOf: documentPath("pkr.asc"), encoding: .ascii)
+            let sd = try Armor.readArmored(s)
+            pgpKey = try ObjectivePGP.readKeys(from: sd).first
+        } catch {
+            print(error.localizedDescription)
+        }
+        
+        if pgpKey == nil {
+            // Generate new
+            let key = KeyGenerator().generate(for: "noone@proofmode.witness.org", passphrase: "password")
+            let kr = Keyring()
+            kr.import(keys: [key])
+            
+            do {
+                //try kr.export().write(to: documentPath("key.bin"))
+                try Armor.armored(key.export(keyType: .public), as: .publicKey).write(to: documentPath("pub.asc"), atomically: true, encoding: .ascii)
+                try Armor.armored(key.export(keyType: .secret), as: .secretKey).write(to: documentPath("pkr.asc"), atomically: true, encoding: .ascii)
+            } catch {
+                print(error.localizedDescription)
+            }
+            pgpKey = key
+        }
+    }
+    
+    func getProof(for photo: Photo, with data: Data?, force: Bool) -> String? {
+        guard
+            let pgpKey = pgpKey,
+            let data = data,
+            let hash = sha256(data: data),
+            let signatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: true),
+            let proofFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: true),
+            let proofSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: true)
+        else { return nil }
+
+        // Already has proof?
+        if FileManager.default.fileExists(atPath: signatureFileUrl.path) {
+            return hash
+        }
+        
+        guard force else { return nil } // No proof and no creation!
+
+        let showDeviceIds = Settings.shared.optionPhone
+        let showLocation = Settings.shared.optionLocation
+        let autoNotarize = Settings.shared.optionNotary
+        let showMobileNetwork = Settings.shared.optionNetwork
+        print("Building proof \(showDeviceIds) \(showLocation) \(autoNotarize) \(showMobileNetwork)")
+        
+        do {
+            // Sign the photo file (data)
+            let signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
+                return "password"
+            })
+            try signature.write(to: signatureFileUrl)
+            
+            // Build proof CSV File
+            try buildProof(writeHeaders: false).write(to: proofFileUrl, atomically: true, encoding: .ascii)
+            
+        } catch {
+             print(error.localizedDescription)
+        }
+        
+        do {
+            // Build proof CSV File
+            try buildProof(writeHeaders: false).write(to: proofFileUrl, atomically: true, encoding: .ascii)
+            
+            // Sign the proof file
+            let data = try Data(contentsOf: proofFileUrl)
+                let signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
+                return "password"
+            })
+            try signature.write(to: proofSignatureFileUrl)
+        } catch {
+             print(error.localizedDescription)
+        }
+
+        return hash
+    }
+    
+    private func buildProof(writeHeaders:Bool) -> String {
+        var proof:[String:String?] = [:]
+        
+        proof["IPv4"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV4)
+        proof["IPv6"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV6)
+        proof["DataType"] = DeviceInfo.getDeviceInfo(device: .DEVICE_DATA_TYPE)
+        
+        var result = String("")
+        
+        if writeHeaders {
+            for key in proof.keys {
+                result.append(key)
+                result.append(",")
+            }
+            result.append("\n")
+        }
+        
+        for key in proof.keys {
+            let val:String = proof[key] as? String ?? ""
+             // No commas allowed in CSV values
+            result.append(val.replacingOccurrences(of: ",", with: " "))
+            result.append(",")
+        }
+        result.append("\n")
+        
+        return result
+    }
+    
+    func sha256(file:String?) -> String? {
+        guard let file = file, FileManager.default.fileExists(atPath: file),
+            let data = FileManager.default.contents(atPath: file) else { return nil }
+        return SHA256.hash(data: data).hexStr
+    }
+    
+    func sha256(data:Data?) -> String? {
+        guard let data = data else { return nil }
+        return SHA256.hash(data: data).hexStr
+    }
+    
+    func documentPath(_ fileName:String) -> URL {
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        return paths[0].appendingPathComponent(fileName)
+    }
+
+    /**
+     Return the path for a file with name "fileName" where the original image is identified by hash. The file will be
+     created in the documents folder, in a subfolder named after the hash value.
+     */
+    public func documentPath(hash:String, fileName:String, create:Bool) -> URL? {
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        let path = paths[0].appendingPathComponent(hash, isDirectory: true)
+        if create, !FileManager.default.fileExists(atPath: path.path) {
+            do {
+                try FileManager.default.createDirectory(at: path, withIntermediateDirectories: false, attributes: .none)
+            } catch {
+                print(error.localizedDescription)
+            }
+        }
+        if FileManager.default.fileExists(atPath: path.path) {
+            return path.appendingPathComponent(fileName)
+        }
+        return nil
+    }
+
+}

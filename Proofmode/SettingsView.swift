@@ -1,0 +1,105 @@
+//
+//  SettingsView.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2020-07-17.
+//
+
+import SwiftUI
+
+struct SettingsView: View {
+    @EnvironmentObject var settings: Settings
+    
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Strengthen your media’s verifiability by adding data to your proof.")
+                        .font(.custom(Font.titleFont, size: 21))
+                        .fontWeight(.bold)
+                        .foregroundColor(Color("colorDarkGray"))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding()
+                    
+                    Text("Tap the icons to add or remove.")
+                        .font(.custom(Font.titleFont, size: 13))
+                        .fontWeight(.regular)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding()
+                    
+                    HStack {
+                        SettingsTileView(imageName: "ic_notary", title: "Notary", content: "Registration with a third party that your media exists", isSelected: self.$settings.optionNotary)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                        SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$settings.optionLocation)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                    }
+                    
+                    HStack {
+                        SettingsTileView(imageName: "ic_phone", title: "Phone", content: "Identification number of your phone", isSelected: self.$settings.optionPhone)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                        SettingsTileView(imageName: "ic_network", title: "Network", content: "Name of the network(s) you’re connected to", isSelected: self.$settings.optionNetwork)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                    }
+                }
+                .frame(width: geometry.size.width, alignment: .top)
+            }
+            .content
+            .frame(height: geometry.size.height, alignment: .top)
+        }
+            
+        .navigationBarTitle("Choose your settings", displayMode: .inline)
+    }
+}
+
+struct SettingsTileView: View {
+    var imageName: String
+    var title: String
+    var content: String
+    @Binding var isSelected: Bool
+    
+    var body: some View {
+        VStack(alignment: .center, spacing: 10) {
+            Button(action: {
+                self.isSelected.toggle()
+            }) {
+                ZStack {
+                    Circle().stroke(isSelected ? Color("colorPrimary") : Color.gray, lineWidth: isSelected ? 2 : 0.65)
+                        .frame(width: 39, height: 39)
+                    Image(imageName)
+                        .resizable()
+                        .frame(width: 20, height: 20, alignment: .center)
+                        .accentColor(isSelected ? Color("colorPrimary") : Color.gray)
+                    if isSelected {
+                        Image("ic_selected")
+                            .resizable()
+                            .frame(width: 11, height: 11, alignment: .center)
+                            .offset(x: 17, y: 14)
+                            .accentColor(Color("colorPrimary"))
+                    }
+                }
+            }
+            Text(title)
+                .font(Font.system(size: 13).smallCaps())
+                .fontWeight(.regular)
+                .foregroundColor(.black)
+                .multilineTextAlignment(.center)
+                .lineLimit(nil)
+            
+            Text(content)
+                .font(Font.system(size: 13))
+                .fontWeight(.regular)
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+                .lineLimit(nil)
+        }.padding()
+    }
+}
+
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        SettingsView()
+    }
+}

@@ -1,0 +1,298 @@
+//
+//  ShareProofView.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2020-07-24.
+//
+
+import SwiftUI
+import Photos
+
+struct ShareProofView: View {
+    @Environment(\.presentationMode) var mode: Binding<PresentationMode>
+    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+    @State var showBasicInfo = false
+    @State var showRobustInfo = false
+    @State var sendMedia = true
+    @State var showShareSheet = false
+    @State var itemsToShare:[Any]? = nil {
+        didSet {
+            showShareSheet = itemsToShare?.count ?? 0 > 0
+        }
+    }
+    
+    var body: some View {
+        ZStack {
+            VStack(alignment: .center, spacing: 15) {
+                Text("Proof found! Choose what level of proof to share.")
+                    .font(.custom(Font.titleFont, size: 21))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.center)
+                
+                Image("ic_basic")
+                
+                Text("Basic")
+                    .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                    .fontWeight(.bold)
+                    .foregroundColor(.black)
+                    .multilineTextAlignment(.center)
+                
+                ZStack(alignment: .bottomTrailing) {
+                    Text("Shares a fingerprint of your media to establish that it exists.")
+                        .font(.custom(Font.bodyFont, size: 13))
+                        .fontWeight(.regular)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                    Button(action: {
+                        withAnimation {
+                            self.showBasicInfo = true
+                        }
+                    }) {
+                        Image("ic_info")
+                    }.foregroundColor(Color("colorAccent"))
+                }
+                
+                Button(action: {
+                    self.shareBasic(self.photos)
+                }) {
+                    Text("Share basic")
+                        .font(Font.system(size: 13).smallCaps())
+                        .foregroundColor(.black)
+                        .padding(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15)
+                                .stroke(Color.black, lineWidth: 2)
+                                .frame(height: 30)
+                    )
+                }.frame(height: 30)
+                
+                Image("ic_robust")
+                
+                Text("Robust")
+                    .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                    .fontWeight(.bold)
+                    .foregroundColor(.black)
+                    .multilineTextAlignment(.center)
+                
+                ZStack(alignment: .bottomTrailing) {
+                    Text("Shares everything that you\'ve enabled ProofMode to capture in a cryptographically signed file.")
+                        .font(.custom(Font.bodyFont, size: 13))
+                        .fontWeight(.regular)
+                        .foregroundColor(.black)
+                        .multilineTextAlignment(.center)
+                    Button(action: {
+                        self.showRobustInfo = true
+                    }) {
+                        Image("ic_info")
+                    }.foregroundColor(Color("colorAccent"))
+                }
+                
+                Button(action: {
+                    self.shareRobust(self.photos)
+                }) {
+                    Text("Share robust")
+                        .font(Font.system(size: 13).smallCaps())
+                        .foregroundColor(.black)
+                        .padding(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15)
+                                .stroke(Color.black, lineWidth: 2)
+                                .frame(height: 30)
+                    )
+                }.frame(height: 30)
+            }
+            .padding()
+            .scrollable()
+
+            // Basic info dialog
+            if self.showBasicInfo {
+                ZStack {
+                    Color.black.opacity(0.4)
+                        .edgesIgnoringSafeArea(.vertical)
+                        .onTapGesture {
+                            withAnimation {
+                                self.showBasicInfo = false
+                            }
+                    }
+                    
+                    VStack(spacing: 8) {
+                        Image("ic_basic")
+                        
+                        Text("Basic")
+                            .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                            .fontWeight(.bold)
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.center)
+                        
+                        Text("Shares a fingerprint of your media to establish that it exists.")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.center)
+                        
+                        Text("• Doesn’t include personal info\n• No trust is needed\n• Short enough to send in a text")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .italic()
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.leading)
+                        
+                        Button(action: {
+                            withAnimation {
+                                self.showBasicInfo = false
+                            }
+                        }) {
+                            Text("Got it")
+                                .font(Font.system(size: 13).smallCaps())
+                                .foregroundColor(.black)
+                                .padding(8)
+                        }.frame(height: 30)
+                    }
+                    .padding()
+                    .frame(width: 300)
+                    .background(Color.white)
+                    .cornerRadius(20).shadow(radius: 20)
+                }
+            }
+            
+            // Robust info dialog
+            if showRobustInfo {
+                ZStack {
+                    Color.black.opacity(0.4)
+                        .edgesIgnoringSafeArea(.vertical)
+                        .onTapGesture {
+                            withAnimation {
+                                self.showRobustInfo = false
+                            }
+                    }
+                    
+                    VStack(spacing: 8) {
+                        Image("ic_robust")
+                        
+                        Text("Robust")
+                            .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                            .fontWeight(.bold)
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.center)
+                        
+                        Text("Shares everything that you\'ve enabled ProofMode to capture in a cryptographically signed file.")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.center)
+                        
+                        Text("• Reveals personal identifying info\n• Share with someone you trust\n• Requires internet access\n• Shares .csv file with data, PGP, and unique fingerprint")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .italic()
+                            .foregroundColor(.black)
+                            .multilineTextAlignment(.leading)
+                        
+                        HStack {
+                            Button(action: {
+                                withAnimation {
+                                    self.sendMedia.toggle()
+                                }
+                            }) {
+                                if sendMedia {
+                                    Image(systemName: "checkmark.square.fill").foregroundColor(Color("colorAccent"))
+                                } else {
+                                    Image(systemName: "square").foregroundColor(.black)
+                                }
+                            }
+                            Text("Share media with proof")
+                                .font(.custom(Font.bodyFont, size: 13))
+                                .fontWeight(.regular)
+                                .foregroundColor(.black)
+                                .multilineTextAlignment(.leading)
+                        }
+                        
+                        Button(action: {
+                            withAnimation {
+                                self.showRobustInfo = false
+                            }
+                        }) {
+                            Text("Got it")
+                                .font(Font.system(size: 13).smallCaps())
+                                .foregroundColor(.black)
+                                .padding(8)
+                        }.frame(height: 30)
+                    }
+                    .padding()
+                    .frame(width: 300)
+                    .background(Color.white)
+                    .cornerRadius(20).shadow(radius: 20)
+                }
+            }
+            
+        }
+        .sheet(isPresented: $showShareSheet) {
+            ShareSheet(parent: self, sharedItems: self.itemsToShare)
+        }
+            
+        .navigationBarBackButtonHidden(true)
+        .navigationBarItems(trailing:
+            HStack {
+                Button(action: {
+                    withAnimation {
+                        self.mode.wrappedValue.dismiss()
+                    }
+                }) {
+                    Image(systemName: "xmark")
+                        .imageScale(.large)
+                }
+                
+            }
+        )
+    }
+    
+    func shareBasic(_ photos:PhotoCollection) {
+        var toShare:[Any] = []
+        for photo in photos.photos {
+            toShare.append(basicShareItem(photo))
+        }
+        guard toShare.count > 0 else { return }
+        itemsToShare = toShare
+        showShareSheet = true
+    }
+    
+    func shareRobust(_ photos:PhotoCollection) {
+        var toShare:[Any] = []
+        for photo in photos.photos {
+            toShare.append(basicShareItem(photo))
+            if let hash = photo.photoHash {
+                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: false) as Any)
+                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: false) as Any)
+                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: false) as Any)
+            }
+        }
+        guard toShare.count > 0 else { return }
+        itemsToShare = toShare
+        showShareSheet = true
+    }
+    
+    func basicShareItem(_ photo: Photo) -> String {
+        return "\(photo.filenameOrDefault) was last modified at \(photo.modified ?? "<>") and has a SHA-256 hash of \(photo.photoHash ?? "<>")"
+    }
+}
+
+struct ShareProofView_Previews: PreviewProvider {
+    static var previews: some View {
+        ShareProofView()
+    }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    var parent: ShareProofView?
+    var sharedItems: [Any]?
+    
+    func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {
+        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: nil)
+        return vc
+    }
+    
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
+        
+    }
+}
