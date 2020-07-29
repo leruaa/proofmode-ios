@@ -14,25 +14,42 @@ class Photo: NSObject {
         super.init()
     }
     
-    func load(force:Bool, done:@escaping ()->Void) {
+    func load(force:Bool, done:@escaping (Bool)->Void) {
         let options = PHImageRequestOptions()
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .none
-        PHImageManager.default().requestImage(for: self.asset, targetSize: PHImageManagerMaximumSize, contentMode: .default, options: options) { (image, details) in
-            if let data = image?.pngData() {
-                self.photoHash = Proof.shared.getProof(for: self, with: data, force: force)
-                let resources = PHAssetResource.assetResources(for: self.asset)
-                if let modifyDate = self.asset.modificationDate {
-                    self.modified = PhotoProcessingOperation.dateFormatter.string(from: modifyDate)
-                }
-                self.fileName = resources.first?.originalFilename
-                if self.fileName == nil {
-                    if let creationDate = self.asset.creationDate {
-                        self.fileName = PhotoProcessingOperation.dateFormatter.string(from: creationDate)
-                    }
+        if let originalPhoto = PHAssetResource.assetResources(for: self.asset).first(where: { (resource) -> Bool in
+            resource.type == .photo
+        }) {
+            // Get modification date and original file name
+            //
+            if let modifyDate = self.asset.modificationDate {
+                self.modified = PhotoProcessingOperation.dateFormatter.string(from: modifyDate)
+            }
+            self.fileName = originalPhoto.originalFilename
+            if self.fileName == nil {
+                if let creationDate = self.asset.creationDate {
+                    self.fileName = PhotoProcessingOperation.dateFormatter.string(from: creationDate)
                 }
             }
-            done()
+            
+            let options = PHAssetResourceRequestOptions()
+            options.isNetworkAccessAllowed = false
+            
+            var data = Data()
+            PHAssetResourceManager.default().requestData(for: originalPhoto, options: options, dataReceivedHandler: { (chunk) in
+                data.append(chunk)
+            }) { (error) in
+                if error == nil {
+                    self.data = data
+                    self.photoHash = Proof.shared.getProof(for: self, with: data, force: force)
+                    done(true)
+                } else {
+                    done(false)
+                }
+            }
+        } else {
+            done(false)
         }
     }
         

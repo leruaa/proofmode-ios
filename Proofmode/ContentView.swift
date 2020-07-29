@@ -149,7 +149,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
             picker.dismiss(animated: true, completion: nil)
             if let asset = info[.phAsset] as? PHAsset {
                 let photo = Photo(asset: asset)
-                photo.load(force: false) {
+                photo.load(force: false) { success in
                     self.parent.parent?.photos.photos = [photo]
                     if !photo.hasProof {
                         self.parent.currentScreen = "NoProofView"

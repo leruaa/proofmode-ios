@@ -52,7 +52,7 @@ class PhotoProcessingOperation: Operation {
         guard !isCancelled else { return }
 
         state = .isExecuting
-        photo.load(force: true) {
+        photo.load(force: true) { success in
             self.state = .isFinished
         }
     }

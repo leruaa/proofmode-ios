@@ -265,6 +265,11 @@ struct ShareProofView: View {
                 toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: false) as Any)
                 toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: false) as Any)
                 toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: false) as Any)
+                
+                // Send original image as well?
+                if sendMedia, let data = photo.data, let image = UIImage(data: data) {
+                    toShare.append(image)
+                }
             }
         }
         guard toShare.count > 0 else { return }
