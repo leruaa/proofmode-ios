@@ -10,7 +10,7 @@ import Photos
 
 class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
     static let shared = MediaWatcher()
-
+    
     var lastPhotoLibraryFetchResult:PHFetchResult<PHAsset>? = nil
     
     fileprivate override init() {
@@ -26,31 +26,34 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
     }
     
     func update() {
-        //TODO
+        //TODO - When starting, figure out what images we haven't processed yet and add those...
     }
     
     func photoLibraryDidChange(_ changeInstance: PHChange) {
         guard
             let last = lastPhotoLibraryFetchResult,
             let fetchResultChangeDetails = changeInstance.changeDetails(for: last) else {
-                print("No change in fetchResultChangeDetails")
                 return;
         }
-        print("Contains changes")
         lastPhotoLibraryFetchResult = fetchResultChangeDetails.fetchResultAfterChanges
- 
-        //        // Is doProof on?
-        //        if Settings.shared.isOn {
-        let completedOperation = BlockOperation {
-            DispatchQueue.main.async {
-                print("done")
+        guard fetchResultChangeDetails.insertedObjects.count > 0 else {return} // No new ones
+
+        print("Processing new photos(s)")
+
+        // Is automatic proof generation on?
+        if Settings.shared.isOn {
+            let completedOperation = BlockOperation {
+                DispatchQueue.main.async {
+                    print("Processing done")
+                }
             }
+            for asset in fetchResultChangeDetails.insertedObjects {
+                print("Processing photo \(asset.localIdentifier)")
+                let op = PhotoProcessingOperation(photo: Photo(asset: asset))
+                completedOperation.addDependency(op)
+                Proof.shared.processingQueue.addOperation(op)
+            }
+            Proof.shared.processingQueue.addOperation(completedOperation)
         }
-        for asset in fetchResultChangeDetails.insertedObjects {
-            let op = PhotoProcessingOperation(photo: Photo(asset: asset))
-            completedOperation.addDependency(op)
-            Proof.shared.processingQueue.addOperation(op)
-        }
-        Proof.shared.processingQueue.addOperation(completedOperation)
-     }
+    }
 }
