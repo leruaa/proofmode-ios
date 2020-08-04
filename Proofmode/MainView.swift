@@ -66,10 +66,9 @@ struct MainView: View {
                             Image("img_home-off")
                                 .resizable(capInsets: EdgeInsets(top: 0, leading: 50, bottom: 0, trailing: 50), resizingMode: .stretch)
                                 .aspectRatio(contentMode: .fill)
-                                .clipped()
-                        }.frame(width: geo.size.width * 1, height: geo.size.height, alignment: .top)
-                            .clipped()
-                    }.frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                                .background(Color.black)
+                        }.frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                        }.frame(width: geo.size.width, height: geo.size.height, alignment: .top).background(Color.red)
                     
                     VStack {
                     VStack {

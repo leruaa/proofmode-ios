@@ -39,7 +39,7 @@ class Proof: NSObject {
             let sd = try Armor.readArmored(s)
             pgpKey = try ObjectivePGP.readKeys(from: sd).first
         } catch {
-            print(error.localizedDescription)
+            //print(error.localizedDescription)
         }
         
         if pgpKey == nil {
