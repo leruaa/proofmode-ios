@@ -2,15 +2,21 @@ PODS:
   - ObjectivePGP (0.15.0)
 
 DEPENDENCIES:
-  - ObjectivePGP
+  - ObjectivePGP (from `https://github.com/krzyzanowskim/ObjectivePGP.git`, commit `0867be87`)
 
-SPEC REPOS:
-  trunk:
-    - ObjectivePGP
+EXTERNAL SOURCES:
+  ObjectivePGP:
+    :commit: 0867be87
+    :git: https://github.com/krzyzanowskim/ObjectivePGP.git
+
+CHECKOUT OPTIONS:
+  ObjectivePGP:
+    :commit: 0867be87
+    :git: https://github.com/krzyzanowskim/ObjectivePGP.git
 
 SPEC CHECKSUMS:
   ObjectivePGP: 35a73ed3253e7e2982184ea86b1ff6c5773d1299
 
-PODFILE CHECKSUM: 57de1ae9e6b129a1864409f0c3b2d3ac94b409ce
+PODFILE CHECKSUM: 48211089ed2eaa6ca75b80cec98ecca8550452b9
 
 COCOAPODS: 1.9.3
