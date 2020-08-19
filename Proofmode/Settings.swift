@@ -12,6 +12,9 @@ class Settings: ObservableObject {
     static let shared = Settings()
     
     // MARK: -
+    @Published var onboarded: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) {
+        didSet { UserDefaults.standard.set(self.onboarded, forKey: UserDefaults.PREF_ONBOARDED) }
+    }
     @Published var isOn: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false) {
         didSet { UserDefaults.standard.set(self.isOn, forKey: UserDefaults.PREF_OPTION_ON) }
     }
@@ -55,6 +58,7 @@ extension EnvironmentValues {
 }
 
 extension UserDefaults {
+    static let PREF_ONBOARDED = "onboarded"
     static let PREF_OPTION_ON = "isOn"
     static let PREF_OPTION_NOTARY = "autoNotarize"
     static let PREF_OPTION_LOCATION = "trackLocation"

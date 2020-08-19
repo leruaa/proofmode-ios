@@ -10,11 +10,15 @@ import MobileCoreServices
 import Photos
 
 struct ContentView: View {
+    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+
     @State var showDrawer = false
-    @State var currentScreen:String? = "Home"
+    @State var currentScreen:String?
     @State var showPhotoPicker = false
     
-    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+    init() {
+        _currentScreen = State(initialValue: Settings.shared.onboarded ? "Home" : "Onboarding")
+    }
     
     var body: some View {
         let drag = DragGesture()
@@ -54,9 +58,14 @@ struct ContentView: View {
                                     .zIndex(3)
                                 
                             }
+
+                            // Onboarding (invisible, just for navigation)
+                            NavigationLink(destination: HowItWorksView(onboarding: true), tag: "Onboarding", selection: self.$currentScreen) {
+                                EmptyView()
+                            }
                             
                             // Links from drawer menu (invisible, just for navigation)
-                            NavigationLink(destination: HowItWorksView(), tag: "HowItWorks", selection: self.$currentScreen) {
+                            NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreen) {
                                 EmptyView()
                             }
                             NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreen) {
