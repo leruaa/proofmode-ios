@@ -228,7 +228,7 @@ struct ShareProofView: View {
             
         }
         .sheet(isPresented: $showShareSheet) {
-            ShareSheet(parent: self, sharedItems: self.itemsToShare)
+            ShareSheet(sharedItems: self.itemsToShare)
         }
             
         .navigationBarBackButtonHidden(true)
@@ -285,19 +285,5 @@ struct ShareProofView: View {
 struct ShareProofView_Previews: PreviewProvider {
     static var previews: some View {
         ShareProofView()
-    }
-}
-
-struct ShareSheet: UIViewControllerRepresentable {
-    var parent: ShareProofView?
-    var sharedItems: [Any]?
-    
-    func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {
-        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: nil)
-        return vc
-    }
-    
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
-        
     }
 }

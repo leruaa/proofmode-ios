@@ -24,12 +24,12 @@ class Photo: NSObject {
             // Get modification date and original file name
             //
             if let modifyDate = self.asset.modificationDate {
-                self.modified = PhotoProcessingOperation.dateFormatter.string(from: modifyDate)
+                self.modified = Util.dateFormatter.string(from: modifyDate)
             }
             self.fileName = originalPhoto.originalFilename
             if self.fileName == nil {
                 if let creationDate = self.asset.creationDate {
-                    self.fileName = PhotoProcessingOperation.dateFormatter.string(from: creationDate)
+                    self.fileName = Util.dateFormatter.string(from: creationDate)
                 }
             }
             

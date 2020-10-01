@@ -36,8 +36,8 @@ class Proof: NSObject {
         super.init()
         do {
             let s = try String(contentsOf: documentPath("pkr.asc"), encoding: .ascii)
-            let sd = try Armor.readArmored(s)
-            pgpKey = try ObjectivePGP.readKeys(from: sd).first
+            let privateKey = try Armor.readArmored(s)
+            pgpKey = try ObjectivePGP.readKeys(from: privateKey).first
         } catch {
             //print(error.localizedDescription)
         }
@@ -53,10 +53,20 @@ class Proof: NSObject {
                 try Armor.armored(key.export(keyType: .public), as: .publicKey).write(to: documentPath("pub.asc"), atomically: true, encoding: .ascii)
                 try Armor.armored(key.export(keyType: .secret), as: .secretKey).write(to: documentPath("pkr.asc"), atomically: true, encoding: .ascii)
             } catch {
-                print(error.localizedDescription)
+                //print(error.localizedDescription)
             }
             pgpKey = key
         }
+    }
+    
+    func getPublicKeyString() -> String? {
+        var retVal:String? = nil
+        do {
+            retVal = try String(contentsOf: documentPath("pub.asc"), encoding: .ascii)
+        } catch {
+            //print(error.localizedDescription)
+        }
+        return retVal
     }
     
     func getProof(for photo: Photo, with data: Data?, force: Bool) -> String? {
@@ -88,17 +98,13 @@ class Proof: NSObject {
                 return "password"
             })
             try signature.write(to: signatureFileUrl)
-            
-            // Build proof CSV File
-            try buildProof(writeHeaders: false).write(to: proofFileUrl, atomically: true, encoding: .ascii)
-            
         } catch {
              print(error.localizedDescription)
         }
         
         do {
             // Build proof CSV File
-            try buildProof(writeHeaders: false).write(to: proofFileUrl, atomically: true, encoding: .ascii)
+            try buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork).write(to: proofFileUrl, atomically: true, encoding: .ascii)
             
             // Sign the proof file
             let data = try Data(contentsOf: proofFileUrl)
@@ -113,8 +119,24 @@ class Proof: NSObject {
         return hash
     }
     
-    private func buildProof(writeHeaders:Bool) -> String {
+    private func buildProof(photo:Photo, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> String {
         var proof:[String:String?] = [:]
+        
+        if let filePath = photo.fileName {
+            proof["File Path"] = filePath
+        }
+        if let hash = photo.photoHash {
+            proof["File Hash SHA256"] = hash
+        }
+        if let modified = photo.modified {
+            proof["File Modified"] = modified
+        }
+        proof["Proof Generated"] = Util.dateFormatter.string(from: Date())
+        
+        if showDeviceIds {
+            proof["DeviceID"] = DeviceInfo.getDeviceId()
+            proof["DeviceID Vendor"] = DeviceInfo.getVendorIdentifier()
+        }
         
         proof["IPv4"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV4)
         proof["IPv6"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV6)

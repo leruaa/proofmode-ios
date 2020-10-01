@@ -15,7 +15,21 @@ struct ContentView: View {
     
     @State var showDrawer = false
     @State var currentScreen:String? = "Home"
-    @State var showPhotoPicker = false
+    @State var showMenu = false
+    @State var menuTop:CGFloat = 0
+    @State var menuRight:CGFloat = 0
+    
+    /**
+     Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
+     */
+    @State var showSheet = false
+    @State var showShareSheet = false
+    @State var itemsToShare:[Any]? = nil {
+        didSet {
+            showShareSheet = itemsToShare?.count ?? 0 > 0
+            showSheet = showShareSheet
+        }
+    }
     
     var body: some View {
         let drag = DragGesture()
@@ -30,6 +44,13 @@ struct ContentView: View {
             .onEnded {
                 withAnimation {
                     self.showDrawer = false
+                }
+        }
+        
+        let closeMenuTap = TapGesture()
+            .onEnded {
+                withAnimation {
+                    self.showMenu = false
                 }
         }
         
@@ -61,6 +82,40 @@ struct ContentView: View {
                                         .transition(.move(edge: .leading))
                                         .accentColor(Color("colorAccent"))
                                         .zIndex(3)
+                                }
+                                
+                                // Menu background. Tap on it to close the menu.
+                                if self.showMenu {
+                                    ZStack(alignment: .topTrailing) {
+                                        Color(.black).opacity(0.2).gesture(closeMenuTap)
+                                        VStack(alignment: .leading, spacing: 0) {
+                                            Button(action: {
+                                                //withAnimation {
+                                                self.showMenu = false
+                                                self.showDrawer = false
+                                                //}
+                                                DispatchQueue.main.async {
+                                                    withAnimation {
+                                                        self.showSheet = true
+                                                    }
+                                                }
+                                            }) {
+                                                Text("Open Photo")
+                                            }
+                                            .foregroundColor(.black).padding()
+                                            
+                                            Button(action: {
+                                                withAnimation {
+                                                    self.showMenu = false
+                                                    self.showDrawer = false
+                                                    self.sharePublicKey()
+                                                }
+                                            }) {
+                                                Text("Share Public Key...")
+                                            }
+                                            .foregroundColor(.black).padding()
+                                        }.background(Color.white).offset(x: -(geometry.size.width - self.menuRight), y: self.menuTop)
+                                    }.zIndex(10)
                                 }
                                 
                                 // Links from drawer menu (invisible, just for navigation)
@@ -99,24 +154,47 @@ struct ContentView: View {
                                         Image(systemName: "line.horizontal.3")
                                             .imageScale(.large)
                                     }
+                                    .padding()
                                 }
                             },
                                             trailing:
                             HStack {
                                 Button(action: {
                                     withAnimation {
-                                        self.showDrawer = false
-                                        self.showPhotoPicker.toggle()
+                                        self.showMenu.toggle()
                                     }
                                 }) {
-                                    Image(systemName: "lock.shield")
-                                        .imageScale(.large)
+                                    GeometryReader { geometry in
+                                        self.menuButton(geometry: geometry)
+                                    }
                                 }
-                        })
-                    }.sheet(isPresented: self.$showPhotoPicker) {
-                        PhotoPicker(parent: self, currentScreen: self.$currentScreen)
+                                .padding()
+                            }
+                        )
+                    }
+                    .sheet(isPresented: self.$showSheet) {
+                        if self.showShareSheet {
+                            ShareSheet(sharedItems: self.itemsToShare)
+                        } else {
+                            PhotoPicker(parent: self, currentScreen: self.$currentScreen)
+                        }
                     }
                 }
+        }
+    }
+    
+    private func menuButton(geometry: GeometryProxy) -> some View {
+        let frame = geometry.frame(in: CoordinateSpace.global)
+        self.menuTop = frame.origin.y + frame.size.height + 10
+        self.menuRight = frame.origin.x + frame.size.width
+        return Image(systemName: "chevron.down.circle")
+            .imageScale(.large)
+            .contentShape(Rectangle())
+    }
+    
+    private func sharePublicKey() {
+        if let publicKeyString = Proof.shared.getPublicKeyString() {
+            self.itemsToShare = [ publicKeyString ]
         }
     }
 }

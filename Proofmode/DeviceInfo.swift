@@ -7,8 +7,26 @@
 
 import UIKit
 import CoreTelephony
+import AdSupport
+import CryptoKit
 
 class DeviceInfo {
+   
+    public static func getDeviceId() -> String {
+        let uuid = ASIdentifierManager.shared().advertisingIdentifier
+        let md5 = Insecure.MD5.hash(data: uuid.uuidString.data(using: .utf8)!)
+        let val = abs(md5.hashValue)
+        return String(val, radix: 36, uppercase: false)
+    }
+
+    public static func getVendorIdentifier() -> String {
+        if let uuid = UIDevice.current.identifierForVendor {
+            let md5 = Insecure.MD5.hash(data: uuid.uuidString.data(using: .utf8)!)
+            let val = abs(md5.hashValue)
+            return String(val, radix: 36, uppercase: false)
+        }
+        return ""
+    }
     
     public static func getDeviceInfo(device:Device) -> String? {
         switch device {

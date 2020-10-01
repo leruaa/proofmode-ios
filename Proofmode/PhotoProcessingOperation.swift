@@ -9,13 +9,7 @@ import Foundation
 import Photos
 
 class PhotoProcessingOperation: Operation {
-    
-    static var dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return formatter
-    }()
-    
+
     enum State: String {
         case isReady
         case isExecuting
