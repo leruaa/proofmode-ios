@@ -11,14 +11,11 @@ import Photos
 
 struct ContentView: View {
     @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
-
-    @State var showDrawer = false
-    @State var currentScreen:String?
-    @State var showPhotoPicker = false
+    @EnvironmentObject var settings: Settings
     
-    init() {
-        _currentScreen = State(initialValue: Settings.shared.onboarded ? "Home" : "Onboarding")
-    }
+    @State var showDrawer = false
+    @State var currentScreen:String? = "Home"
+    @State var showPhotoPicker = false
     
     var body: some View {
         let drag = DragGesture()
@@ -37,73 +34,75 @@ struct ContentView: View {
         }
         
         return
-            NavigationView {
-                GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            MainView(currentScreen: self.$currentScreen)
-                                .disabled(self.showDrawer ? true : false)
-                                .zIndex(0)
-                            
-                            if self.showDrawer {
-                                Text("")
-                                    .frame(width: geometry.size.width, height: geometry.size.height)
-                                    .background(Color.black.opacity(0.4))
-                                    .gesture(closeDrawerTap)
-                                    .zIndex(2)
-                                
-                                DrawerView(showDrawer: self.$showDrawer, currentScreen: self.$currentScreen)
-                                    .frame(width: geometry.size.width/2)
-                                    .transition(.move(edge: .leading))
-                                    .accentColor(Color("colorAccent"))
-                                    .zIndex(3)
-                                
-                            }
-
-                            // Onboarding (invisible, just for navigation)
-                            NavigationLink(destination: HowItWorksView(onboarding: true), tag: "Onboarding", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            
-                            // Links from drawer menu (invisible, just for navigation)
-                            NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            NavigationLink(destination: NoProofView(currentScreen: self.$currentScreen).environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-                            NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreen) {
-                                EmptyView()
-                            }
-
+            ZStack {
+                if !self.settings.onboarded {
+                    NavigationView {
+                        GeometryReader { geometry in
+                            HowItWorksView(onboarding: true)
                         }
-                        .edgesIgnoringSafeArea(.all)
-                        .gesture(drag)
                     }
-                    .navigationBarTitle("", displayMode: .inline)
-                    .navigationBarItems(leading:
-                        HStack {
-                            if !self.showDrawer {
-                                Button(action: {
-                                    withAnimation {
-                                        self.showDrawer.toggle()
-                                    }
-                                }) {
-                                    Image(systemName: "line.horizontal.3")
-                                        .imageScale(.large)
+                } else {
+                    NavigationView {
+                        GeometryReader { geometry in
+                            
+                            ZStack(alignment: .leading) {
+                                MainView(currentScreen: self.$currentScreen)
+                                    .disabled(self.showDrawer ? true : false)
+                                    .zIndex(0)
+                                if self.showDrawer {
+                                    Text("")
+                                        .frame(width: geometry.size.width, height: geometry.size.height)
+                                        .background(Color.black.opacity(0.4))
+                                        .gesture(closeDrawerTap)
+                                        .zIndex(2)
+                                    
+                                    DrawerView(showDrawer: self.$showDrawer, currentScreen: self.$currentScreen)
+                                        .frame(width: geometry.size.width/2)
+                                        .transition(.move(edge: .leading))
+                                        .accentColor(Color("colorAccent"))
+                                        .zIndex(3)
+                                }
+                                
+                                // Links from drawer menu (invisible, just for navigation)
+                                NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreen) {
+                                    EmptyView()
+                                }
+                                NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreen) {
+                                    EmptyView()
+                                }
+                                NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreen) {
+                                    EmptyView()
+                                }
+                                NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreen) {
+                                    EmptyView()
+                                }
+                                NavigationLink(destination: NoProofView(currentScreen: self.$currentScreen).environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreen) {
+                                    EmptyView()
+                                }
+                                NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreen) {
+                                    EmptyView()
                                 }
                             }
-                    },
-                    trailing:
-                        HStack {
+                            .edgesIgnoringSafeArea(.all)
+                            .gesture(drag)
+                        }
+                            
+                        .navigationBarTitle("", displayMode: .inline)
+                        .navigationBarItems(leading:
+                            HStack {
+                                if !self.showDrawer {
+                                    Button(action: {
+                                        withAnimation {
+                                            self.showDrawer.toggle()
+                                        }
+                                    }) {
+                                        Image(systemName: "line.horizontal.3")
+                                            .imageScale(.large)
+                                    }
+                                }
+                            },
+                                            trailing:
+                            HStack {
                                 Button(action: {
                                     withAnimation {
                                         self.showDrawer = false
@@ -113,10 +112,11 @@ struct ContentView: View {
                                     Image(systemName: "lock.shield")
                                         .imageScale(.large)
                                 }
-                    })
-        }
-        .sheet(isPresented: $showPhotoPicker) {
-            PhotoPicker(parent: self, currentScreen: self.$currentScreen)
+                        })
+                    }.sheet(isPresented: self.$showPhotoPicker) {
+                        PhotoPicker(parent: self, currentScreen: self.$currentScreen)
+                    }
+                }
         }
     }
 }
