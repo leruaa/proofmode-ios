@@ -237,11 +237,13 @@ struct PhotoPicker: UIViewControllerRepresentable {
             if let asset = info[.phAsset] as? PHAsset {
                 let photo = Photo(asset: asset)
                 photo.load(force: false) { success in
-                    self.parent.parent?.photos.photos = [photo]
-                    if !photo.hasProof {
-                        self.parent.currentScreen = "NoProofView"
-                    } else {
-                        self.parent.currentScreen = "ShareProofView"
+                    DispatchQueue.main.async {
+                        self.parent.parent?.photos.photos = [photo]
+                        if !photo.hasProof {
+                            self.parent.currentScreen = "NoProofView"
+                        } else {
+                            self.parent.currentScreen = "ShareProofView"
+                        }
                     }
                 }
             }
