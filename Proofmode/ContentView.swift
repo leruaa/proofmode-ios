@@ -174,7 +174,7 @@ struct ContentView: View {
                     }
                     .sheet(isPresented: self.$showSheet) {
                         if self.showShareSheet {
-                            ShareSheet(sharedItems: self.itemsToShare)
+                            ShareSheet(sharedItems: self.$itemsToShare)
                         } else {
                             PhotoPicker(parent: self, currentScreen: self.$currentScreen)
                         }

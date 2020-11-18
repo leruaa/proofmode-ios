@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct ShareSheet: UIViewControllerRepresentable {
-    var sharedItems: [Any]?
+    @Binding  var sharedItems: [Any]?
     
     func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {
         let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: nil)

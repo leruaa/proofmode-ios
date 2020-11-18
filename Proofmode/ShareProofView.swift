@@ -228,7 +228,7 @@ struct ShareProofView: View {
             
         }
         .sheet(isPresented: $showShareSheet) {
-            ShareSheet(sharedItems: self.itemsToShare)
+            ShareSheet(sharedItems: $itemsToShare)
         }
             
         .navigationBarBackButtonHidden(true)
@@ -252,9 +252,7 @@ struct ShareProofView: View {
         for photo in photos.photos {
             toShare.append(basicShareItem(photo))
         }
-        guard toShare.count > 0 else { return }
         itemsToShare = toShare
-        showShareSheet = true
     }
     
     func shareRobust(_ photos:PhotoCollection) {
@@ -272,9 +270,7 @@ struct ShareProofView: View {
                 }
             }
         }
-        guard toShare.count > 0 else { return }
         itemsToShare = toShare
-        showShareSheet = true
     }
     
     func basicShareItem(_ photo: Photo) -> String {
