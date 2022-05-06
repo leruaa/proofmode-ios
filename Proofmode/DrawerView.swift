@@ -85,7 +85,7 @@ struct DrawerView: View {
                 Spacer()
             }.padding(.top, geometry.safeAreaInsets.top)
         }
-        .padding(0)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white)
         .edgesIgnoringSafeArea([.leading, .trailing, .bottom])
