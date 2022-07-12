@@ -76,16 +76,21 @@ class Proof: NSObject {
             let hash = sha256(data: data),
             let signatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: true),
             let proofFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: true),
-            let proofSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: true)
+            let proofSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: true),
+            let proofJsonFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.json", create: true),
+            let proofJsonSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.json.asc", create: true)
         else { return nil }
 
         // Already has proof?
-        if FileManager.default.fileExists(atPath: signatureFileUrl.path) {
-            return hash
-        }
-        
-        guard force else { return nil } // No proof and no creation!
+        guard force else {
+            if FileManager.default.fileExists(atPath: signatureFileUrl.path) {
+                return hash
+            }
+            return nil
+        } // No creation!
 
+        let writeHeaders = FileManager.default.fileExists(atPath: proofFileUrl.path)
+        
         let showDeviceIds = Settings.shared.optionPhone
         let showLocation = Settings.shared.optionLocation
         let autoNotarize = Settings.shared.optionNotary
@@ -104,14 +109,45 @@ class Proof: NSObject {
         
         do {
             // Build proof CSV File
-            try buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork).write(to: proofFileUrl, atomically: true, encoding: .ascii)
+            let proof = buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
+                
+            // Save CSV
+            var result = String("")
+            if writeHeaders {
+                for key in proof.keys {
+                    result.append(key)
+                    result.append(",")
+                }
+                result.append("\n")
+            }
+            for key in proof.keys {
+                let val:String = proof[key] ?? ""
+                 // No commas allowed in CSV values
+                result.append(val.replacingOccurrences(of: ",", with: " "))
+                result.append(",")
+            }
+            result.append("\n")
+            try result.write(to: proofFileUrl, atomically: true, encoding: .utf8)
+            
+            // Save JSON
+            let encoder = JSONEncoder()
+            if let jsonData = try? encoder.encode(proof), let jsonString = String(data: jsonData, encoding: .utf8) {
+                try jsonString.write(to: proofJsonFileUrl, atomically: true, encoding: String.Encoding.utf8)
+            }
             
             // Sign the proof file
-            let data = try Data(contentsOf: proofFileUrl)
-                let signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
+            var data = try Data(contentsOf: proofFileUrl)
+            var signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
                 return "password"
             })
             try signature.write(to: proofSignatureFileUrl)
+            
+            // Sign JSON proof file
+            data = try Data(contentsOf: proofJsonFileUrl)
+            signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
+                return "password"
+            })
+            try signature.write(to: proofJsonSignatureFileUrl)
         } catch {
              print(error.localizedDescription)
         }
@@ -119,7 +155,7 @@ class Proof: NSObject {
         return hash
     }
     
-    private func buildProof(photo:Photo, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> String {
+    private func buildProof(photo:Photo, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> [String:String] {
         var proof:[String:String?] = [:]
         
         if let filePath = photo.fileName {
@@ -142,25 +178,9 @@ class Proof: NSObject {
         proof["IPv6"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV6)
         proof["DataType"] = DeviceInfo.getDeviceInfo(device: .DEVICE_DATA_TYPE)
         
-        var result = String("")
-        
-        if writeHeaders {
-            for key in proof.keys {
-                result.append(key)
-                result.append(",")
-            }
-            result.append("\n")
+        return proof.mapValues { val in
+            val ?? ""
         }
-        
-        for key in proof.keys {
-            let val:String = proof[key] as? String ?? ""
-             // No commas allowed in CSV values
-            result.append(val.replacingOccurrences(of: ",", with: " "))
-            result.append(",")
-        }
-        result.append("\n")
-        
-        return result
     }
     
     func sha256(file:String?) -> String? {
