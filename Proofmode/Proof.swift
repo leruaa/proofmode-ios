@@ -58,6 +58,21 @@ class Proof: NSObject {
             pgpKey = key
         }
     }
+
+    func publicKeyFingerprint() -> String? {
+        do {
+            let s = try String(contentsOf: documentPath("pub.asc"), encoding: .ascii)
+            let publicKey = try Armor.readArmored(s)
+            let pubKey = try ObjectivePGP.readKeys(from: publicKey).first
+            if let data = pubKey?.publicKey?.fingerprint.keyData, let hexString = sha256(data: data) {
+                return String(hexString.suffix(16))
+            }
+        } catch {
+            //print(error.localizedDescription)
+        }
+        return nil
+    }
+
     
     func getPublicKeyString() -> String? {
         var retVal:String? = nil
@@ -111,6 +126,18 @@ class Proof: NSObject {
             // Build proof CSV File
             let proof = buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
                 
+            // Notarize
+            if autoNotarize {
+                let openTimestampNotarization = OpenTimestampsNotarizationProvider()
+                openTimestampNotarization.notarize(hash: hash, media: data) { hash, result in
+                    if let url = self.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".ots", create: true), let outputData = Data(base64Encoded: result) {
+                        try? outputData.write(to: url, options: [.atomic])
+                    }
+                } failure: { errCode, message in
+                    print("Error, failed OpenTimestamps notarization: \(message)")
+                }
+            }
+            
             // Save CSV
             var result = String("")
             if writeHeaders {
@@ -219,4 +246,15 @@ class Proof: NSObject {
         return nil
     }
 
+    /**
+     Return the path for a folder containing all proof files for the image with the given hash value, or nil if no such folder is found.
+     */
+    public func imageFolder(hash:String) -> URL? {
+        let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+        let path = paths[0].appendingPathComponent(hash, isDirectory: true)
+        if FileManager.default.fileExists(atPath: path.path) {
+            return path
+        }
+        return nil
+    }
 }

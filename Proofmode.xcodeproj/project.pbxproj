@@ -21,6 +21,9 @@
 		9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881624C83DA0000B2B53 /* DeviceInfo.swift */; };
 		9225881A24C8491E000B2B53 /* Proof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881924C8491E000B2B53 /* Proof.swift */; };
 		9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881B24C87C16000B2B53 /* MediaWatcher.swift */; };
+		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
+		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
+		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
 		927D53B925260425000429BA /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53B825260425000429BA /* ShareSheet.swift */; };
 		927D53BB25262B3F000429BA /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53BA25262B3F000429BA /* Util.swift */; };
 		92BEB3A224CACF990086312F /* NoProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEB3A124CACF990086312F /* NoProofView.swift */; };
@@ -70,6 +73,9 @@
 		9225881624C83DA0000B2B53 /* DeviceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfo.swift; sourceTree = "<group>"; };
 		9225881924C8491E000B2B53 /* Proof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Proof.swift; sourceTree = "<group>"; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
+		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
+		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
+		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
 		927D53B825260425000429BA /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 		927D53BA25262B3F000429BA /* Util.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Util.swift; sourceTree = "<group>"; };
 		92BEB3A124CACF990086312F /* NoProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoProofView.swift; sourceTree = "<group>"; };
@@ -194,6 +200,8 @@
 				92BEB3A324CAE31E0086312F /* PhotoCollection.swift */,
 				92BEB3A524CAEA3E0086312F /* PhotoProcessingOperation.swift */,
 				927D53BA25262B3F000429BA /* Util.swift */,
+				9274CADB28897D38005FE59D /* NotarizationProvider.swift */,
+				9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */,
 			);
 			name = Library;
 			sourceTree = "<group>";
@@ -201,6 +209,7 @@
 		92E42B5C24C1BBB1007332E4 /* Assets */ = {
 			isa = PBXGroup;
 			children = (
+				9274CADF28897FCB005FE59D /* opentimestamps.min.js */,
 				92E42B8124C1C347007332E4 /* datalegend.html */,
 				92E42B8324C1C3B8007332E4 /* images */,
 				92E42BA124C1C431007332E4 /* fonts */,
@@ -301,6 +310,7 @@
 				9210218B24BEFA87006E597F /* LaunchScreen.storyboard in Resources */,
 				92E42B9524C1C3C9007332E4 /* ic_date-time.svg in Resources */,
 				92E42B9E24C1C3C9007332E4 /* ic_network-type.svg in Resources */,
+				9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */,
 				92E42BA524C1C442007332E4 /* verdana.ttf in Resources */,
 				92E42B9B24C1C3C9007332E4 /* ic_identity.svg in Resources */,
 				92E42B9D24C1C3C9007332E4 /* ic_network.svg in Resources */,
@@ -370,6 +380,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */,
+				9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */,
 				9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */,
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
 				9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */,
@@ -377,6 +388,7 @@
 				9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92BEB3A624CAEA3E0086312F /* PhotoProcessingOperation.swift in Sources */,
+				9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
 				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
@@ -530,7 +542,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
@@ -556,7 +568,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;

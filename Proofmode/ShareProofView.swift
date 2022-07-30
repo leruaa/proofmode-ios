@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Photos
+import ZIPFoundation
 
 struct ShareProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
@@ -64,7 +65,7 @@ struct ShareProofView: View {
                             RoundedRectangle(cornerRadius: 15)
                                 .stroke(Color.black, lineWidth: 2)
                                 .frame(height: 30)
-                    )
+                        )
                 }.frame(height: 30)
                 
                 Image("ic_robust")
@@ -99,12 +100,12 @@ struct ShareProofView: View {
                             RoundedRectangle(cornerRadius: 15)
                                 .stroke(Color.black, lineWidth: 2)
                                 .frame(height: 30)
-                    )
+                        )
                 }.frame(height: 30)
             }
             .padding()
             .scrollable()
-
+            
             // Basic info dialog
             if self.showBasicInfo {
                 ZStack {
@@ -114,7 +115,7 @@ struct ShareProofView: View {
                             withAnimation {
                                 self.showBasicInfo = false
                             }
-                    }
+                        }
                     
                     VStack(spacing: 8) {
                         Image("ic_basic")
@@ -165,7 +166,7 @@ struct ShareProofView: View {
                             withAnimation {
                                 self.showRobustInfo = false
                             }
-                    }
+                        }
                     
                     VStack(spacing: 8) {
                         Image("ic_robust")
@@ -230,20 +231,20 @@ struct ShareProofView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(sharedItems: $itemsToShare)
         }
-            
+        
         .navigationBarBackButtonHidden(true)
         .navigationBarItems(trailing:
-            HStack {
-                Button(action: {
-                    withAnimation {
-                        self.mode.wrappedValue.dismiss()
-                    }
-                }) {
-                    Image(systemName: "xmark")
-                        .imageScale(.large)
+                                HStack {
+            Button(action: {
+                withAnimation {
+                    self.mode.wrappedValue.dismiss()
                 }
-                
+            }) {
+                Image(systemName: "xmark")
+                    .imageScale(.large)
             }
+            
+        }
         )
     }
     
@@ -260,13 +261,33 @@ struct ShareProofView: View {
         for photo in photos.photos {
             toShare.append(basicShareItem(photo))
             if let hash = photo.photoHash {
-                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: false) as Any)
-                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: false) as Any)
-                toShare.append(Proof.shared.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: false) as Any)
+                let fileManager = FileManager.default
+                let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
+                let cachesDirectoryUrl = urls[0]
                 
+                let dateFormatter = DateFormatter()
+                dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
+                let fingerprint = Proof.shared.publicKeyFingerprint()
+                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "_")-\(dateFormatter.string(from: Date())).zip")
+                if let imageFolder = Proof.shared.imageFolder(hash: hash) {
+                    do {
+                        try fileManager.zipItem(at: imageFolder, to: destinationURL)
+                        toShare.append(destinationURL as Any)
+                    } catch {
+                        print("Creation of ZIP archive failed with error:\(error)")
+                    }
+                }
+
                 // Send original image as well?
-                if sendMedia, let data = photo.data, let image = UIImage(data: data) {
-                    toShare.append(image)
+                if sendMedia, let data = photo.data {
+                    do {
+                        let archive = Archive(url: destinationURL, accessMode: .update)
+                        try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                            return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                        })
+                    } catch {
+                        print("Creation of ZIP archive failed with error:\(error)")
+                    }
                 }
             }
         }

@@ -11,7 +11,6 @@ end
 
 target 'Proofmode' do
   pod 'ObjectivePGP', :git => 'https://github.com/krzyzanowskim/ObjectivePGP.git', :commit => '0867be87'
+  pod 'ZIPFoundation', '~> 0.9'
+  pod 'Gomobile-IPFS-Core', :path => 'libraries/Gomobile-IPFS-Core/'
 end
-
-
-

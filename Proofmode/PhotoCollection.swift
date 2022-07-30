@@ -24,6 +24,7 @@ class Photo: NSObject {
             // Get modification date and original file name
             //
             if let modifyDate = self.asset.modificationDate {
+                self.modifiedDate = modifyDate
                 self.modified = Util.dateFormatter.string(from: modifyDate)
             }
             self.fileName = originalPhoto.originalFilename
@@ -58,6 +59,7 @@ class Photo: NSObject {
     var photoHash: String?
     var fileName: String?
     var modified: String?
+    var modifiedDate: Date?
     
     var filenameOrDefault:String {
         return fileName ?? "img"

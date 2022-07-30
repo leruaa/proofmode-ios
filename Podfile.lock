@@ -1,10 +1,20 @@
 PODS:
+  - Gomobile-IPFS-Core (0.0.42-dev)
   - ObjectivePGP (0.15.0)
+  - ZIPFoundation (0.9.13)
 
 DEPENDENCIES:
+  - Gomobile-IPFS-Core (from `libraries/Gomobile-IPFS-Core/`)
   - ObjectivePGP (from `https://github.com/krzyzanowskim/ObjectivePGP.git`, commit `0867be87`)
+  - ZIPFoundation (~> 0.9)
+
+SPEC REPOS:
+  trunk:
+    - ZIPFoundation
 
 EXTERNAL SOURCES:
+  Gomobile-IPFS-Core:
+    :path: libraries/Gomobile-IPFS-Core/
   ObjectivePGP:
     :commit: 0867be87
     :git: https://github.com/krzyzanowskim/ObjectivePGP.git
@@ -15,8 +25,10 @@ CHECKOUT OPTIONS:
     :git: https://github.com/krzyzanowskim/ObjectivePGP.git
 
 SPEC CHECKSUMS:
+  Gomobile-IPFS-Core: d4c51df8c4b80a295d4925b2175ae21c35fc4db9
   ObjectivePGP: 35a73ed3253e7e2982184ea86b1ff6c5773d1299
+  ZIPFoundation: ae5b4b813d216d3bf0a148773267fff14bd51d37
 
-PODFILE CHECKSUM: 48211089ed2eaa6ca75b80cec98ecca8550452b9
+PODFILE CHECKSUM: 0de3357a26df795a9a8cabd02fcbe3c7ad91d4ac
 
 COCOAPODS: 1.11.2
