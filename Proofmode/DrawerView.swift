@@ -9,7 +9,7 @@ import SwiftUI
 
 struct DrawerView: View {
     @Binding var showDrawer: Bool
-    @Binding var currentScreen: String?
+    @EnvironmentObject var currentScreen: CurrentScreen
     
     var body: some View {
         GeometryReader { geometry in
@@ -83,24 +83,23 @@ struct DrawerView: View {
                 
                 
                 Spacer()
-            }.padding(.top, geometry.safeAreaInsets.top)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white)
-        .edgesIgnoringSafeArea([.leading, .trailing, .bottom])
     }
     
     func showScreen(_ screen:String) {
-        self.currentScreen = screen
+        self.currentScreen.currentScreen = screen
         self.showDrawer = false
     }
 }
 
 struct DrawerView_Previews: PreviewProvider {
     @State static var showDrawer = false
-    @State static var currentScreen:String? = "Preview"
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Preview")
     static var previews: some View {
-        DrawerView(showDrawer: $showDrawer, currentScreen: $currentScreen)
+        DrawerView(showDrawer: $showDrawer)
     }
 }

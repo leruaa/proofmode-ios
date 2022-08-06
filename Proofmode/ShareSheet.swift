@@ -7,15 +7,24 @@
 
 import SwiftUI
 
+typealias ShareSheetDoneHandler = ((Bool) -> Void)
+
 struct ShareSheet: UIViewControllerRepresentable {
-    @Binding  var sharedItems: [Any]?
-    
+    @EnvironmentObject var currentScreen: CurrentScreen
+    @Binding var sharedItems: [Any]?
+    let onDone: ShareSheetDoneHandler
+
     func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {
-        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: nil)
+        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: [ ShareIPFSActivity(binding:self._currentScreen)])
+        vc.completionWithItemsHandler = onDone
         return vc
     }
     
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {
         
+    }
+    
+    func onDone(activityType: UIActivity.ActivityType?, success: Bool, items: [Any]?, error: Error?) -> Void {
+        onDone(success)
     }
 }

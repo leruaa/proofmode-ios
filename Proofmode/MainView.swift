@@ -9,7 +9,7 @@ import SwiftUI
 
 struct MainView: View {
     @EnvironmentObject var settings: Settings
-    @Binding var currentScreen: String?
+    @EnvironmentObject var currentScreen: CurrentScreen
     
     var body: some View {
         GeometryReader { geo in
@@ -45,7 +45,7 @@ struct MainView: View {
                         
                         Spacer()
                         Button(action: {
-                            self.currentScreen = "Settings"
+                            self.currentScreen.currentScreen = "Settings"
                         }) {
                             VStack {
                                 Image("ic_settings").resizable()
@@ -119,10 +119,10 @@ struct MainView: View {
 }
 
 struct MainView_Previews: PreviewProvider {
-    @State static var currentScreen:String? = "Preview"
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Preview")
     static var previews: some View {
         let settings = Settings.shared
         settings.isOn = false
-        return MainView(currentScreen: self.$currentScreen).environmentObject(settings)
+        return MainView().environmentObject(settings).environmentObject(currentScreenObject)
     }
 }

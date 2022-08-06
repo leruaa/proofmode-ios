@@ -11,7 +11,9 @@ import Photos
 struct NoProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
     @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
-    @Binding var currentScreen: String?
+    @EnvironmentObject var currentScreen: CurrentScreen
+    
+    @State var generatingProof: Bool = false
     
     var body: some View {
         VStack(alignment: .center, spacing: 15) {
@@ -29,42 +31,61 @@ struct NoProofView: View {
                 .multilineTextAlignment(.center)
                 .padding()
             
-            Button(action: {
-                self.buildProof(self.photos)
-            }) {
-                Text("Generate Proof")
-                    .font(Font.system(size: 13).smallCaps())
-                    .foregroundColor(.black)
+            if generatingProof {
+                Button(action: {
+                }) {
+                    HStack {
+                        Text("Generating Proof...")
+                            .font(Font.system(size: 13).smallCaps())
+                            .foregroundColor(.gray)
+                        
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle())
+                    }
                     .padding(8)
                     .overlay(
                         RoundedRectangle(cornerRadius: 15)
                             .stroke(Color.black, lineWidth: 2)
-                            .frame(height: 30)
-                )
-            }.frame(height: 30)
+                            .frame(height: 30))
+                }.frame(height: 30)
+                
+            } else {
+                Button(action: {
+                    self.buildProof(self.photos)
+                }) {
+                    Text("Generate Proof")
+                        .font(Font.system(size: 13).smallCaps())
+                        .foregroundColor(.black)
+                        .padding(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15)
+                                .stroke(Color.black, lineWidth: 2)
+                                .frame(height: 30)
+                        )
+                }.frame(height: 30)
+            }
         }.padding(EdgeInsets(top: 10, leading: 0, bottom: 60, trailing: 0))
             .navigationBarBackButtonHidden(true)
             .navigationBarItems(trailing:
-                HStack {
-                    Button(action: {
-                        withAnimation {
-                            self.mode.wrappedValue.dismiss()
-                        }
-                    }) {
-                        Image(systemName: "xmark")
-                            .imageScale(.large)
+                                    HStack {
+                Button(action: {
+                    withAnimation {
+                        self.mode.wrappedValue.dismiss()
                     }
-                    
+                }) {
+                    Image(systemName: "xmark")
+                        .imageScale(.large)
                 }
-        )
+                
+            }
+            )
     }
     
     func buildProof(_ photos:PhotoCollection) {
+        self.generatingProof = true
         let completedOperation = BlockOperation {
             DispatchQueue.main.async {
-                withAnimation {
-                    self.currentScreen = "ShareProofView"
-                }
+                proofBuilt()
             }
         }
         for photo in photos.photos {
@@ -76,11 +97,16 @@ struct NoProofView: View {
         }
         Proof.shared.processingQueue.addOperation(completedOperation)
     }
+    
+    func proofBuilt() {
+        self.generatingProof = false
+        self.currentScreen.currentScreen = "Settings"
+    }
 }
 
 struct NoProofView_Previews: PreviewProvider {
-    @State static var currentScreen:String? = "Preview"
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "NoProofView")
     static var previews: some View {
-        NoProofView(currentScreen: $currentScreen)
+        NoProofView().environmentObject(currentScreenObject)
     }
 }

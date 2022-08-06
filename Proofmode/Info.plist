@@ -22,6 +22,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>The app needs access to the photo library in order to create proof</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Used for Bluetooth communications</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>verdana.ttf</string>

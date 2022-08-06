@@ -9,12 +9,35 @@ import SwiftUI
 import MobileCoreServices
 import Photos
 
+class CurrentScreen: ObservableObject {
+    @Published var currentScreen:String?
+    init(defaultValue:String) {
+        self.currentScreen = defaultValue
+    }
+}
+
+extension Binding {
+    
+    /// When the `Binding`'s `wrappedValue` changes, the given closure is executed.
+    /// - Parameter closure: Chunk of code to execute whenever the value changes.
+    /// - Returns: New `Binding`.
+    func onUpdate(_ closure: @escaping () -> Void) -> Binding<Value> {
+        Binding(get: {
+            wrappedValue
+        }, set: { newValue in
+            wrappedValue = newValue
+            closure()
+        })
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
     @EnvironmentObject var settings: Settings
+    @Environment(\.isPreview) var isPreview
     
     @State var showDrawer = false
-    @State var currentScreen:String? = "Home"
+    @State var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
     @State var showMenu = false
     @State var menuTop:CGFloat = 0
     @State var menuRight:CGFloat = 0
@@ -39,22 +62,24 @@ struct ContentView: View {
                         self.showDrawer = false
                     }
                 }
-        }
+            }
         let closeDrawerTap = TapGesture()
             .onEnded {
                 withAnimation {
                     self.showDrawer = false
                 }
-        }
+            }
         
         let closeMenuTap = TapGesture()
             .onEnded {
                 withAnimation {
                     self.showMenu = false
                 }
+            }
+        if isPreview {
+            showDrawer = true
         }
-        
-        return
+        return GeometryReader { geoTop in
             ZStack {
                 if !self.settings.onboarded {
                     NavigationView {
@@ -63,11 +88,13 @@ struct ContentView: View {
                         }
                     }
                 } else {
+                    let _ = Self._printChanges()
+                    let _ = print(self.currentScreenObject.currentScreen)
                     NavigationView {
                         GeometryReader { geometry in
                             
                             ZStack(alignment: .leading) {
-                                MainView(currentScreen: self.$currentScreen)
+                                MainView()
                                     .disabled(self.showDrawer ? true : false)
                                     .zIndex(0)
                                 if self.showDrawer {
@@ -76,18 +103,21 @@ struct ContentView: View {
                                         .background(Color.black.opacity(0.4))
                                         .gesture(closeDrawerTap)
                                         .zIndex(2)
-                                    
-                                    DrawerView(showDrawer: self.$showDrawer, currentScreen: self.$currentScreen)
-                                        .frame(width: geometry.size.width/2)
-                                        .transition(.move(edge: .leading))
-                                        .accentColor(Color("colorAccent"))
-                                        .zIndex(3)
+                                    ZStack() {
+                                        DrawerView(showDrawer: self.$showDrawer)
+                                            .accentColor(Color("colorAccent"))
+                                    }
+                                    .frame(width: geometry.size.width/2)
+                                    .transition(.move(edge: .leading))
+                                    .padding(.top, geoTop.safeAreaInsets.top)
+                                    .zIndex(3)
                                 }
                                 
                                 // Menu background. Tap on it to close the menu.
                                 if self.showMenu {
                                     ZStack(alignment: .topTrailing) {
-                                        Color(.black).opacity(0.2).gesture(closeMenuTap)
+                                        Color(.red).opacity(0.2).gesture(closeMenuTap)
+                                        ZStack(alignment: .topTrailing) {
                                         VStack(alignment: .leading, spacing: 0) {
                                             Button(action: {
                                                 //withAnimation {
@@ -114,82 +144,125 @@ struct ContentView: View {
                                                 Text("Share Public Key...")
                                             }
                                             .foregroundColor(.black).padding()
-                                        }.background(Color.white).offset(x: -(geometry.size.width - self.menuRight), y: self.menuTop)
-                                    }.zIndex(10)
+                                        }
+                                        }
+                                        .background(Color.white)
+                                        .offset(x: -(geometry.frame(in: .global).width - self.menuRight), y: self.menuTop + geometry.safeAreaInsets.top)
+                                        
+                                    }
+                                    .frame(
+                                        width: geometry.frame(in: .global).width,
+                                        height: geometry.frame(in: .global).height
+                                    )
+                                    .zIndex(10)
                                 }
                                 
                                 // Links from drawer menu (invisible, just for navigation)
-                                NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreen) {
+                                NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
-                                NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreen) {
+                                NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
-                                NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreen) {
+                                NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
-                                NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreen) {
+                                NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
-                                NavigationLink(destination: NoProofView(currentScreen: self.$currentScreen).environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreen) {
+                                NavigationLink(destination: NoProofView().environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
-                                NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreen) {
+                                NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
                                     EmptyView()
                                 }
                             }
                             .edgesIgnoringSafeArea(.all)
                             .gesture(drag)
                         }
-                            
+                        .edgesIgnoringSafeArea(.all)
                         .navigationBarTitle("", displayMode: .inline)
-                        .navigationBarItems(leading:
-                            HStack {
-                                if !self.showDrawer {
-                                    Button(action: {
-                                        withAnimation {
-                                            self.showDrawer.toggle()
-                                        }
-                                    }) {
-                                        Image(systemName: "line.horizontal.3")
-                                            .imageScale(.large)
-                                    }
-                                    .padding()
-                                }
-                            },
-                                            trailing:
-                            HStack {
-                                Button(action: {
-                                    withAnimation {
-                                        self.showMenu.toggle()
-                                    }
-                                }) {
+                        .navigationBarItems(
+                            leading:
+                                HStack {
+                                    if !self.showDrawer {
                                     GeometryReader { geometry in
-                                        self.menuButton(geometry: geometry)
+                                            Button(action: {
+                                                withAnimation {
+                                                    self.showDrawer.toggle()
+                                                }
+                                            }) {
+                                                Image(systemName: "line.horizontal.3")
+                                                    .frame(width: 24, height: 24)
+                                                    .foregroundColor(Color.red)
+                                            }
+                                        }
+                                        .ignoresSafeArea()
+                                        .padding(8)
+                                        .frame(width: 40, height: 40)
+                                    }
+                                },
+                            trailing:
+                                HStack {
+                                    GeometryReader { g in
+                                        Button(action: {
+                                            withAnimation {
+                                                self.showMenu.toggle()
+                                            }
+                                        }) {
+                                            menuButton(geometry: g)
+                                        }
+                                    }
+                                        .ignoresSafeArea()
+                                        .padding(8)
+                                        .frame(width: 40, height: 40)
+                                    Menu {
+                                        Button {
+                                        } label: {
+                                            Text("Linear")
+                                            Image(systemName: "arrow.down.right.circle")
+                                        }
+                                        Button {
+                                        } label: {
+                                            Text("Radial")
+                                            Image(systemName: "arrow.up.and.down.circle")
+                                        }
+                                    } label: {
+                                         Text("Style")
+                                         Image(systemName: "tag.circle")
                                     }
                                 }
-                                .padding()
-                            }
                         )
                     }
                     .sheet(isPresented: self.$showSheet) {
                         if self.showShareSheet {
-                            ShareSheet(sharedItems: self.$itemsToShare)
+                            ShareSheet(sharedItems: self.$itemsToShare) { success in
+                                print("Done")
+                            }
                         } else {
-                            PhotoPicker(parent: self, currentScreen: self.$currentScreen)
+                            PhotoPicker(parent: self)
                         }
                     }
                 }
-        }
+            }
+        }.environmentObject(currentScreenObject)
     }
     
     private func menuButton(geometry: GeometryProxy) -> some View {
         let frame = geometry.frame(in: CoordinateSpace.global)
-        self.menuTop = frame.origin.y + frame.size.height + 10
-        self.menuRight = frame.origin.x + frame.size.width
+        print("Frame \(frame)")
+        DispatchQueue.global(qos: .background).async {
+            DispatchQueue.main.async {
+                self.menuTop = frame.minY + frame.height + 10
+                self.menuRight = frame.minX + frame.width
+                print("Set to \(self.menuTop)")
+            }
+        }
         return Image(systemName: "chevron.down.circle")
-            .imageScale(.large)
-            .contentShape(Rectangle())
+            .frame(width: 24, height: 24)
+            .foregroundColor(Color.green)
+
+        //.contentShape(Rectangle())
     }
     
     private func sharePublicKey() {
@@ -197,17 +270,28 @@ struct ContentView: View {
             self.itemsToShare = [ publicKeyString ]
         }
     }
+    
+    private func printInfo() {
+        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
+    }
 }
 
 struct ContentView_Previews: PreviewProvider {
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Preview")
     static var previews: some View {
-        ContentView()
+        let settings = Settings.shared
+        settings.onboarded = true
+        return Group {
+            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
+            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[])).previewInterfaceOrientation(.portraitUpsideDown)
+            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
+        }
     }
 }
 
 struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
-    @Binding var currentScreen: String?
+    @EnvironmentObject var currentScreen: CurrentScreen
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
         return Coordinator(parent: self)
@@ -240,9 +324,9 @@ struct PhotoPicker: UIViewControllerRepresentable {
                     DispatchQueue.main.async {
                         self.parent.parent?.photos.photos = [photo]
                         if !photo.hasProof {
-                            self.parent.currentScreen = "NoProofView"
+                            self.parent.currentScreen.currentScreen = "NoProofView"
                         } else {
-                            self.parent.currentScreen = "ShareProofView"
+                            self.parent.currentScreen.currentScreen = "ShareProofView"
                         }
                     }
                 }

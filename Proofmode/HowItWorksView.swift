@@ -126,8 +126,8 @@ struct HowItWorksView: View {
                     .padding(.bottom, 10)
                 }
             }
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
-            .background(Color("colorOnboardingBackground"))
+            //.frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .background(Color("colorOnboardingBackground").ignoresSafeArea())
             .gesture(
                 DragGesture()
                     .onChanged {
@@ -145,8 +145,9 @@ struct HowItWorksView: View {
                 .navigationBarBackButtonHidden(self.onboarding)
                 .navigationBarItems(leading: self.showBackButton ?
                     AnyView(self.backButton) : AnyView(EmptyView()))
+            //.edgesIgnoringSafeArea(.all)
         }
-        .edgesIgnoringSafeArea(.all)
+        //.edgesIgnoringSafeArea(.all)
         //.background(Color("colorOnboardingBackground"))
     }
     
@@ -267,7 +268,7 @@ struct WelcomeView: View {
                     Image("img_home-off")
                         .resizable(capInsets: EdgeInsets(top: 0, leading: 50, bottom: 0, trailing: 50), resizingMode: .stretch)
                         .aspectRatio(contentMode: .fill)
-                        .background(Color.black)
+                        .background(Color.black.ignoresSafeArea())
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
             }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).background(Color.red)
             

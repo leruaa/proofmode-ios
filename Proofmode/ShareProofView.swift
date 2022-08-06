@@ -229,7 +229,9 @@ struct ShareProofView: View {
             
         }
         .sheet(isPresented: $showShareSheet) {
-            ShareSheet(sharedItems: $itemsToShare)
+            ShareSheet(sharedItems: $itemsToShare) { success in
+                //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
+            }
         }
         
         .navigationBarBackButtonHidden(true)
@@ -296,6 +298,10 @@ struct ShareProofView: View {
     
     func basicShareItem(_ photo: Photo) -> String {
         return "\(photo.filenameOrDefault) was last modified at \(photo.modified ?? "<>") and has a SHA-256 hash of \(photo.photoHash ?? "<>")"
+    }
+    
+    func shareDone(success: Bool) -> Void {
+        print("shareDone \(success)")
     }
 }
 

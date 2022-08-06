@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 51;
+	objectVersion = 52;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -21,6 +21,18 @@
 		9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881624C83DA0000B2B53 /* DeviceInfo.swift */; };
 		9225881A24C8491E000B2B53 /* Proof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881924C8491E000B2B53 /* Proof.swift */; };
 		9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881B24C87C16000B2B53 /* MediaWatcher.swift */; };
+		923D47A42899639400310497 /* Core.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 923D47A32899639400310497 /* Core.xcframework */; };
+		923D47AD2899646700310497 /* Error.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A62899646700310497 /* Error.swift */; };
+		923D47AE2899646700310497 /* SockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A72899646700310497 /* SockManager.swift */; };
+		923D47AF2899646700310497 /* RequestBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A82899646700310497 /* RequestBuilder.swift */; };
+		923D47B02899646700310497 /* IPFS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A92899646700310497 /* IPFS.swift */; };
+		923D47B12899646700310497 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47AA2899646700310497 /* Config.swift */; };
+		923D47B22899646700310497 /* Repo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47AB2899646700310497 /* Repo.swift */; };
+		923D47B32899646700310497 /* Node.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47AC2899646700310497 /* Node.swift */; };
+		923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 923D47B4289964F700310497 /* CoreBluetooth.framework */; };
+		923D47B72899660800310497 /* ShareIPFSActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B62899660800310497 /* ShareIPFSActivity.swift */; };
+		923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B828997D3E00310497 /* ShareIPFSView.swift */; };
+		923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47BC289AC03700310497 /* QrCodeImage.swift */; };
 		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
 		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
@@ -73,6 +85,18 @@
 		9225881624C83DA0000B2B53 /* DeviceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfo.swift; sourceTree = "<group>"; };
 		9225881924C8491E000B2B53 /* Proof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Proof.swift; sourceTree = "<group>"; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
+		923D47A32899639400310497 /* Core.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Core.xcframework; path = libraries/Core.xcframework; sourceTree = "<group>"; };
+		923D47A62899646700310497 /* Error.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Error.swift; sourceTree = "<group>"; };
+		923D47A72899646700310497 /* SockManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SockManager.swift; sourceTree = "<group>"; };
+		923D47A82899646700310497 /* RequestBuilder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RequestBuilder.swift; sourceTree = "<group>"; };
+		923D47A92899646700310497 /* IPFS.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IPFS.swift; sourceTree = "<group>"; };
+		923D47AA2899646700310497 /* Config.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		923D47AB2899646700310497 /* Repo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Repo.swift; sourceTree = "<group>"; };
+		923D47AC2899646700310497 /* Node.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Node.swift; sourceTree = "<group>"; };
+		923D47B4289964F700310497 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
+		923D47B62899660800310497 /* ShareIPFSActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSActivity.swift; sourceTree = "<group>"; };
+		923D47B828997D3E00310497 /* ShareIPFSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSView.swift; sourceTree = "<group>"; };
+		923D47BC289AC03700310497 /* QrCodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeImage.swift; sourceTree = "<group>"; };
 		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
@@ -112,6 +136,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */,
+				923D47A42899639400310497 /* Core.xcframework in Frameworks */,
 				2249F9A41AC61EFABD2A94D0 /* Pods_Proofmode.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -149,6 +175,7 @@
 		9210217D24BEFA7F006E597F /* Proofmode */ = {
 			isa = PBXGroup;
 			children = (
+				923D47A52899640B00310497 /* IPFS */,
 				9225881824C843EB000B2B53 /* Library */,
 				92E42B5C24C1BBB1007332E4 /* Assets */,
 				9210217E24BEFA7F006E597F /* AppDelegate.swift */,
@@ -164,8 +191,11 @@
 				92BEB3A124CACF990086312F /* NoProofView.swift */,
 				92BEB3A724CAF15B0086312F /* ShareProofView.swift */,
 				927D53B825260425000429BA /* ShareSheet.swift */,
+				923D47B62899660800310497 /* ShareIPFSActivity.swift */,
+				923D47B828997D3E00310497 /* ShareIPFSView.swift */,
 				9210219224BF069F006E597F /* Settings.swift */,
 				92E42B5224C1954B007332E4 /* Styles.swift */,
+				923D47BC289AC03700310497 /* QrCodeImage.swift */,
 				9210218424BEFA87006E597F /* Assets.xcassets */,
 				9210218924BEFA87006E597F /* LaunchScreen.storyboard */,
 				9210218C24BEFA87006E597F /* Info.plist */,
@@ -185,6 +215,8 @@
 		9225881324C83B7B000B2B53 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				923D47B4289964F700310497 /* CoreBluetooth.framework */,
+				923D47A32899639400310497 /* Core.xcframework */,
 				9225881424C83B7C000B2B53 /* SwiftUI.framework */,
 				468DEEC35B5735D32CE21EC7 /* Pods_Proofmode.framework */,
 			);
@@ -204,6 +236,20 @@
 				9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */,
 			);
 			name = Library;
+			sourceTree = "<group>";
+		};
+		923D47A52899640B00310497 /* IPFS */ = {
+			isa = PBXGroup;
+			children = (
+				923D47AA2899646700310497 /* Config.swift */,
+				923D47A62899646700310497 /* Error.swift */,
+				923D47A92899646700310497 /* IPFS.swift */,
+				923D47AC2899646700310497 /* Node.swift */,
+				923D47AB2899646700310497 /* Repo.swift */,
+				923D47A82899646700310497 /* RequestBuilder.swift */,
+				923D47A72899646700310497 /* SockManager.swift */,
+			);
+			path = IPFS;
 			sourceTree = "<group>";
 		};
 		92E42B5C24C1BBB1007332E4 /* Assets */ = {
@@ -379,27 +425,37 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				923D47B72899660800310497 /* ShareIPFSActivity.swift in Sources */,
 				9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */,
 				9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */,
 				9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */,
+				923D47AF2899646700310497 /* RequestBuilder.swift in Sources */,
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
 				9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */,
 				927D53BB25262B3F000429BA /* Util.swift in Sources */,
+				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92BEB3A624CAEA3E0086312F /* PhotoProcessingOperation.swift in Sources */,
 				9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */,
+				923D47AE2899646700310497 /* SockManager.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
+				923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */,
 				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
+				923D47B02899646700310497 /* IPFS.swift in Sources */,
+				923D47B12899646700310497 /* Config.swift in Sources */,
 				927D53B925260425000429BA /* ShareSheet.swift in Sources */,
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
+				923D47AD2899646700310497 /* Error.swift in Sources */,
+				923D47B32899646700310497 /* Node.swift in Sources */,
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
 				92BEB3A424CAE31E0086312F /* PhotoCollection.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
 				92BEB3A224CACF990086312F /* NoProofView.swift in Sources */,
 				9225881A24C8491E000B2B53 /* Proof.swift in Sources */,
+				923D47B22899646700310497 /* Repo.swift in Sources */,
 				9210219524BF13A1006E597F /* MainView.swift in Sources */,
 				9210218324BEFA7F006E597F /* ContentView.swift in Sources */,
 			);
@@ -470,7 +526,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -525,7 +581,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -548,7 +604,7 @@
 				ENABLE_BITCODE = NO;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Proofmode/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -574,7 +630,7 @@
 				ENABLE_BITCODE = NO;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = Proofmode/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
