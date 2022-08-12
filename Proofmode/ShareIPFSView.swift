@@ -8,24 +8,55 @@
 import SwiftUI
 import Core
 
-struct sharedCIDItem {
-    var cid: String
-    var qrCode: UIImage
+enum PinStatus: String {
+    case Unknown = "unknown"
+    case Initializing = "initializing"
+    case NotPinned = "notpinned"
+    case Pinned = "pinned"
+    case Queued = "queued"
+    case Failed = "failed"
+    case Pinning = "pinning"
+}
+
+class SharedCIDItem: ObservableObject {
+    @Published var cid: String
+    @Published var qrCode: UIImage
+    @Published var pinStatus: PinStatus
+    @Published var pinRequestId: String?
+    init(cid: String) {
+        self.cid = cid;
+        self.qrCode = QrCodeImage().generateQRCode(from: cid)
+        self.pinStatus = .Unknown
+        self.pinRequestId = nil
+    }
+    func setPinStatus(pinStatus: PinStatus) {
+        self.pinStatus = pinStatus
+        self.objectWillChange.send()
+    }
+}
+
+class SharedCIDItems: ObservableObject {
+    @Published var items: [SharedCIDItem]
+    init() {
+        self.items = []
+    }
 }
 
 struct ShareIPFSView: View {
     let onDone: () -> Void
     let items: [Any]
     var qrCodeImage = QrCodeImage()
-    
+    @State var addedPeers: [String] = []
     @Environment(\.isPreview) var isPreview
+    @Environment(\.managedObjectContext) var managedObjectContext
     
     @State var ipfs: IPFS?
     @State var peerID : String?
     @State var isUpdatingPeerCount : Bool = false
     @State var statusText: String = ""
     @State var peersText: String = ""
-    @State var cidItems: [sharedCIDItem] = []
+    @State var isPinPolling: Bool = false
+    @StateObject var cidItems: SharedCIDItems = SharedCIDItems()
     
     var body: some View {
         GeometryReader { geometry in
@@ -51,23 +82,40 @@ struct ShareIPFSView: View {
                         .multilineTextAlignment(.center)
                         .padding(EdgeInsets(top: 0, leading: 0, bottom: 50, trailing: 0))
                     
-                    ForEach(self.cidItems, id: \.cid) { cidItem in
+                    ForEach(self.cidItems.items, id: \.cid) { cidItem in
                         VStack(alignment: .center, spacing: 15) {
-                                Text("CID: ")
-                                    .font(Font.custom(Font.titleFont, size: 13))
-                                    .fontWeight(.regular)
-                                    .foregroundColor(.gray)
-                                    .multilineTextAlignment(.center)
-                                Text(cidItem.cid)
-                                    .font(Font.custom(Font.titleFont, size: 10))
-                                    .fontWeight(.regular)
-                                    .foregroundColor(.black)
-                                    .multilineTextAlignment(.center)
+                            Text("CID: ")
+                                .font(Font.custom(Font.titleFont, size: 13))
+                                .fontWeight(.regular)
+                                .foregroundColor(.gray)
+                                .multilineTextAlignment(.center)
+                            Text(cidItem.cid)
+                                .font(Font.custom(Font.titleFont, size: 10))
+                                .fontWeight(.regular)
+                                .foregroundColor(.black)
+                                .multilineTextAlignment(.center)
                             Image(uiImage: cidItem.qrCode)
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 100, height: 100)
                             
+                            if cidItem.pinStatus == .NotPinned || cidItem.pinStatus == .Failed {
+                                Button(action: {
+                                    self.pin(cidItem: cidItem)
+                                }) {
+                                    Text("Send to cloud")
+                                        .font(Font.system(size: 13).smallCaps())
+                                        .foregroundColor(.black)
+                                        .padding(8)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 15)
+                                                .stroke(Color.black, lineWidth: 2)
+                                                .frame(height: 30)
+                                        )
+                                }.frame(height: 30)
+                            } else if cidItem.pinStatus != .Unknown {
+                                Text(cidItem.pinStatus.rawValue)
+                            }
                         }
                     }
                 }
@@ -84,6 +132,7 @@ struct ShareIPFSView: View {
                                 HStack {
             Button(action: {
                 withAnimation {
+                    self.deinitIPFS()
                     self.onDone()
                 }
             }) {
@@ -93,14 +142,14 @@ struct ShareIPFSView: View {
             
         }
         )
-        
+        .environment(\.managedObjectContext, managedObjectContext)
     }
     
     private func initIPFS() {
         if isPreview {
             self.statusText = "IPFS Connected"
             self.peersText = "Peers found: 1"
-            self.cidItems.append(sharedCIDItem(cid: "1234", qrCode: qrCodeImage.generateQRCode(from: "1234")))
+            self.cidItems.items.append(SharedCIDItem(cid: "1234"))
             return
         }
         
@@ -112,42 +161,27 @@ struct ShareIPFSView: View {
             do {
                 ipfs = try IPFS()
                 if let ipfs = ipfs {
-//                    try ipfs.setConfigKey(
-//                        "Addresses", [
-//                            "API": "/ip4/127.0.0.1/tcp/4001",
-//                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
-//                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
-//                        ]);
-                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": true]);
-                    try ipfs.setConfigKeyArray("Bootstrap", []);
-                    try ipfs.setConfigKey("Discovery", ["MDNS": ["Enabled": true]]);
+                    //                    try ipfs.setConfigKey(
+                    //                        "Addresses", [
+                    //                            "API": "/ip4/127.0.0.1/tcp/4001",
+                    //                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
+                    //                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
+                    //                        ]);
+                    
+                    let bootstrapNodes = [
+                        "/ip4/103.178.153.100/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/103.178.153.100/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/15.235.163.171/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/15.235.163.171/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::67b2:9964/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::feb:a3ab/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::feb:a3ab/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81"
+                    ]
+                    
+                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": false, "EnableHolePunching": true, "RelayClient": ["Enabled": true]])
+                    try ipfs.setConfigKeyArray("Bootstrap", bootstrapNodes)
+                    try ipfs.setConfigKey("Discovery", ["MDNS": ["Enabled": true]])
+                    //try ipfs.setConfigKey("Experimental", ["FilestoreEnabled": true])
                     try ipfs.start()
                     let config = try ipfs.getConfig()
                     print(config)
                     
-                    var res = try ipfs.newRequest("id").sendToDict()
+                    let res = try ipfs.newRequest("id").sendToDict()
                     self.peerID = (res["ID"] as! String)
-                    
-                    // Make sure our pinning service is added
-                    var foundService = false
-                    res = try ipfs.newRequest("pin/remote/service/ls")
-                        .sendToDict()
-                    if let remoteServices = res["RemoteServices"] as? [[String:Any]] {
-                        remoteServices.forEach { service in
-                            if let svcName = service["Service"] as? String, svcName == "gptest" {
-                                foundService = true
-                            }
-                        }
-                    }
-                    print("Found the service: \(foundService)")
-                    if !foundService {
-                        let res2 = try ipfs.newRequest("pin/remote/service/add")
-                            .with(argument: "gptest")
-                            .with(argument: "https://gpipfs.redaranj.com")
-                            .with(argument: "")
-                            .send()
-                        print(res2)
-                    }
                 }
             } catch let err as IPFSError {
                 error = err.localizedFullDescription
@@ -165,6 +199,30 @@ struct ShareIPFSView: View {
         }
     }
     
+    private func deinitIPFS() {
+        guard let ipfs = ipfs else { return }
+        
+        // Remove pin from local repo
+//        self.cidItems.items.forEach { cidItem in
+//            do {
+//                let _ = try ipfs.newRequest("/pin/rm").with(argument: cidItem.cid).sendToDict()
+//            } catch let error {
+//                print(error)
+//            }
+//        }
+        do {
+            let _ = try ipfs.newRequest("/repo/gc").sendToDict()
+        } catch let error {
+            print(error)
+        }
+        do {
+            try ipfs.stop()
+        } catch let error {
+            print(error)
+        }
+        self.ipfs = nil
+    }
+    
     private func onIPFSError(_ error: String) {
         self.statusText = "IPFS Error: \(error)"
     }
@@ -175,12 +233,15 @@ struct ShareIPFSView: View {
         startPeerCountUpdater()
         for item in self.items {
             if let item = item as? URL {
+                let fileName = item.lastPathComponent
+                print("Filename: \(fileName)")
+                
                 if let data = NSData(contentsOf: item) as? Data {
                     do {
                         var bodyData = Data()
                         let boundary = UUID().uuidString
                         bodyData.append("--\(boundary)\n".data(using: .utf8)!)
-                        bodyData.append("Content-Disposition: form-data; name=\"\(item.lastPathComponent)\"\n".data(using: .utf8)!)
+                        bodyData.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileName)\"\n".data(using: .utf8)!)
                         bodyData.append("Content-Type: application/octet-stream\n\n".data(using: .utf8)!)
                         bodyData.append(data)
                         bodyData.append("\n--\(boundary)--".data(using: .utf8)!)
@@ -189,18 +250,21 @@ struct ShareIPFSView: View {
                         
                         let res = try ipfs.newRequest("add")
                             .with(header: "Content-Type", value: "multipart/form-data; boundary=\(boundary)")
+                            .with(option: "pin", value: RequestOption.bool(false))
                             .with(body: body)
                             .sendToDict()
                         
                         let cid = (res["Hash"] as! String)
                         print("cid=\(cid)")
-                        self.cidItems.append(sharedCIDItem(cid: cid, qrCode: qrCodeImage.generateQRCode(from: cid)))
+                        let cidItem = SharedCIDItem(cid: cid)
+                        self.cidItems.items.append(cidItem)
                     } catch let error {
-                        print("Error: can't fetch xkcd info: \(error)")
+                        print("Error: failed to add file to IPFS: \(error)")
                     }
                 }
             }
         }
+        self.updatePinStatuses()
     }
     
     private func startPeerCountUpdater() {
@@ -226,16 +290,188 @@ struct ShareIPFSView: View {
                     let res = try ipfs.newRequest("/swarm/peers").sendToDict()
                     let peerList = res["Peers"] as? NSArray
                     peerCount = peerList?.count ?? 0
-                    print(peerList.debugDescription)
+                    //print(peerList.debugDescription)
                 } catch let error {
                     print(error)
                 }
                 DispatchQueue.main.async {
                     peerCountUpdated(peerCount)
-                    self.updatePeerCount(1.0)
+                    self.updatePeerCount(5.0)
                 }
             }
         })
+    }
+    
+    private func pin(cidItem: SharedCIDItem) {
+        print("PIN \(cidItem.cid)")
+        //        if let ipfs = ipfs {
+        DispatchQueue.global(qos: .background).async {
+            if let ipfs = ipfs {
+                
+                setPinStatus(cidItem: cidItem, status: .Initializing)
+                
+                print("PUBLISH NAME...")
+                do {
+                    let res = try ipfs.newRequest("name/publish")
+                        .with(argument: cidItem.cid)
+                        .sendToDict()
+                    print("NAME PUBLISH: \(res)")
+                }
+                catch let error {
+                    print("NAME PUBLISH ERROR: \(error)")
+                }
+            }
+            
+            let addr = "/p2p/\(self.peerID ?? "")"
+            let addr2 = "/p2p-circuit/p2p/\(self.peerID ?? "")"
+            
+            let json: [String: Any] = ["cid": cidItem.cid, "origins": [ addr, addr2 ], "meta": [ "receiver": addr]]
+            let jsonData = try? JSONSerialization.data(withJSONObject: json)
+            
+            // create post request
+            let url = URL(string: "https://gpipfs.redaranj.com/pins")!
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            
+            // insert json data to the request
+            request.httpBody = jsonData
+            
+            let task = URLSession.shared.dataTask(with: request) { data, response, error in
+                guard let data = data, error == nil else {
+                    print(error?.localizedDescription ?? "No data")
+                    return
+                }
+                let responseJSON = try? JSONSerialization.jsonObject(with: data, options: [])
+                if let responseJSON = responseJSON as? [String: Any] {
+                    cidItem.pinRequestId = responseJSON["requestid"] as? String
+                    if let status = responseJSON["status"] as? String {
+                        self.setPinStatus(cidItem: cidItem, status: PinStatus.init(rawValue: status) ?? .NotPinned)
+                    } else {
+                        self.setPinStatus(cidItem: cidItem, status: .Unknown)
+                    }
+                    updatePinStatuses()
+                }
+            }
+            
+            task.resume()
+        }
+    }
+    
+    func updatePinStatuses() {
+        DispatchQueue.global(qos: .background).async {
+            guard !isPinPolling else { return }
+            var continuePolling = false
+            self.cidItems.items.forEach { cidItem in
+                
+                if cidItem.pinStatus == .Unknown || cidItem.pinStatus == .Queued || cidItem.pinStatus == .Pinning {
+                    do {
+                        var url: URL?
+                        if let requestId = cidItem.pinRequestId {
+                            url = URL(string: "https://gpipfs.redaranj.com/pins/\(requestId)")
+                        } else {
+                            url = URL(string: "https://gpipfs.redaranj.com/pins?cid=\(cidItem.cid)&status=queued,pinned,pinning,failed")
+                        }
+                        if let url = url {
+                            var request = URLRequest(url: url)
+                            request.httpMethod = "GET"
+                            let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
+                            if error == nil, let data = data, let jsonResult = try JSONSerialization.jsonObject(with: data, options: []) as? [String:Any] {
+                                //print("PINSTATUS \(jsonResult)")
+                                var reply:[String:Any]
+                                if jsonResult["count"] as? Int == 1, let results = jsonResult["results"] as? [[String:Any]] {
+                                    reply = results[0]
+                                } else {
+                                    reply = jsonResult
+                                }
+                                
+                                if let status = reply["status"] as? String {
+                                    print("PIN STATUS: \(status)")
+                                    self.setPinStatus(cidItem: cidItem, status: PinStatus.init(rawValue: status) ?? .NotPinned)
+                                    if cidItem.pinStatus == .Pinning || cidItem.pinStatus == .Queued {
+                                        if let delegates = reply["delegates"] as? [String] {
+                                            self.addPeers(peerMultiAddrs: delegates, andPublish: cidItem.cid)
+                                        }
+                                        continuePolling = true
+                                    }
+                                } else {
+                                    self.setPinStatus(cidItem: cidItem, status: .NotPinned)
+                                }
+                            }
+                            else {
+                                print("Error: \(error?.localizedDescription ?? "<unknown>")")
+                            }
+                            
+                        }
+                    }
+                    catch let error {
+                        print(error)
+                    }
+                }
+            }
+            if continuePolling {
+                self.isPinPolling = true
+                DispatchQueue.global(qos: .background).asyncAfter(deadline: .now() + 5.0, execute: {
+                    self.isPinPolling = false
+                    self.updatePinStatuses()
+                })
+            } else {
+                isPinPolling = false
+            }
+        }
+    }
+    
+    func setPinStatus(cidItem: SharedCIDItem, status: PinStatus) {
+        cidItem.pinStatus = status
+        DispatchQueue.main.async {
+            self.cidItems.objectWillChange.send()
+        }
+    }
+    
+    func addPeers(peerMultiAddrs: [String], andPublish cid: String?) {
+        guard let ipfs = self.ipfs else { return }
+        //        DispatchQueue.global(qos: .background).async {
+        var addedThisTime:[String] = []
+        peerMultiAddrs.forEach { peerMultiAddr in
+            if !self.addedPeers.contains(peerMultiAddr) {
+                self.addedPeers.append(peerMultiAddr)
+                addedThisTime.append(peerMultiAddr)
+                do {
+                    let res = try ipfs.newRequest("swarm/peering/add")
+                        .with(argument: peerMultiAddr)
+                        .sendToDict()
+                    print("ADD PEER TO SWARM: \(res)")
+                }
+                catch let error {
+                    print(error)
+                }
+            }
+        }
+        
+        addedThisTime.forEach { peerMultiAddr in
+            // Also connect
+            do {
+                let res = try ipfs.newRequest("swarm/connect")
+                    .with(argument: peerMultiAddr)
+                    .sendToDict()
+                print("PEER CONNECT: \(res)")
+            }
+            catch let error {
+                print(error)
+            }
+        }
+        
+        if let cid = cid { //}, addedThisTime.count > 0 {
+            print("PUBLISH NAME...")
+            do {
+                let res = try ipfs.newRequest("name/publish")
+                    .with(argument: cid)
+                    .sendToDict()
+                print("NAME PUBLISH: \(res)")
+            }
+            catch let error {
+                print("NAME PUBLISH ERROR: \(error)")
+            }
+        }
     }
 }
 
@@ -247,3 +483,25 @@ struct ShareIPFSView_Previews: PreviewProvider {
     }
 }
 
+extension URLSession {
+    func synchronousDataTask(urlrequest: URLRequest) -> (data: Data?, response: URLResponse?, error: Error?) {
+        var data: Data?
+        var response: URLResponse?
+        var error: Error?
+        
+        let semaphore = DispatchSemaphore(value: 0)
+        
+        let dataTask = self.dataTask(with: urlrequest) {
+            data = $0
+            response = $1
+            error = $2
+            
+            semaphore.signal()
+        }
+        dataTask.resume()
+        
+        _ = semaphore.wait(timeout: .distantFuture)
+        
+        return (data, response, error)
+    }
+}

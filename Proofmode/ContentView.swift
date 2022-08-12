@@ -14,6 +14,12 @@ class CurrentScreen: ObservableObject {
     init(defaultValue:String) {
         self.currentScreen = defaultValue
     }
+    func setScreen(screen:String) {
+        withAnimation {
+            self.currentScreen = screen
+            self.objectWillChange.send()
+        }
+    }
 }
 
 extension Binding {
@@ -36,21 +42,20 @@ struct ContentView: View {
     @EnvironmentObject var settings: Settings
     @Environment(\.isPreview) var isPreview
     
+    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
     @State var showDrawer = false
-    @State var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
-    @State var showMenu = false
-    @State var menuTop:CGFloat = 0
-    @State var menuRight:CGFloat = 0
     
     /**
      Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
      */
-    @State var showSheet = false
-    @State var showShareSheet = false
+    @State var showShareSheet:Bool = false
+    @State var showCamera:Bool = false
+    @State var showPhotoPicker:Bool = false
     @State var itemsToShare:[Any]? = nil {
         didSet {
-            showShareSheet = itemsToShare?.count ?? 0 > 0
-            showSheet = showShareSheet
+            if itemsToShare?.count ?? 0 > 0 {
+                showShareSheet = true
+            }
         }
     }
     
@@ -69,200 +74,147 @@ struct ContentView: View {
                     self.showDrawer = false
                 }
             }
-        
-        let closeMenuTap = TapGesture()
-            .onEnded {
-                withAnimation {
-                    self.showMenu = false
-                }
-            }
         if isPreview {
             showDrawer = true
         }
         return GeometryReader { geoTop in
-            ZStack {
-                if !self.settings.onboarded {
-                    NavigationView {
-                        GeometryReader { geometry in
-                            HowItWorksView(onboarding: true)
-                        }
+            if !self.settings.onboarded {
+                NavigationView {
+                    GeometryReader { geometry in
+                        HowItWorksView(onboarding: true)
                     }
-                } else {
-                    let _ = Self._printChanges()
-                    let _ = print(self.currentScreenObject.currentScreen)
-                    NavigationView {
-                        GeometryReader { geometry in
-                            
-                            ZStack(alignment: .leading) {
-                                MainView()
-                                    .disabled(self.showDrawer ? true : false)
-                                    .zIndex(0)
-                                if self.showDrawer {
-                                    Text("")
-                                        .frame(width: geometry.size.width, height: geometry.size.height)
-                                        .background(Color.black.opacity(0.4))
-                                        .gesture(closeDrawerTap)
-                                        .zIndex(2)
-                                    ZStack() {
-                                        DrawerView(showDrawer: self.$showDrawer)
-                                            .accentColor(Color("colorAccent"))
-                                    }
-                                    .frame(width: geometry.size.width/2)
-                                    .transition(.move(edge: .leading))
-                                    .padding(.top, geoTop.safeAreaInsets.top)
-                                    .zIndex(3)
-                                }
-                                
-                                // Menu background. Tap on it to close the menu.
-                                if self.showMenu {
-                                    ZStack(alignment: .topTrailing) {
-                                        Color(.red).opacity(0.2).gesture(closeMenuTap)
-                                        ZStack(alignment: .topTrailing) {
-                                        VStack(alignment: .leading, spacing: 0) {
-                                            Button(action: {
-                                                //withAnimation {
-                                                self.showMenu = false
-                                                self.showDrawer = false
-                                                //}
-                                                DispatchQueue.main.async {
-                                                    withAnimation {
-                                                        self.showSheet = true
-                                                    }
-                                                }
-                                            }) {
-                                                Text("Open Photo")
-                                            }
-                                            .foregroundColor(.black).padding()
-                                            
-                                            Button(action: {
-                                                withAnimation {
-                                                    self.showMenu = false
-                                                    self.showDrawer = false
-                                                    self.sharePublicKey()
-                                                }
-                                            }) {
-                                                Text("Share Public Key...")
-                                            }
-                                            .foregroundColor(.black).padding()
-                                        }
-                                        }
-                                        .background(Color.white)
-                                        .offset(x: -(geometry.frame(in: .global).width - self.menuRight), y: self.menuTop + geometry.safeAreaInsets.top)
-                                        
-                                    }
-                                    .frame(
-                                        width: geometry.frame(in: .global).width,
-                                        height: geometry.frame(in: .global).height
-                                    )
-                                    .zIndex(10)
-                                }
-                                
-                                // Links from drawer menu (invisible, just for navigation)
-                                NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
-                                NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
-                                NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
-                                NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
-                                NavigationLink(destination: NoProofView().environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
-                                NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
-                                    EmptyView()
-                                }
+                }
+            } else {
+                NavigationView {
+                    ZStack(alignment: .topLeading) {
+                        
+                        ZStack(alignment: .topLeading) {
+                            MainView()
+                                .disabled(self.showDrawer ? true : false)
+                                .zIndex(0)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        
+                        if self.showDrawer {
+                            Text("")
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Color.black.opacity(0.4))
+                                .gesture(closeDrawerTap)
+                                .zIndex(2)
+                            ZStack() {
+                                DrawerView(showDrawer: self.$showDrawer)
+                                    .accentColor(Color("colorAccent"))
                             }
-                            .edgesIgnoringSafeArea(.all)
+                            .frame(width: geoTop.size.width/2)
+                            .transition(.move(edge: .leading))
+                            .padding(.top, geoTop.safeAreaInsets.top)
+                            .zIndex(3)
                             .gesture(drag)
                         }
-                        .edgesIgnoringSafeArea(.all)
-                        .navigationBarTitle("", displayMode: .inline)
-                        .navigationBarItems(
-                            leading:
-                                HStack {
-                                    if !self.showDrawer {
-                                    GeometryReader { geometry in
-                                            Button(action: {
-                                                withAnimation {
-                                                    self.showDrawer.toggle()
-                                                }
-                                            }) {
-                                                Image(systemName: "line.horizontal.3")
-                                                    .frame(width: 24, height: 24)
-                                                    .foregroundColor(Color.red)
-                                            }
-                                        }
-                                        .ignoresSafeArea()
-                                        .padding(8)
-                                        .frame(width: 40, height: 40)
-                                    }
-                                },
-                            trailing:
-                                HStack {
-                                    GeometryReader { g in
-                                        Button(action: {
-                                            withAnimation {
-                                                self.showMenu.toggle()
-                                            }
-                                        }) {
-                                            menuButton(geometry: g)
-                                        }
-                                    }
-                                        .ignoresSafeArea()
-                                        .padding(8)
-                                        .frame(width: 40, height: 40)
-                                    Menu {
-                                        Button {
-                                        } label: {
-                                            Text("Linear")
-                                            Image(systemName: "arrow.down.right.circle")
-                                        }
-                                        Button {
-                                        } label: {
-                                            Text("Radial")
-                                            Image(systemName: "arrow.up.and.down.circle")
-                                        }
-                                    } label: {
-                                         Text("Style")
-                                         Image(systemName: "tag.circle")
-                                    }
-                                }
-                        )
-                    }
-                    .sheet(isPresented: self.$showSheet) {
-                        if self.showShareSheet {
-                            ShareSheet(sharedItems: self.$itemsToShare) { success in
-                                print("Done")
-                            }
-                        } else {
-                            PhotoPicker(parent: self)
+                        
+                        // Links from drawer menu (invisible, just for navigation)
+                        NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
                         }
+                        NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: NoProofView().environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                    }
+                    .navigationTitle("")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(content: {
+                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarLeading) {
+                            if !self.showDrawer {
+                                Button(action: {
+                                    withAnimation {
+                                        self.showDrawer.toggle()
+                                    }
+                                }) {
+                                    Image(systemName: "line.horizontal.3")
+                                        .frame(width: 24, height: 24)
+                                        .foregroundColor(Color.white)
+                                }
+                            }
+                        }
+                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
+                            Menu {
+                                Button(action: {
+                                    self.showDrawer = false
+                                    DispatchQueue.main.async {
+                                        withAnimation {
+                                            self.showPhotoPicker = true
+                                        }
+                                    }
+                                }) {
+                                    Text("Open Photo")
+                                }
+                                
+                                Button(action: {
+                                    self.showDrawer = false
+                                    DispatchQueue.main.async {
+                                        withAnimation {
+                                            self.showCamera = true
+                                        }
+                                    }
+                                }) {
+                                    Text("Take Photo")
+                                }
+                                
+                                Button(action: {
+                                    withAnimation {
+                                        self.showDrawer = false
+                                        self.sharePublicKey()
+                                    }
+                                }) {
+                                    Text("Share Public Key...")
+                                }
+                                
+                            } label: {
+                                Image(systemName: "chevron.down.circle")
+                                    .frame(width: 24, height: 24)
+                                    .foregroundColor(Color.white)
+                            }
+                        }
+                    })
+                    .ignoresSafeArea()
+                    
+                    
+                }
+                .navigationViewStyle(.stack)
+                .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
+                    showPhotoPicker = false
+                }) {
+                    PhotoPicker(parent: self)
+                }
+                .sheet(isPresented: self.$showCamera, onDismiss: {
+                    showCamera = false
+                }) {
+                    CameraPicker(parent: self)
+                }
+                .sheet(isPresented: self.$showShareSheet, onDismiss: {
+                    showShareSheet = false
+                }) {
+                    ShareSheet(sharedItems: self.$itemsToShare) { success in
+                        print("Done")
                     }
                 }
             }
         }.environmentObject(currentScreenObject)
-    }
-    
-    private func menuButton(geometry: GeometryProxy) -> some View {
-        let frame = geometry.frame(in: CoordinateSpace.global)
-        print("Frame \(frame)")
-        DispatchQueue.global(qos: .background).async {
-            DispatchQueue.main.async {
-                self.menuTop = frame.minY + frame.height + 10
-                self.menuRight = frame.minX + frame.width
-                print("Set to \(self.menuTop)")
+            .onReceive(currentScreenObject.$currentScreen) { val in
+                print("Screen changing to \(val ?? "")")
             }
-        }
-        return Image(systemName: "chevron.down.circle")
-            .frame(width: 24, height: 24)
-            .foregroundColor(Color.green)
-
-        //.contentShape(Rectangle())
     }
     
     private func sharePublicKey() {
@@ -274,18 +226,29 @@ struct ContentView: View {
     private func printInfo() {
         print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
     }
+    
+    
 }
 
+struct NavBarModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        return content.navigationBarTitle("OIUTTT", displayMode: .inline)
+    }
+}
+
+extension View {
+    func withNavBar(contentView: ContentView) -> some View {
+        modifier(NavBarModifier())
+    }
+}
+
+
 struct ContentView_Previews: PreviewProvider {
-    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Preview")
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Settings")
     static var previews: some View {
         let settings = Settings.shared
         settings.onboarded = true
-        return Group {
-            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
-            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[])).previewInterfaceOrientation(.portraitUpsideDown)
-            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
-        }
+        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
     }
 }
 
@@ -334,3 +297,84 @@ struct PhotoPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+struct CameraPicker: UIViewControllerRepresentable {
+    var parent: ContentView?
+    @EnvironmentObject var currentScreen: CurrentScreen
+    
+    func makeCoordinator() -> CameraPicker.Coordinator {
+        return Coordinator(parent: self)
+    }
+    
+    func makeUIViewController(context: UIViewControllerRepresentableContext<CameraPicker>) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.cameraCaptureMode = .photo
+        picker.showsCameraControls = true
+        picker.allowsEditing = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+    
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
+        
+    }
+    
+    class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent:CameraPicker
+        
+        init(parent:CameraPicker) {
+            self.parent = parent
+            let status = PHPhotoLibrary.authorizationStatus()
+            if status == .notDetermined  {
+                PHPhotoLibrary.requestAuthorization({status in
+                })
+            }
+        }
+        
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+            picker.dismiss(animated: true, completion: nil)
+            if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
+                self.getAssetAfterStoreImage(image: originalImage) { (asset) in
+                    //asset
+                    if let asset = asset {
+                        let photo = Photo(asset: asset)
+                        photo.load(force: false) { success in
+                            DispatchQueue.main.async {
+                                self.parent.parent?.photos.photos = [photo]
+                                if !photo.hasProof {
+                                    self.parent.currentScreen.currentScreen = "NoProofView"
+                                } else {
+                                    self.parent.currentScreen.currentScreen = "ShareProofView"
+                                }
+                            }
+                        }
+                        
+                    }
+                }
+            }
+        }
+        
+        func getAssetAfterStoreImage(image:UIImage,completion:@escaping (PHAsset?) -> Void){
+            
+            PHPhotoLibrary.shared().performChanges({
+                
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            }) { saved, error in
+                
+                if saved {
+                    let fetchOptions = PHFetchOptions()
+                    fetchOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+                    
+                    // After uploading we fetch the PHAsset for most recent video and then get its current location url
+                    if let fetchResult = PHAsset.fetchAssets(with:.image, options: fetchOptions).lastObject{
+                        completion(fetchResult)
+                        return
+                    }
+                }
+                completion(nil)
+            }
+        }
+    }
+}
+

@@ -270,25 +270,36 @@ struct ShareProofView: View {
                 let dateFormatter = DateFormatter()
                 dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
                 let fingerprint = Proof.shared.publicKeyFingerprint()
-                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "_")-\(dateFormatter.string(from: Date())).zip")
-                if let imageFolder = Proof.shared.imageFolder(hash: hash) {
-                    do {
-                        try fileManager.zipItem(at: imageFolder, to: destinationURL)
-                        toShare.append(destinationURL as Any)
-                    } catch {
-                        print("Creation of ZIP archive failed with error:\(error)")
+                //                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "_")-\(dateFormatter.string(from: Date())).zip")
+                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "")_\(hash)\(sendMedia ? "_media" : "").zip")
+                if fileManager.fileExists(atPath: destinationURL.path) {
+                    // Zip exists
+                    print("Zip already exists, use that so we get same hash!")
+                    toShare.append(destinationURL as Any)
+                } else {
+                    if let imageFolder = Proof.shared.imageFolder(hash: hash) {
+                        do {
+                            if fileManager.fileExists(atPath: destinationURL.path) {
+                                // Delete old one
+                                try fileManager.removeItem(at: destinationURL)
+                            }
+                            try fileManager.zipItem(at: imageFolder, to: destinationURL)
+                            toShare.append(destinationURL as Any)
+                        } catch {
+                            print("Creation of ZIP archive failed with error:\(error)")
+                        }
                     }
-                }
-
-                // Send original image as well?
-                if sendMedia, let data = photo.data {
-                    do {
-                        let archive = Archive(url: destinationURL, accessMode: .update)
-                        try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
-                            return data.subdata(in: Data.Index(position)..<(Int(position) + size))
-                        })
-                    } catch {
-                        print("Creation of ZIP archive failed with error:\(error)")
+                    
+                    // Send original image as well?
+                    if sendMedia, let data = photo.data {
+                        do {
+                            let archive = Archive(url: destinationURL, accessMode: .update)
+                            try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                            })
+                        } catch {
+                            print("Creation of ZIP archive failed with error:\(error)")
+                        }
                     }
                 }
             }

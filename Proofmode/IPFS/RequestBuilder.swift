@@ -114,7 +114,7 @@ public class RequestBuilder {
     /// - Returns: A dict containing the response
     /// - seealso: [IPFS API Doc](https://docs.ipfs.io/reference/api/http/)
     public func sendToDict() throws -> [String: Any] {
-        let res = try self.requestBuilder.send()
+        let res = try self.send()
 
         do {
             let json = try JSONSerialization.jsonObject(with: res, options: [])

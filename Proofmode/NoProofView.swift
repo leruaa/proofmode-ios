@@ -100,12 +100,12 @@ struct NoProofView: View {
     
     func proofBuilt() {
         self.generatingProof = false
-        self.currentScreen.currentScreen = "Settings"
+        self.currentScreen.currentScreen = "ShareProofView";
     }
 }
 
 struct NoProofView_Previews: PreviewProvider {
-    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "NoProofView")
+    @StateObject static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "NoProofView")
     static var previews: some View {
         NoProofView().environmentObject(currentScreenObject)
     }
