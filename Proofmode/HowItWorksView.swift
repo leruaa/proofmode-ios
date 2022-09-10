@@ -49,7 +49,7 @@ struct HowItWorksView: View {
     var currentDot: Binding<Int> { Binding (
         get: { self.currentIndex - (self.onboarding ? 1 : 0) },
         set: { self.currentIndex = $0 + (self.onboarding ? 1 : 0) }
-        )
+    )
     }
     
     var showIndicator:Bool {
@@ -65,7 +65,7 @@ struct HowItWorksView: View {
                     if self.onboarding {
                         WelcomeView(currentIndex: self.$currentIndex)
                             .frame(width: geometry.size.width, height: geometry.size.height)
-                            .clipped()
+                        
                     }
                     
                     ForEach(self.pages, id: \.step) { page in
@@ -126,7 +126,7 @@ struct HowItWorksView: View {
                     .padding(.bottom, 10)
                 }
             }
-            //.frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .background(Color("colorOnboardingBackground").ignoresSafeArea())
             .gesture(
                 DragGesture()
@@ -136,15 +136,15 @@ struct HowItWorksView: View {
                         } else if self.currentIndex < (self.numPages - 1) && $0.translation.width < 0 {
                             self.dragOffset = $0.translation.width
                         }
-                }
-                .onEnded{ value in
-                    self.handleDrag()
-                }
+                    }
+                    .onEnded{ value in
+                        self.handleDrag()
+                    }
                 , including: .all)
-                .navigationBarTitle(LocalizedStringKey(self.title), displayMode: .inline)
-                .navigationBarBackButtonHidden(self.onboarding)
-                .navigationBarItems(leading: self.showBackButton ?
-                    AnyView(self.backButton) : AnyView(EmptyView()))
+            .navigationBarTitle(LocalizedStringKey(self.title), displayMode: .inline)
+            .navigationBarBackButtonHidden(self.onboarding)
+            .navigationBarItems(leading: self.showBackButton ?
+                                AnyView(self.backButton) : AnyView(EmptyView()))
             //.edgesIgnoringSafeArea(.all)
         }
         //.edgesIgnoringSafeArea(.all)
@@ -263,15 +263,6 @@ struct WelcomeView: View {
     
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
-                ZStack(alignment: .top) {
-                    Image("img_home-off")
-                        .resizable(capInsets: EdgeInsets(top: 0, leading: 50, bottom: 0, trailing: 50), resizingMode: .stretch)
-                        .aspectRatio(contentMode: .fill)
-                        .background(Color.black.ignoresSafeArea())
-                }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
-            }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).background(Color.red)
-            
             VStack {
                 VStack {
                     Spacer()
@@ -317,11 +308,20 @@ struct WelcomeView: View {
                             RoundedRectangle(cornerRadius: 15)
                                 .stroke(Color.white, lineWidth: 2)
                                 .frame(height: 30)
-                    )
+                        )
                 }.frame(height: 30)
                 Spacer()
             }
+            .background(                            Image("img_home-off")
+                .resizable()
+                .edgesIgnoringSafeArea(.top)
+                .aspectRatio(UIImage(named: "img_home-off")!.size, contentMode: .fill)
+            )
+            //.ignoresSafeArea()
+            //            .background(Color.red.ignoresSafeArea())
+            
         }
+        //.ignoresSafeArea()
     }
 }
 
@@ -381,7 +381,14 @@ struct PageIndicator: View {
 }
 
 struct HowItWorksView_Previews: PreviewProvider {
+    @State static var currentIndex = 2
     static var previews: some View {
-        HowItWorksView(onboarding: true)
+        Group {
+            HowItWorksView(onboarding: true)
+                .previewDevice("iPhone 8")
+                .previewInterfaceOrientation(.portrait)
+            
+            WelcomeView(currentIndex: $currentIndex)
+        }
     }
 }

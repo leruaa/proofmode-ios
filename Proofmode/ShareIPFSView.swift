@@ -20,12 +20,14 @@ enum PinStatus: String {
 
 class SharedCIDItem: ObservableObject {
     @Published var cid: String
-    @Published var qrCode: UIImage
+    @Published var qrCodeCid: UIImage
+    @Published var qrCodeLink: UIImage
     @Published var pinStatus: PinStatus
     @Published var pinRequestId: String?
     init(cid: String) {
         self.cid = cid;
-        self.qrCode = QrCodeImage().generateQRCode(from: cid)
+        self.qrCodeCid = QrCodeImage().generateQRCode(from: "\(cid)")
+        self.qrCodeLink = QrCodeImage().generateQRCode(from: "ipfs://\(cid)")
         self.pinStatus = .Unknown
         self.pinRequestId = nil
     }
@@ -94,10 +96,36 @@ struct ShareIPFSView: View {
                                 .fontWeight(.regular)
                                 .foregroundColor(.black)
                                 .multilineTextAlignment(.center)
-                            Image(uiImage: cidItem.qrCode)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 100, height: 100)
+                            HStack(alignment: .top, spacing: 10) {
+                                VStack(alignment: .center, spacing: 8) {
+                                    Image(uiImage: cidItem.qrCodeCid)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 100, height: 100)
+                                        .onTapGesture(count: 1) {
+                                            UIPasteboard.general.string = cidItem.cid
+                                        }
+                                    Text("CID")
+                                        .font(Font.custom(Font.titleFont, size: 13))
+                                        .fontWeight(.regular)
+                                        .foregroundColor(.gray)
+                                        .multilineTextAlignment(.center)
+                                }
+                                VStack(alignment: .center, spacing: 8) {
+                                    Image(uiImage: cidItem.qrCodeLink)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 100, height: 100)
+                                        .onTapGesture(count: 1) {
+                                            UIPasteboard.general.string = "ipfs://\(cidItem.cid)"
+                                        }
+                                    Text("Link")
+                                        .font(Font.custom(Font.titleFont, size: 13))
+                                        .fontWeight(.regular)
+                                        .foregroundColor(.gray)
+                                        .multilineTextAlignment(.center)
+                                }
+                            }
                             
                             if cidItem.pinStatus == .NotPinned || cidItem.pinStatus == .Failed {
                                 Button(action: {
@@ -161,19 +189,47 @@ struct ShareIPFSView: View {
             do {
                 ipfs = try IPFS()
                 if let ipfs = ipfs {
-                    //                    try ipfs.setConfigKey(
-                    //                        "Addresses", [
-                    //                            "API": "/ip4/127.0.0.1/tcp/4001",
-                    //                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
-                    //                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
-                    //                        ]);
+                    try ipfs.setConfigKey(
+                        "Addresses", [
+                            //                            "API": "/ip4/127.0.0.1/tcp/4001",
+                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
+                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
+                        ]);
                     
+                    let pinDelegateNodes = [
+                        "/ip4/159.89.105.93/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/159.89.105.93/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/172.31.0.3/tcp/4001/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/172.31.0.3/udp/4001/quic/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/5.180.41.22/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/5.180.41.22/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip6/64:ff9b::5b4:2916/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip6/64:ff9b::5b4:2916/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip6/64:ff9b::9f59:695d/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip6/64:ff9b::9f59:695d/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+                        "/ip4/103.178.153.100/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/103.178.153.100/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/15.235.163.171/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/15.235.163.171/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip6/64:ff9b::67b2:9964/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip6/64:ff9b::67b2:9964/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip6/64:ff9b::feb:a3ab/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip6/64:ff9b::feb:a3ab/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+                        "/ip4/172.31.0.2/tcp/4001/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+                        "/ip4/172.31.0.2/udp/4001/quic/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+                        "/ip4/61.43.57.137/tcp/4001/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+                        "/ip4/61.43.57.137/udp/4001/quic/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+                        "/ip4/65.108.11.204/tcp/4001/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+                        "/ip4/65.108.11.204/udp/4001/quic/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm"
+                    ]
                     let bootstrapNodes = [
-                        "/ip4/103.178.153.100/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/103.178.153.100/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/15.235.163.171/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/15.235.163.171/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::67b2:9964/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::feb:a3ab/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81", "/ip6/64:ff9b::feb:a3ab/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81"
+                        "/ip4/100.24.5.252/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/100.24.5.252/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS"
                     ]
                     
-                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": false, "EnableHolePunching": true, "RelayClient": ["Enabled": true]])
-                    try ipfs.setConfigKeyArray("Bootstrap", bootstrapNodes)
+                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": false, "EnableHolePunching": true, "EnableAutoRelay": true, "RelayClient": ["Enabled": true]])
+                    try ipfs.setConfigKeyArray("Bootstrap", bootstrapNodes + pinDelegateNodes)
                     try ipfs.setConfigKey("Discovery", ["MDNS": ["Enabled": true]])
                     //try ipfs.setConfigKey("Experimental", ["FilestoreEnabled": true])
                     try ipfs.start()
@@ -203,13 +259,13 @@ struct ShareIPFSView: View {
         guard let ipfs = ipfs else { return }
         
         // Remove pin from local repo
-//        self.cidItems.items.forEach { cidItem in
-//            do {
-//                let _ = try ipfs.newRequest("/pin/rm").with(argument: cidItem.cid).sendToDict()
-//            } catch let error {
-//                print(error)
-//            }
-//        }
+        //        self.cidItems.items.forEach { cidItem in
+        //            do {
+        //                let _ = try ipfs.newRequest("/pin/rm").with(argument: cidItem.cid).sendToDict()
+        //            } catch let error {
+        //                print(error)
+        //            }
+        //        }
         do {
             let _ = try ipfs.newRequest("/repo/gc").sendToDict()
         } catch let error {
@@ -232,35 +288,40 @@ struct ShareIPFSView: View {
         self.statusText = "IPFS Connected"
         startPeerCountUpdater()
         for item in self.items {
-            if let item = item as? URL {
-                let fileName = item.lastPathComponent
+            var fileName: String = ""
+            var data: Data? = nil
+            if let item = item as? String {
+                fileName = "proof.txt"
+                data = item.data(using: .utf8)
+            } else if let item = item as? URL {
+                fileName = item.lastPathComponent
                 print("Filename: \(fileName)")
-                
-                if let data = NSData(contentsOf: item) as? Data {
-                    do {
-                        var bodyData = Data()
-                        let boundary = UUID().uuidString
-                        bodyData.append("--\(boundary)\n".data(using: .utf8)!)
-                        bodyData.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileName)\"\n".data(using: .utf8)!)
-                        bodyData.append("Content-Type: application/octet-stream\n\n".data(using: .utf8)!)
-                        bodyData.append(data)
-                        bodyData.append("\n--\(boundary)--".data(using: .utf8)!)
-                        
-                        let body = RequestBody.bytes(bodyData)
-                        
-                        let res = try ipfs.newRequest("add")
-                            .with(header: "Content-Type", value: "multipart/form-data; boundary=\(boundary)")
-                            .with(option: "pin", value: RequestOption.bool(false))
-                            .with(body: body)
-                            .sendToDict()
-                        
-                        let cid = (res["Hash"] as! String)
-                        print("cid=\(cid)")
-                        let cidItem = SharedCIDItem(cid: cid)
-                        self.cidItems.items.append(cidItem)
-                    } catch let error {
-                        print("Error: failed to add file to IPFS: \(error)")
-                    }
+                data = NSData(contentsOf: item) as? Data
+            }
+            if let data = data {
+                do {
+                    var bodyData = Data()
+                    let boundary = UUID().uuidString
+                    bodyData.append("--\(boundary)\n".data(using: .utf8)!)
+                    bodyData.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(fileName)\"\n".data(using: .utf8)!)
+                    bodyData.append("Content-Type: application/octet-stream\n\n".data(using: .utf8)!)
+                    bodyData.append(data)
+                    bodyData.append("\n--\(boundary)--".data(using: .utf8)!)
+                    
+                    let body = RequestBody.bytes(bodyData)
+                    
+                    let res = try ipfs.newRequest("add")
+                        .with(header: "Content-Type", value: "multipart/form-data; boundary=\(boundary)")
+                        .with(option: "pin", value: RequestOption.bool(true))
+                        .with(body: body)
+                        .sendToDict()
+                    
+                    let cid = (res["Hash"] as! String)
+                    print("cid=\(cid)")
+                    let cidItem = SharedCIDItem(cid: cid)
+                    self.cidItems.items.append(cidItem)
+                } catch let error {
+                    print("Error: failed to add file to IPFS: \(error)")
                 }
             }
         }
@@ -306,30 +367,54 @@ struct ShareIPFSView: View {
         print("PIN \(cidItem.cid)")
         //        if let ipfs = ipfs {
         DispatchQueue.global(qos: .background).async {
+            let peerId = self.peerID ?? ""
+            let addr = "/p2p/\(peerId)"
+            let addr2 = "/p2p-circuit/p2p/\(peerId)"
+            var origins = [addr,addr2]
             if let ipfs = ipfs {
                 
                 setPinStatus(cidItem: cidItem, status: .Initializing)
+
+//                                print("PUBLISH NAME...")
+//                                do {
+//                                    let res = try ipfs.newRequest("name/publish")
+//                                        .with(argument: "/ipfs/\(cidItem.cid)")
+//                                        .with(option: "resolve", value: RequestOption.bool(false))
+//                                        .with(option: "allow-offline", value: RequestOption.bool(true))
+//                                        .sendToDict()
+//                                    print("NAME PUBLISH: \(res)")
+//                                }
+//                                catch let error {
+//                                    print("NAME PUBLISH ERROR: \(error)")
+//                                }
                 
-                print("PUBLISH NAME...")
                 do {
-                    let res = try ipfs.newRequest("name/publish")
-                        .with(argument: cidItem.cid)
-                        .sendToDict()
-                    print("NAME PUBLISH: \(res)")
+                    let res = try ipfs.newRequest("id").sendToDict()
+                    if let addresses = res["Addresses"] as? [String] {
+                        origins = addresses
+                        origins = origins.filter { a in
+                            return !a.starts(with: "/ip4/192.") && !a.starts(with: "/ip4/127.") && !a.starts(with: "/ip4/10.") && !a.starts(with: "/ip6/::1")
+                        }
+                        print("ORIGINS")
+                        print(origins)
+                    }
                 }
                 catch let error {
-                    print("NAME PUBLISH ERROR: \(error)")
+                    print("IDS ERROR: \(error)")
                 }
+                if origins.count == 0 {
+                    print("No origins, can't pin!!!")
+                    return
+                }
+                
+
             }
             
-            let addr = "/p2p/\(self.peerID ?? "")"
-            let addr2 = "/p2p-circuit/p2p/\(self.peerID ?? "")"
-            
-            let json: [String: Any] = ["cid": cidItem.cid, "origins": [ addr, addr2 ], "meta": [ "receiver": addr]]
+            let json: [String: Any] = ["cid": cidItem.cid, "origins": origins, "meta": [ "receiver": origins[0]]]
             let jsonData = try? JSONSerialization.data(withJSONObject: json)
             
             // create post request
-            let url = URL(string: "https://gpipfs.redaranj.com/pins")!
+            let url = URL(string: "https://test.gpfs.link/pins")!
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
             
@@ -342,6 +427,7 @@ struct ShareIPFSView: View {
                     return
                 }
                 let responseJSON = try? JSONSerialization.jsonObject(with: data, options: [])
+                print("RESUL FOMR CALL", responseJSON)
                 if let responseJSON = responseJSON as? [String: Any] {
                     cidItem.pinRequestId = responseJSON["requestid"] as? String
                     if let status = responseJSON["status"] as? String {
@@ -357,6 +443,25 @@ struct ShareIPFSView: View {
         }
     }
     
+    func listCloudPins() {
+        DispatchQueue.global(qos: .background).async {
+        do {
+            let url = URL(string: "https://test.gpfs.link/pins?status=queued,pinned,pinning,failed")
+            if let url = url {
+                var request = URLRequest(url: url)
+                request.httpMethod = "GET"
+                let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
+                if error == nil, let data = data, let jsonResult = try JSONSerialization.jsonObject(with: data, options: []) as? [String:Any] {
+                    print("PINS LISTED: \(jsonResult)")
+                }
+            }
+        }
+        catch let error {
+            print(error)
+        }
+        }
+    }
+    
     func updatePinStatuses() {
         DispatchQueue.global(qos: .background).async {
             guard !isPinPolling else { return }
@@ -367,16 +472,16 @@ struct ShareIPFSView: View {
                     do {
                         var url: URL?
                         if let requestId = cidItem.pinRequestId {
-                            url = URL(string: "https://gpipfs.redaranj.com/pins/\(requestId)")
+                            url = URL(string: "https://test.gpfs.link/pins/\(requestId)")
                         } else {
-                            url = URL(string: "https://gpipfs.redaranj.com/pins?cid=\(cidItem.cid)&status=queued,pinned,pinning,failed")
+                            url = URL(string: "https://test.gpfs.link/pins?cid=\(cidItem.cid)&status=queued,pinned,pinning,failed")
                         }
                         if let url = url {
                             var request = URLRequest(url: url)
                             request.httpMethod = "GET"
                             let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
                             if error == nil, let data = data, let jsonResult = try JSONSerialization.jsonObject(with: data, options: []) as? [String:Any] {
-                                //print("PINSTATUS \(jsonResult)")
+                                print("PINSTATUS \(jsonResult)")
                                 var reply:[String:Any]
                                 if jsonResult["count"] as? Int == 1, let results = jsonResult["results"] as? [[String:Any]] {
                                     reply = results[0]
@@ -460,18 +565,18 @@ struct ShareIPFSView: View {
             }
         }
         
-        if let cid = cid { //}, addedThisTime.count > 0 {
-            print("PUBLISH NAME...")
-            do {
-                let res = try ipfs.newRequest("name/publish")
-                    .with(argument: cid)
-                    .sendToDict()
-                print("NAME PUBLISH: \(res)")
-            }
-            catch let error {
-                print("NAME PUBLISH ERROR: \(error)")
-            }
-        }
+        //        if let cid = cid { //}, addedThisTime.count > 0 {
+        //            print("PUBLISH NAME...")
+        //            do {
+        //                let res = try ipfs.newRequest("name/publish")
+        //                    .with(argument: cid)
+        //                    .sendToDict()
+        //                print("NAME PUBLISH: \(res)")
+        //            }
+        //            catch let error {
+        //                print("NAME PUBLISH ERROR: \(error)")
+        //            }
+        //        }
     }
 }
 
