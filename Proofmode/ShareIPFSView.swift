@@ -48,7 +48,6 @@ struct ShareIPFSView: View {
     let onDone: () -> Void
     let items: [Any]
     var qrCodeImage = QrCodeImage()
-    @State var addedPeers: [String] = []
     @Environment(\.isPreview) var isPreview
     @Environment(\.managedObjectContext) var managedObjectContext
     
@@ -58,6 +57,7 @@ struct ShareIPFSView: View {
     @State var statusText: String = ""
     @State var peersText: String = ""
     @State var isPinPolling: Bool = false
+    @State var addedPeers: [String] = []
     @StateObject var cidItems: SharedCIDItems = SharedCIDItems()
     
     var body: some View {
@@ -189,49 +189,48 @@ struct ShareIPFSView: View {
             do {
                 ipfs = try IPFS()
                 if let ipfs = ipfs {
-                    try ipfs.setConfigKey(
-                        "Addresses", [
-                            //                            "API": "/ip4/127.0.0.1/tcp/4001",
-                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
-                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
-                        ]);
+//                    try ipfs.setConfigKey(
+//                        "Addresses", [
+//                            //                            "API": "/ip4/127.0.0.1/tcp/4001",
+//                            "Swarm": ["/ip4/0.0.0.0/tcp/4002","/ip6/::/tcp/4002"],
+//                            "Gateway": "/ip4/127.0.0.1/tcp/9090"
+//                        ]);
                     
-                    let pinDelegateNodes = [
-                        "/ip4/159.89.105.93/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/159.89.105.93/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/172.31.0.3/tcp/4001/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/172.31.0.3/udp/4001/quic/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/5.180.41.22/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/5.180.41.22/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip6/64:ff9b::5b4:2916/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip6/64:ff9b::5b4:2916/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip6/64:ff9b::9f59:695d/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip6/64:ff9b::9f59:695d/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
-                        "/ip4/103.178.153.100/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/103.178.153.100/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/15.235.163.171/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/15.235.163.171/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip6/64:ff9b::67b2:9964/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip6/64:ff9b::67b2:9964/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip6/64:ff9b::feb:a3ab/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip6/64:ff9b::feb:a3ab/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
-                        "/ip4/172.31.0.2/tcp/4001/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
-                        "/ip4/172.31.0.2/udp/4001/quic/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
-                        "/ip4/61.43.57.137/tcp/4001/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
-                        "/ip4/61.43.57.137/udp/4001/quic/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
-                        "/ip4/65.108.11.204/tcp/4001/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
-                        "/ip4/65.108.11.204/udp/4001/quic/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm"
-                    ]
-                    let bootstrapNodes = [
-                        "/ip4/100.24.5.252/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/100.24.5.252/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS"
-                    ]
-                    
-                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": false, "EnableHolePunching": true, "EnableAutoRelay": true, "RelayClient": ["Enabled": true]])
-                    try ipfs.setConfigKeyArray("Bootstrap", bootstrapNodes + pinDelegateNodes)
-                    try ipfs.setConfigKey("Discovery", ["MDNS": ["Enabled": true]])
-                    //try ipfs.setConfigKey("Experimental", ["FilestoreEnabled": true])
+//                    let pinDelegateNodes = [
+//                        "/ip4/159.89.105.93/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/159.89.105.93/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/172.31.0.3/tcp/4001/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/172.31.0.3/udp/4001/quic/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/5.180.41.22/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/5.180.41.22/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip6/64:ff9b::5b4:2916/tcp/4001/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip6/64:ff9b::5b4:2916/udp/4001/quic/p2p/12D3KooWLySX5dU5UWN65Ew6KYSbgUUyXd1Vmm6vYtrGdu2Jq27M/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip6/64:ff9b::9f59:695d/tcp/4001/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip6/64:ff9b::9f59:695d/udp/4001/quic/p2p/12D3KooWDFFUTdtQroNHYLo4Z8cxBWC8HRRQDesMQkajrzjsL1fs/p2p-circuit/p2p/12D3KooWFKvvDFTcPwLgupAvMKZDhhC2tY4tW6Zu3vuSFhobCj38",
+//                        "/ip4/103.178.153.100/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/103.178.153.100/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/15.235.163.171/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/15.235.163.171/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip6/64:ff9b::67b2:9964/tcp/4001/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip6/64:ff9b::67b2:9964/udp/4001/quic/p2p/12D3KooWLkUEy3MY9ftfQUMxSAyYeMkg6C8DjqRZHNBm1KAsMkC7/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip6/64:ff9b::feb:a3ab/tcp/4001/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip6/64:ff9b::feb:a3ab/udp/4001/quic/p2p/12D3KooWAxqJJYxeBkb7EHgVV7Wv619YJ3cutZXtTiBJPZSJ2AcN/p2p-circuit/p2p/12D3KooWEoGhbvfp1CewTtCB3tWeaqqePTwbDAjosfqqR4Sq6n81",
+//                        "/ip4/172.31.0.2/tcp/4001/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+//                        "/ip4/172.31.0.2/udp/4001/quic/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+//                        "/ip4/61.43.57.137/tcp/4001/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+//                        "/ip4/61.43.57.137/udp/4001/quic/p2p/12D3KooWGnXS8j6UQffFm8aq8YvrDFYqt2bMipF4XJpYboevvHz4/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+//                        "/ip4/65.108.11.204/tcp/4001/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm",
+//                        "/ip4/65.108.11.204/udp/4001/quic/p2p/12D3KooWENYtUCg6hCURZKMreMCioQNoFuucst7kibqNc9DM2Ukz/p2p-circuit/p2p/12D3KooWSExpRphA3SVwM5TvWgp85PMLr68vkUNvrBvfscwK4kKm"
+//                    ]
+//                    let bootstrapNodes = [
+//                        "/ip4/100.24.5.252/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/100.24.5.252/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/127.0.0.1/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/172.31.0.4/udp/4001/quic/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip4/3.16.42.100/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/tcp/4001/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::310:2a64/udp/4001/quic/p2p/12D3KooWQ4MJwP85MGpFd34qYqEhkdQPF5GKiRGJPqwYxRSBt19g/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/tcp/4001/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS", "/ip6/64:ff9b::6418:5fc/udp/4001/quic/p2p/12D3KooWJmwZxHpXXWovxZM2GvPoTr9p5DeTvsAHGuqVkGRCtLXu/p2p-circuit/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS"
+//                    ]
+//
+//                    try ipfs.setConfigKey("Swarm", ["DisableNatPortMap": false, "EnableHolePunching": true, "EnableAutoRelay": true, "RelayClient": ["Enabled": true]])
+//                    try ipfs.setConfigKeyArray("Bootstrap", bootstrapNodes + pinDelegateNodes)
+//                    try ipfs.setConfigKey("Discovery", ["MDNS": ["Enabled": true]])
                     try ipfs.start()
                     let config = try ipfs.getConfig()
                     print(config)
@@ -326,6 +325,7 @@ struct ShareIPFSView: View {
             }
         }
         self.updatePinStatuses()
+        self.listCloudPins()
     }
     
     private func startPeerCountUpdater() {
@@ -393,7 +393,7 @@ struct ShareIPFSView: View {
                     if let addresses = res["Addresses"] as? [String] {
                         origins = addresses
                         origins = origins.filter { a in
-                            return !a.starts(with: "/ip4/192.") && !a.starts(with: "/ip4/127.") && !a.starts(with: "/ip4/10.") && !a.starts(with: "/ip6/::1")
+                            return !a.starts(with: "/ble/") && !a.starts(with: "/ip4/192.") && !a.starts(with: "/ip4/127.") && !a.starts(with: "/ip4/10.") && !a.starts(with: "/ip6/::1")
                         }
                         print("ORIGINS")
                         print(origins)
@@ -403,20 +403,23 @@ struct ShareIPFSView: View {
                     print("IDS ERROR: \(error)")
                 }
                 if origins.count == 0 {
-                    print("No origins, can't pin!!!")
-                    return
+                    //setPinStatus(cidItem: cidItem, status: .Failed)
+                    print("No origins!!!")
+                    origins =  [addr,addr2]
                 }
                 
 
             }
             
-            let json: [String: Any] = ["cid": cidItem.cid, "origins": origins, "meta": [ "receiver": origins[0]]]
+            let json: [String: Any] = ["cid": cidItem.cid, "origins": origins]
             let jsonData = try? JSONSerialization.data(withJSONObject: json)
             
             // create post request
-            let url = URL(string: "https://test.gpfs.link/pins")!
+            let url = URL(string: getPinningUrl())!
             var request = URLRequest(url: url)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpMethod = "POST"
+            setPinningAuthHeader(request: &request)
             
             // insert json data to the request
             request.httpBody = jsonData
@@ -427,7 +430,7 @@ struct ShareIPFSView: View {
                     return
                 }
                 let responseJSON = try? JSONSerialization.jsonObject(with: data, options: [])
-                print("RESUL FOMR CALL", responseJSON)
+                print("RESULT FROM PINNING CALL", responseJSON ?? "")
                 if let responseJSON = responseJSON as? [String: Any] {
                     cidItem.pinRequestId = responseJSON["requestid"] as? String
                     if let status = responseJSON["status"] as? String {
@@ -442,17 +445,40 @@ struct ShareIPFSView: View {
             task.resume()
         }
     }
+
+    func getPinningUrl() -> String {
+        return "https://test.gpfs.link/pins"
+    }
+    
+    func setPinningAuthHeader(request: inout URLRequest) {
+        // Set auth header if needed, like:
+        //request.setValue("Bearer <token here>", forHTTPHeaderField: "Authorization")
+    }
     
     func listCloudPins() {
         DispatchQueue.global(qos: .background).async {
         do {
-            let url = URL(string: "https://test.gpfs.link/pins?status=queued,pinned,pinning,failed")
+            let url = URL(string: "\(getPinningUrl())?status=queued,pinned,pinning,failed")
             if let url = url {
                 var request = URLRequest(url: url)
                 request.httpMethod = "GET"
+                setPinningAuthHeader(request: &request)
                 let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
                 if error == nil, let data = data, let jsonResult = try JSONSerialization.jsonObject(with: data, options: []) as? [String:Any] {
                     print("PINS LISTED: \(jsonResult)")
+                    if let results = jsonResult["results"] as? [[String:Any]] {
+                        results.forEach { result in
+                            if result["status"] as? String == "failed", let requestId = result["requestid"] as? String, let urlDelete = URL(string: "\(getPinningUrl())/\(requestId)") {
+                                print("Failed request \(requestId)")
+                                var request = URLRequest(url: urlDelete)
+                                request.httpMethod = "DELETE"
+                                setPinningAuthHeader(request: &request)
+                                let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
+                                print(data ?? "no data")
+                                print(error ?? "no error")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -472,13 +498,14 @@ struct ShareIPFSView: View {
                     do {
                         var url: URL?
                         if let requestId = cidItem.pinRequestId {
-                            url = URL(string: "https://test.gpfs.link/pins/\(requestId)")
+                            url = URL(string: "\(getPinningUrl())/\(requestId)")
                         } else {
-                            url = URL(string: "https://test.gpfs.link/pins?cid=\(cidItem.cid)&status=queued,pinned,pinning,failed")
+                            url = URL(string: "\(getPinningUrl())?cid=\(cidItem.cid)&status=queued,pinned,pinning,failed")
                         }
                         if let url = url {
                             var request = URLRequest(url: url)
                             request.httpMethod = "GET"
+                            setPinningAuthHeader(request: &request)
                             let (data, _, error) = URLSession.shared.synchronousDataTask(urlrequest: request)
                             if error == nil, let data = data, let jsonResult = try JSONSerialization.jsonObject(with: data, options: []) as? [String:Any] {
                                 print("PINSTATUS \(jsonResult)")

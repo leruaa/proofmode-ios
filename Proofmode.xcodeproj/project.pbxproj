@@ -33,6 +33,7 @@
 		923D47B72899660800310497 /* ShareIPFSActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B62899660800310497 /* ShareIPFSActivity.swift */; };
 		923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B828997D3E00310497 /* ShareIPFSView.swift */; };
 		923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47BC289AC03700310497 /* QrCodeImage.swift */; };
+		92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */; };
 		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
 		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
@@ -97,6 +98,7 @@
 		923D47B62899660800310497 /* ShareIPFSActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSActivity.swift; sourceTree = "<group>"; };
 		923D47B828997D3E00310497 /* ShareIPFSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSView.swift; sourceTree = "<group>"; };
 		923D47BC289AC03700310497 /* QrCodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeImage.swift; sourceTree = "<group>"; };
+		92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSSheet.swift; sourceTree = "<group>"; };
 		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
@@ -191,6 +193,7 @@
 				92BEB3A124CACF990086312F /* NoProofView.swift */,
 				92BEB3A724CAF15B0086312F /* ShareProofView.swift */,
 				927D53B825260425000429BA /* ShareSheet.swift */,
+				92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */,
 				923D47B62899660800310497 /* ShareIPFSActivity.swift */,
 				923D47B828997D3E00310497 /* ShareIPFSView.swift */,
 				9210219224BF069F006E597F /* Settings.swift */,
@@ -438,6 +441,7 @@
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92BEB3A624CAEA3E0086312F /* PhotoProcessingOperation.swift in Sources */,
 				9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */,
+				92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */,
 				923D47AE2899646700310497 /* SockManager.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
 				923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */,

@@ -167,3 +167,6 @@ playground.xcworkspace
 
 # Bundler
 .bundle
+
+# gomobile-ipfs libs
+libraries/

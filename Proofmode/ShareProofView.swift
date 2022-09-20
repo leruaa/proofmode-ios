@@ -16,9 +16,15 @@ struct ShareProofView: View {
     @State var showRobustInfo = false
     @State var sendMedia = true
     @State var showShareSheet = false
+    @State var showIPFSShare = false
     @State var itemsToShare:[Any]? = nil {
         didSet {
             showShareSheet = itemsToShare?.count ?? 0 > 0
+        }
+    }
+    @State var itemsToShareToIPFS:[Any]? = nil {
+        didSet {
+            showIPFSShare = itemsToShareToIPFS?.count ?? 0 > 0
         }
     }
     
@@ -89,19 +95,35 @@ struct ShareProofView: View {
                     }.foregroundColor(Color("colorAccent"))
                 }
                 
-                Button(action: {
-                    self.shareRobust(self.photos)
-                }) {
-                    Text("Share robust")
-                        .font(Font.system(size: 13).smallCaps())
-                        .foregroundColor(.black)
-                        .padding(8)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 15)
-                                .stroke(Color.black, lineWidth: 2)
-                                .frame(height: 30)
-                        )
-                }.frame(height: 30)
+                HStack {
+                    Button(action: {
+                        self.shareRobust(self.photos)
+                    }) {
+                        Text("Share robust")
+                            .font(Font.system(size: 13).smallCaps())
+                            .foregroundColor(.black)
+                            .padding(8)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15)
+                                    .stroke(Color.black, lineWidth: 2)
+                                    .frame(height: 30)
+                            )
+                    }.frame(height: 30)
+                    
+                    Button(action: {
+                        self.shareToIPFS(self.photos)
+                    }) {
+                        Text("Share to IPFS")
+                            .font(Font.system(size: 13).smallCaps())
+                            .foregroundColor(.black)
+                            .padding(8)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15)
+                                    .stroke(Color.black, lineWidth: 2)
+                                    .frame(height: 30)
+                            )
+                    }.frame(height: 30)
+                }
             }
             .padding()
             .scrollable()
@@ -231,6 +253,13 @@ struct ShareProofView: View {
         .sheet(isPresented: $showShareSheet) {
             ShareSheet(sharedItems: $itemsToShare) { success in
                 //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
+                itemsToShare = nil
+            }
+        }
+        .fullScreenCover(isPresented: $showIPFSShare) {
+            ShareIPFSSheet(sharedItems: $itemsToShareToIPFS) { success in
+                //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
+                itemsToShareToIPFS = nil
             }
         }
         
@@ -258,10 +287,18 @@ struct ShareProofView: View {
         itemsToShare = toShare
     }
     
+    func shareToIPFS(_ photos:PhotoCollection) {
+        itemsToShareToIPFS = robustShareItems(photos)
+    }
+    
     func shareRobust(_ photos:PhotoCollection) {
+        itemsToShare = robustShareItems(photos)
+    }
+    
+    func robustShareItems(_ photos:PhotoCollection) -> [Any] {
         var toShare:[Any] = []
         for photo in photos.photos {
-            toShare.append(basicShareItem(photo))
+            //toShare.append(basicShareItem(photo))
             if let hash = photo.photoHash {
                 let fileManager = FileManager.default
                 let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
@@ -304,7 +341,7 @@ struct ShareProofView: View {
                 }
             }
         }
-        itemsToShare = toShare
+        return toShare
     }
     
     func basicShareItem(_ photo: Photo) -> String {
