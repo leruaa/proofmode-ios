@@ -84,6 +84,7 @@ struct ContentView: View {
                         HowItWorksView(onboarding: true)
                     }
                 }
+                .navigationViewStyle(.stack)
             } else {
                 NavigationView {
                     ZStack(alignment: .topLeading) {
@@ -161,15 +162,17 @@ struct ContentView: View {
                                     Text("Open Photo")
                                 }
                                 
-                                Button(action: {
-                                    self.showDrawer = false
-                                    DispatchQueue.main.async {
-                                        withAnimation {
-                                            self.showCamera = true
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    Button(action: {
+                                        self.showDrawer = false
+                                        DispatchQueue.main.async {
+                                            withAnimation {
+                                                self.showCamera = true
+                                            }
                                         }
+                                    }) {
+                                        Text("Take Photo")
                                     }
-                                }) {
-                                    Text("Take Photo")
                                 }
                                 
                                 Button(action: {
@@ -232,7 +235,7 @@ struct ContentView: View {
 
 struct NavBarModifier: ViewModifier {
     func body(content: Content) -> some View {
-        return content.navigationBarTitle("OIUTTT", displayMode: .inline)
+        return content.navigationBarTitle("", displayMode: .inline)
     }
 }
 
