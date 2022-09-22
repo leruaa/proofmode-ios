@@ -145,7 +145,7 @@ struct ContentView: View {
                                 }) {
                                     Image(systemName: "line.horizontal.3")
                                         .frame(width: 24, height: 24)
-                                        .foregroundColor(Color.white)
+                                        .foregroundColor(settings.isOn ? Color.black : Color.white)
                                 }
                             }
                         }
@@ -187,7 +187,7 @@ struct ContentView: View {
                             } label: {
                                 Image(systemName: "chevron.down.circle")
                                     .frame(width: 24, height: 24)
-                                    .foregroundColor(Color.white)
+                                    .foregroundColor(settings.isOn ? Color.black : Color.white)
                             }
                         }
                     })
@@ -251,6 +251,7 @@ struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         let settings = Settings.shared
         settings.onboarded = true
+        settings.isOn = true
         return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
     }
 }
