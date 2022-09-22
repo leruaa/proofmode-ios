@@ -29,6 +29,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 .environmentObject(PhotoCollection(photos:[]))
             )
             self.window = window
+            if #available(iOS 13.0, *) {
+                window.overrideUserInterfaceStyle = .light
+            }
             window.makeKeyAndVisible()
         }
         
