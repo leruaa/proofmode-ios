@@ -33,6 +33,7 @@
 		923D47B72899660800310497 /* ShareIPFSActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B62899660800310497 /* ShareIPFSActivity.swift */; };
 		923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47B828997D3E00310497 /* ShareIPFSView.swift */; };
 		923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47BC289AC03700310497 /* QrCodeImage.swift */; };
+		9247A0C528DE147300230C47 /* HowToVerifyProofData.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */; };
 		92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */; };
 		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
 		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
@@ -98,6 +99,7 @@
 		923D47B62899660800310497 /* ShareIPFSActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSActivity.swift; sourceTree = "<group>"; };
 		923D47B828997D3E00310497 /* ShareIPFSView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSView.swift; sourceTree = "<group>"; };
 		923D47BC289AC03700310497 /* QrCodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeImage.swift; sourceTree = "<group>"; };
+		9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = HowToVerifyProofData.txt; sourceTree = "<group>"; };
 		92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSSheet.swift; sourceTree = "<group>"; };
 		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
@@ -177,6 +179,7 @@
 		9210217D24BEFA7F006E597F /* Proofmode */ = {
 			isa = PBXGroup;
 			children = (
+				9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */,
 				923D47A52899640B00310497 /* IPFS */,
 				9225881824C843EB000B2B53 /* Library */,
 				92E42B5C24C1BBB1007332E4 /* Assets */,
@@ -371,6 +374,7 @@
 				9210218524BEFA87006E597F /* Assets.xcassets in Resources */,
 				92E42B9424C1C3C9007332E4 /* ic_language.svg in Resources */,
 				92E42B9724C1C3C9007332E4 /* ic_towers.svg in Resources */,
+				9247A0C528DE147300230C47 /* HowToVerifyProofData.txt in Resources */,
 				92E42B9A24C1C3C9007332E4 /* ic_locale.svg in Resources */,
 				92E42B9924C1C3C9007332E4 /* ic_location.svg in Resources */,
 				92E42BA424C1C442007332E4 /* hurme.otf in Resources */,
@@ -602,7 +606,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
@@ -628,7 +632,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;

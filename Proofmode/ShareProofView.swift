@@ -327,6 +327,32 @@ struct ShareProofView: View {
                         }
                     }
                     
+                    // Send public key
+                    if let key = Proof.shared.getPublicKeyString() {
+                        do {
+                            let archive = Archive(url: destinationURL, accessMode: .update)
+                            let data = Data(key.utf8)
+                            try archive?.addEntry(with: "pubkey.asc", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                            })
+                        } catch {
+                            print("Failed to add public key:\(error)")
+                        }
+                    }
+                    
+                    if let res = Bundle.main.url(forResource: "HowToVerifyProofData", withExtension: "txt") {
+                        do {
+                            let archive = Archive(url: destinationURL, accessMode: .update)
+                            let data = try Data(contentsOf: res)
+                            try archive?.addEntry(with: "HowToVerifyProofData.txt", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                            })
+                        } catch {
+                            print("Failed to add 'HowToVerify':\(error)")
+                        }
+
+                    }
+                    
                     // Send original image as well?
                     if sendMedia, let data = photo.data {
                         do {
