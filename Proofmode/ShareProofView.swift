@@ -320,7 +320,7 @@ struct ShareProofView: View {
                                 // Delete old one
                                 try fileManager.removeItem(at: destinationURL)
                             }
-                            try fileManager.zipItem(at: imageFolder, to: destinationURL)
+                            try fileManager.zipItem(at: imageFolder, to: destinationURL, shouldKeepParent: false)
                             toShare.append(destinationURL as Any)
                         } catch {
                             print("Creation of ZIP archive failed with error:\(error)")

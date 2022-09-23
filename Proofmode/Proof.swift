@@ -125,18 +125,25 @@ class Proof: NSObject {
         do {
             // Build proof CSV File
             let proof = buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
-                
+
+            let semaphore = DispatchSemaphore(value: 0)
+
             // Notarize
             if autoNotarize {
                 let openTimestampNotarization = OpenTimestampsNotarizationProvider()
                 openTimestampNotarization.notarize(hash: hash, media: data) { hash, result in
-                    if let url = self.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".ots", create: true), let outputData = Data(base64Encoded: result) {
+                    if let url = self.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".ots", create: true) {
+                        let outputData = Data(result.utf8).base64EncodedData()
                         try? outputData.write(to: url, options: [.atomic])
+                        semaphore.signal()
                     }
                 } failure: { errCode, message in
                     print("Error, failed OpenTimestamps notarization: \(message)")
+                    semaphore.signal()
                 }
             }
+            
+            _ = semaphore.wait(timeout: .now().advanced(by: .seconds(10)))
             
             // Save CSV
             var result = String("")
