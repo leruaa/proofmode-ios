@@ -49,7 +49,21 @@ struct ContentView: View {
      Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
      */
     @State var showShareSheet:Bool = false
-    @State var showCamera:Bool = false
+    @State var showCamera:Bool = false {
+        willSet(value) {
+            if value {
+                let authStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                if authStatus == .notDetermined {
+                    self.showCamera = false
+                    AVCaptureDevice.requestAccess(for: .video) { granted in
+                        if granted {
+                            self.showCamera = true
+                        }
+                    }
+                }
+            }
+        }
+    }
     @State var showPhotoPicker:Bool = false
     @State var itemsToShare:[Any]? = nil {
         didSet {
@@ -342,18 +356,15 @@ struct CameraPicker: UIViewControllerRepresentable {
                 self.getAssetAfterStoreImage(image: originalImage) { (asset) in
                     //asset
                     if let asset = asset {
-                        let photo = Photo(asset: asset)
-                        photo.load(force: false) { success in
-                            DispatchQueue.main.async {
-                                self.parent.parent?.photos.photos = [photo]
-                                if !photo.hasProof {
-                                    self.parent.currentScreen.currentScreen = "NoProofView"
-                                } else {
-                                    self.parent.currentScreen.currentScreen = "ShareProofView"
-                                }
+                        let photo = Proof.shared.processingQueue.process(asset: asset)
+                        DispatchQueue.main.async {
+                            self.parent.parent?.photos.photos = [photo]
+                            if !photo.hasProof {
+                                self.parent.currentScreen.currentScreen = "NoProofView"
+                            } else {
+                                self.parent.currentScreen.currentScreen = "ShareProofView"
                             }
                         }
-                        
                     }
                 }
             }

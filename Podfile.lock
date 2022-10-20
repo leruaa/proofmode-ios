@@ -1,29 +1,24 @@
 PODS:
-  - ObjectivePGP (0.15.0)
+  - DeviceKit (4.7.0)
+  - ObjectivePGP (0.99.2)
   - ZIPFoundation (0.9.13)
 
 DEPENDENCIES:
-  - ObjectivePGP (from `https://github.com/krzyzanowskim/ObjectivePGP.git`, commit `0867be87`)
+  - DeviceKit (~> 4.0)
+  - ObjectivePGP (~> 0.99)
   - ZIPFoundation (~> 0.9)
 
 SPEC REPOS:
   trunk:
+    - DeviceKit
+    - ObjectivePGP
     - ZIPFoundation
 
-EXTERNAL SOURCES:
-  ObjectivePGP:
-    :commit: 0867be87
-    :git: https://github.com/krzyzanowskim/ObjectivePGP.git
-
-CHECKOUT OPTIONS:
-  ObjectivePGP:
-    :commit: 0867be87
-    :git: https://github.com/krzyzanowskim/ObjectivePGP.git
-
 SPEC CHECKSUMS:
-  ObjectivePGP: 35a73ed3253e7e2982184ea86b1ff6c5773d1299
+  DeviceKit: c870c34f7c0e0ac4caa6f052e6efe7ef1472c5a1
+  ObjectivePGP: 4ecece797bebcd4129e888180bb401c1d3be13b7
   ZIPFoundation: ae5b4b813d216d3bf0a148773267fff14bd51d37
 
-PODFILE CHECKSUM: 0cb601b5adf07e0013d52677bb5c6f39c042a3d8
+PODFILE CHECKSUM: 3e5503ad8a26d74167c09d468feb181b45ecb488
 
 COCOAPODS: 1.11.2

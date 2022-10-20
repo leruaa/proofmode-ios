@@ -20,13 +20,39 @@ extension Digest {
     }
 }
 
+class PhotoOperationQueue: OperationQueue {
+    private var processingPhotos: [Photo] = []
+
+    public func process(asset: PHAsset) -> Photo {
+        DispatchQueue.main.sync {
+            if let existingPhoto = processingPhotos.first(where: { photo in
+            photo.asset.localIdentifier == asset.localIdentifier
+        }) {
+            return existingPhoto
+        }
+        let photo = Photo(asset: asset)
+        processingPhotos.append(photo)
+        let op = PhotoProcessingOperation(photo: photo)
+            op.completionBlock = {
+                DispatchQueue.main.async {
+                    self.processingPhotos.removeAll { photo in
+                        photo.asset.localIdentifier == asset.localIdentifier
+                    }
+                }
+            }
+            self.addOperation(op)
+            return photo
+        }
+    }
+}
+
 class Proof: NSObject {
     static let shared = Proof()
     
     private var pgpKey:Key?
     
-    lazy var processingQueue: OperationQueue = {
-        var queue = OperationQueue()
+    lazy var processingQueue: PhotoOperationQueue = {
+        var queue = PhotoOperationQueue()
         queue.name = "Proof processing queue"
         queue.maxConcurrentOperationCount = 1
         return queue
@@ -88,12 +114,12 @@ class Proof: NSObject {
         guard
             let pgpKey = pgpKey,
             let data = data,
-            let hash = sha256(data: data),
-            let signatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".asc", create: true),
-            let proofFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv", create: true),
-            let proofSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.csv.asc", create: true),
-            let proofJsonFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.json", create: true),
-            let proofJsonSignatureFileUrl = documentPath(hash: hash, fileName: photo.filenameOrDefault + ".proof.json.asc", create: true)
+            let hash = sha256(data: data)?.lowercased(),
+            let signatureFileUrl = documentPath(hash: hash, fileName: hash + ".asc", create: true),
+            let proofFileUrl = documentPath(hash: hash, fileName: hash + ".proof.csv", create: true),
+            let proofSignatureFileUrl = documentPath(hash: hash, fileName: hash + ".proof.csv.asc", create: true),
+            let proofJsonFileUrl = documentPath(hash: hash, fileName: hash + ".proof.json", create: true),
+            let proofJsonSignatureFileUrl = documentPath(hash: hash, fileName: hash + ".proof.json.asc", create: true)
         else { return nil }
 
         // Already has proof?
@@ -104,7 +130,7 @@ class Proof: NSObject {
             return nil
         } // No creation!
 
-        let writeHeaders = FileManager.default.fileExists(atPath: proofFileUrl.path)
+        let writeHeaders = !FileManager.default.fileExists(atPath: proofFileUrl.path)
         
         let showDeviceIds = Settings.shared.optionPhone
         let showLocation = Settings.shared.optionLocation
@@ -117,14 +143,15 @@ class Proof: NSObject {
             let signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
                 return "password"
             })
-            try signature.write(to: signatureFileUrl)
+            let armoredSignature = Armor.armored(signature, as: .signature)
+            try armoredSignature.write(to: signatureFileUrl, atomically: true, encoding: .utf8)
         } catch {
              print(error.localizedDescription)
         }
         
         do {
             // Build proof CSV File
-            let proof = buildProof(photo: photo, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
+            let proof = buildProof(photo: photo, shaHash: hash, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
 
             let semaphore = DispatchSemaphore(value: 0)
 
@@ -132,9 +159,10 @@ class Proof: NSObject {
             if autoNotarize {
                 let openTimestampNotarization = OpenTimestampsNotarizationProvider()
                 openTimestampNotarization.notarize(hash: hash, media: data) { hash, result in
-                    if let url = self.documentPath(hash: hash, fileName: photo.filenameOrDefault + ".ots", create: true) {
-                        let outputData = Data(result.utf8).base64EncodedData()
-                        try? outputData.write(to: url, options: [.atomic])
+                    if let url = self.documentPath(hash: hash, fileName: hash + ".ots", create: true) {
+                        if let outputData = Data(base64Encoded: result) {
+                            try? outputData.write(to: url, options: [.atomic])
+                        }
                         semaphore.signal()
                     }
                 } failure: { errCode, message in
@@ -174,14 +202,16 @@ class Proof: NSObject {
             var signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
                 return "password"
             })
-            try signature.write(to: proofSignatureFileUrl)
+            var armoredSignature = Armor.armored(signature, as: .signature)
+            try armoredSignature.write(to: proofSignatureFileUrl, atomically: true, encoding: .utf8)
             
             // Sign JSON proof file
             data = try Data(contentsOf: proofJsonFileUrl)
             signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
                 return "password"
             })
-            try signature.write(to: proofJsonSignatureFileUrl)
+            armoredSignature = Armor.armored(signature, as: .signature)
+            try armoredSignature.write(to: proofJsonSignatureFileUrl, atomically: true, encoding: .utf8)
         } catch {
              print(error.localizedDescription)
         }
@@ -189,15 +219,18 @@ class Proof: NSObject {
         return hash
     }
     
-    private func buildProof(photo:Photo, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> [String:String] {
+    private func buildProof(photo:Photo, shaHash:String, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> [String:String] {
         var proof:[String:String?] = [:]
+        
+        let queue = OperationQueue()
+        queue.name = "Proof gathering queue"
+        queue.maxConcurrentOperationCount = 1
+        
         
         if let filePath = photo.fileName {
             proof["File Path"] = filePath
         }
-        if let hash = photo.photoHash {
-            proof["File Hash SHA256"] = hash
-        }
+        proof["File Hash SHA256"] = shaHash
         if let modified = photo.modified {
             proof["File Modified"] = modified
         }
@@ -205,12 +238,68 @@ class Proof: NSObject {
         
         if showDeviceIds {
             proof["DeviceID"] = DeviceInfo.getDeviceId()
+            // Instead of "Wifi MAC address", which can't be gotten on iOS.
             proof["DeviceID Vendor"] = DeviceInfo.getVendorIdentifier()
         }
         
         proof["IPv4"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV4)
         proof["IPv6"] = DeviceInfo.getDeviceInfo(device: .DEVICE_IP_ADDRESS_IPV6)
+        
         proof["DataType"] = DeviceInfo.getDeviceInfo(device: .DEVICE_DATA_TYPE)
+        proof["Network"] = DeviceInfo.getDeviceInfo(device: .DEVICE_NETWORK)
+        
+        proof["NetworkType"] = DeviceInfo.getDeviceInfo(device: .DEVICE_NETWORK_TYPE)
+        proof["Hardware"] = DeviceInfo.getDeviceInfo(device: .DEVICE_HARDWARE_MODEL)
+        proof["Manufacturer"] = "Apple"
+        proof["ScreenSize"] = DeviceInfo.getDeviceInfo(device: .DEVICE_SCREEN_SIZE)
+
+        proof["Language"] = DeviceInfo.getDeviceInfo(device: .DEVICE_LANGUAGE)
+        proof["Locale"] = DeviceInfo.getDeviceInfo(device: .DEVICE_LOCALE)
+
+        if showLocation {
+            let op = BlockOperation {
+                let location = LocationManager.getLocation()
+                if let location = location {
+                    proof["Location.Latitude"] = "\(location.coordinate.latitude)"
+                    proof["Location.Longitude"] = "\(location.coordinate.longitude)"
+                    // TODO - Not sure what to send
+                    proof["Location.Provider"] = "\(location.description)"
+                    // TODO - Android just has one accuracy value
+                    proof["Location.Accuracy"] = "\(location.horizontalAccuracy),\(location.verticalAccuracy)"
+                    proof["Location.Altitude"] = "\(location.altitude)"
+                    proof["Location.Bearing"] = "\(location.course)"
+                    proof["Location.Speed"] = "\(location.speed)"
+                    proof["Location.Time"] = "\(location.timestamp.timeIntervalSince1970 * 1000)"
+                } else {
+                    proof["Location.Latitude"] = ""
+                    proof["Location.Longitude"] = ""
+                    proof["Location.Provider"] = "none"
+                    proof["Location.Accuracy"] = ""
+                    proof["Location.Altitude"] = ""
+                    proof["Location.Bearing"] = ""
+                    proof["Location.Speed"] = ""
+                    proof["Location.Time"] = ""
+                }
+            }
+            queue.addOperation(op)
+        } else {
+            proof["Location.Latitude"] = ""
+            proof["Location.Longitude"] = ""
+            proof["Location.Provider"] = "none"
+            proof["Location.Accuracy"] = ""
+            proof["Location.Altitude"] = ""
+            proof["Location.Bearing"] = ""
+            proof["Location.Speed"] = ""
+            proof["Location.Time"] = ""
+        }
+
+        if showMobileNetwork {
+            proof["CellInfo"] = DeviceInfo.getDeviceInfo(device: .DEVICE_CELL_INFO)
+        } else {
+            proof["CellInfo"] = "none"
+        }
+        
+        queue.waitUntilAllOperationsAreFinished()
         
         return proof.mapValues { val in
             val ?? ""

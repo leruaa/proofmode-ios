@@ -10,6 +10,7 @@ post_install do |installer|
 end
 
 target 'Proofmode' do
-  pod 'ObjectivePGP', :git => 'https://github.com/krzyzanowskim/ObjectivePGP.git', :commit => '0867be87'
+  pod 'ObjectivePGP', '~> 0.99'
   pod 'ZIPFoundation', '~> 0.9'
+  pod 'DeviceKit', '~> 4.0'
 end

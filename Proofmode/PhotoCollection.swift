@@ -9,12 +9,15 @@ import SwiftUI
 import Photos
 
 class Photo: NSObject {
+    public var isGeneratingProof: Bool = false
+    
     init(asset: PHAsset) {
         self.asset = asset
         super.init()
     }
     
     func load(force:Bool, done:@escaping (Bool)->Void) {
+        self.isGeneratingProof = true
         let options = PHImageRequestOptions()
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .none
@@ -40,16 +43,19 @@ class Photo: NSObject {
             var data = Data()
             PHAssetResourceManager.default().requestData(for: originalPhoto, options: options, dataReceivedHandler: { (chunk) in
                 data.append(chunk)
-            }) { (error) in
+            }) { [self] (error) in
                 if error == nil {
                     self.data = data
                     self.photoHash = Proof.shared.getProof(for: self, with: data, force: force)
+                    isGeneratingProof = false
                     done(true)
                 } else {
+                    isGeneratingProof = false
                     done(false)
                 }
             }
         } else {
+            isGeneratingProof = false
             done(false)
         }
     }
@@ -62,7 +68,7 @@ class Photo: NSObject {
     var modifiedDate: Date?
     
     var filenameOrDefault:String {
-        return fileName ?? "img"
+        return (fileName ?? "img").lowercased()
     }
     
     var hasProof: Bool {

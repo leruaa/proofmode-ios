@@ -31,6 +31,10 @@
 	<string>The app needs access to the camera in order to capture photos</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>The app needs access to the photo library in order to create proof</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The app needs access to your location to add location information to your proof</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>The app needs access to your location to add location information to your proof</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>verdana.ttf</string>

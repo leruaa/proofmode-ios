@@ -18,9 +18,11 @@
 		9210219524BF13A1006E597F /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219424BF13A1006E597F /* MainView.swift */; };
 		9210219724BF149C006E597F /* DrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219624BF149C006E597F /* DrawerView.swift */; };
 		9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219D24BFA217006E597F /* HowItWorksView.swift */; };
+		92206BE528F828F800967108 /* LocationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92206BE428F828F800967108 /* LocationManager.swift */; };
 		9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881624C83DA0000B2B53 /* DeviceInfo.swift */; };
 		9225881A24C8491E000B2B53 /* Proof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881924C8491E000B2B53 /* Proof.swift */; };
 		9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881B24C87C16000B2B53 /* MediaWatcher.swift */; };
+		922CBEF328DC668000BBC666 /* NetworkStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922CBEF228DC668000BBC666 /* NetworkStatus.swift */; };
 		923D47A42899639400310497 /* Core.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 923D47A32899639400310497 /* Core.xcframework */; };
 		923D47AD2899646700310497 /* Error.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A62899646700310497 /* Error.swift */; };
 		923D47AE2899646700310497 /* SockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47A72899646700310497 /* SockManager.swift */; };
@@ -83,10 +85,12 @@
 		9210219424BF13A1006E597F /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		9210219624BF149C006E597F /* DrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerView.swift; sourceTree = "<group>"; };
 		9210219D24BFA217006E597F /* HowItWorksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowItWorksView.swift; sourceTree = "<group>"; };
+		92206BE428F828F800967108 /* LocationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationManager.swift; sourceTree = "<group>"; };
 		9225881424C83B7C000B2B53 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9225881624C83DA0000B2B53 /* DeviceInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceInfo.swift; sourceTree = "<group>"; };
 		9225881924C8491E000B2B53 /* Proof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Proof.swift; sourceTree = "<group>"; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
+		922CBEF228DC668000BBC666 /* NetworkStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkStatus.swift; sourceTree = "<group>"; };
 		923D47A32899639400310497 /* Core.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = Core.xcframework; path = libraries/Core.xcframework; sourceTree = "<group>"; };
 		923D47A62899646700310497 /* Error.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Error.swift; sourceTree = "<group>"; };
 		923D47A72899646700310497 /* SockManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SockManager.swift; sourceTree = "<group>"; };
@@ -240,6 +244,8 @@
 				927D53BA25262B3F000429BA /* Util.swift */,
 				9274CADB28897D38005FE59D /* NotarizationProvider.swift */,
 				9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */,
+				922CBEF228DC668000BBC666 /* NetworkStatus.swift */,
+				92206BE428F828F800967108 /* LocationManager.swift */,
 			);
 			name = Library;
 			sourceTree = "<group>";
@@ -440,11 +446,13 @@
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
 				9225881C24C87C16000B2B53 /* MediaWatcher.swift in Sources */,
 				927D53BB25262B3F000429BA /* Util.swift in Sources */,
+				92206BE528F828F800967108 /* LocationManager.swift in Sources */,
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9225881724C83DA0000B2B53 /* DeviceInfo.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92BEB3A624CAEA3E0086312F /* PhotoProcessingOperation.swift in Sources */,
 				9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */,
+				922CBEF328DC668000BBC666 /* NetworkStatus.swift in Sources */,
 				92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */,
 				923D47AE2899646700310497 /* SockManager.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,

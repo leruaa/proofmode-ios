@@ -9,6 +9,7 @@ import UIKit
 import CoreTelephony
 import AdSupport
 import CryptoKit
+import DeviceKit
 
 class DeviceInfo {
    
@@ -36,6 +37,28 @@ class DeviceInfo {
             return getIP(true)
         case .DEVICE_DATA_TYPE:
             return getDataType()
+        case .DEVICE_NETWORK:
+            return getNetwork()
+        case .DEVICE_NETWORK_TYPE:
+            return getNetworkType()
+        case .DEVICE_HARDWARE_MODEL:
+            return getHardwareModel()
+        case .DEVICE_SCREEN_SIZE:
+            return screenSize()
+        case .DEVICE_LANGUAGE:
+            if #available(iOS 16, *) {
+                return Locale.current.language.languageCode?.identifier
+            } else {
+                return Locale.current.languageCode
+            }
+        case .DEVICE_LOCALE:
+            if #available(iOS 16, *) {
+                return Locale.current.region?.identifier ?? ""
+            } else {
+                return Locale.current.regionCode
+            }
+        case .DEVICE_CELL_INFO:
+            return cellInfo()
         default:
             return nil
         }
@@ -68,13 +91,61 @@ class DeviceInfo {
     }
     
     private static func getDataType()->String {
-                let networkInfo = CTTelephonyNetworkInfo()
-        let carrierType = networkInfo.serviceCurrentRadioAccessTechnology
+        let networkInfo = CTTelephonyNetworkInfo()
+        if let carrierType = networkInfo.serviceCurrentRadioAccessTechnology, carrierType.count > 0 {
+            print("Carrier types \(carrierType)")
+            return carrierType.values.first ?? ""
+        }
         return ""
+    }
+    
+    private static func getNetwork() -> String {
+        let net = NetworkStatus.shared
+        net.start() // Internet connection monitoring starts
+        net.stop() // Internet connection monitoring stops
+        let status = net.connType
+        if status == .cellular || status == .ethernet || status == .wifi {
+            return "Connected"
+        } else {
+            return "0"
+        }
+    }
+    
+    private static func getNetworkType() -> String {
+        let net = NetworkStatus.shared
+        net.start() // Internet connection monitoring starts
+        net.stop() // Internet connection monitoring stops
+        let status = net.connType
+        switch status {
+        case .wifi:
+            return "Wifi"
+        case .ethernet:
+            return "Ethernet"
+        case .cellular:
+            return getDataType()
+        default: return "noNetwork"
+        }
+    }
+    
+    private static func getHardwareModel() -> String {
+        return DeviceKit.Device.current.model ?? ""
+    }
+
+    private static func screenSize() -> String {
+        return "\(DeviceKit.Device.current.diagonal)"
+        
+    }
+    
+    private static func cellInfo() -> String {
+        // TODO - Not sure what to return here
+        let networkInfo = CTTelephonyNetworkInfo()
+        let carrierTypes = networkInfo.serviceCurrentRadioAccessTechnology ?? [:]
+        return carrierTypes.keys.joined(separator: ",")
     }
     
     public enum Device {
         case DEVICE_TYPE, DEVICE_SYSTEM_NAME, DEVICE_VERSION, DEVICE_SYSTEM_VERSION, DEVICE_TOKEN,
+            
         /**
          *
          */
@@ -108,8 +179,10 @@ class DeviceInfo {
          */
         DEVICE_TOTAL_CPU_IDLE, DEVICE_IN_INCH,
         
-        DEVICE_DATA_TYPE
-                
+        DEVICE_DATA_TYPE,
+             
+        DEVICE_SCREEN_SIZE,
+        DEVICE_CELL_INFO
         ;
     }
 }

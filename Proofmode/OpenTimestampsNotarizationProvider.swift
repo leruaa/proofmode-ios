@@ -39,13 +39,13 @@ class OpenTimestampsNotarizationProvider : NSObject, NotarizationProvider, WKScr
                                 }
                                 try {
                                     const hash = fromHexString('\(hash)');
-                                    var detached = [ OpenTimestamps.DetachedTimestampFile.fromHash(new OpenTimestamps.Ops.OpSHA256(), hash) ];
-                                    OpenTimestamps.stamp(detached, { calendars: [], m: 1 })
+                                    var detached = OpenTimestamps.DetachedTimestampFile.fromHash(new OpenTimestamps.Ops.OpSHA256(), hash);
+                                    OpenTimestamps.stamp([detached], { calendars: [], m: 1 })
                                         .then(() => {
-                                            const detachedToSerialize = detached[0];
-                                            var serialized = detachedToSerialize.serializeToBytes();
-                                            var base64ed = btoa(serialized);
-                                            window.webkit.messageHandlers.callbackSuccess.postMessage({'result': base64ed, 'hash': '\(hash)'});
+                                            const json = { bytes: OpenTimestamps.Utils.arrayToBytes(detached.serializeToBytes()) };
+                                            console.log("JSON",json);
+                                            const result = JSON.stringify(json);
+                                            window.webkit.messageHandlers.callbackSuccess.postMessage({'result': result, 'hash': '\(hash)'});
                                         })
                                         .catch(err => {
                                             window.webkit.messageHandlers.callbackFailure.postMessage({'errorMessage': 'Failed to stamp!', 'error': err});
@@ -65,14 +65,22 @@ class OpenTimestampsNotarizationProvider : NSObject, NotarizationProvider, WKScr
     }
     
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "callbackSuccess", let dict = message.body as? [String:String] {
-            let hash = dict["hash"] ?? ""
-            let result = dict["result"] ?? ""
-            self.onSuccess?(hash,result)
+        if message.name == "callbackSuccess", let dict = message.body as? [String:String], let hash = dict["hash"], let resultJson =  dict["result"] {
+            if let d = resultJson.data(using: .utf8),
+               let o = try? JSONSerialization.jsonObject(with: d) as? [String:[Int]],
+               let b = o["bytes"] {
+                let data = Data(b.map { inputInteger in
+                    UInt8(inputInteger)
+                })
+                self.onSuccess?(hash,data.base64EncodedString())
+            }
+            else {
+                self.onFailure?(0, "OpenTimestamps notarization failed!")
+            }
         } else if message.name == "callbackFailure" {
             self.onFailure?(0, "OpenTimestamps notarization failed!")
         }
-
+        
+        
     }
-    
 }

@@ -51,7 +51,9 @@ struct NoProofView: View {
                 
             } else {
                 Button(action: {
-                    self.buildProof(self.photos)
+                    DispatchQueue.global(qos: .userInteractive).async {
+                        self.buildProof(self.photos)
+                    }
                 }) {
                     Text("Generate Proof")
                         .font(Font.system(size: 13).smallCaps())
@@ -79,6 +81,23 @@ struct NoProofView: View {
                 
             }
             )
+            .onAppear {
+                checkIfBuildingProof()
+            }
+    }
+
+    func checkIfBuildingProof() {
+        if self.photos.photos.contains(where: { photo in
+            photo.isGeneratingProof
+        }) {
+            self.generatingProof = true
+            let completedOperation = BlockOperation {
+                DispatchQueue.main.async {
+                    proofBuilt()
+                }
+            }
+            Proof.shared.processingQueue.addOperation(completedOperation)
+        }
     }
     
     func buildProof(_ photos:PhotoCollection) {
@@ -90,9 +109,7 @@ struct NoProofView: View {
         }
         for photo in photos.photos {
             if photo.photoHash == nil {
-                let op = PhotoProcessingOperation(photo: photo)
-                completedOperation.addDependency(op)
-                Proof.shared.processingQueue.addOperation(op)
+                let _ = Proof.shared.processingQueue.process(asset: photo.asset)
             }
         }
         Proof.shared.processingQueue.addOperation(completedOperation)

@@ -22,7 +22,24 @@ class Settings: ObservableObject {
         didSet { UserDefaults.standard.set(self.optionNotary, forKey: UserDefaults.PREF_OPTION_NOTARY) }
     }
     @Published var optionLocation: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT) {
-        didSet { UserDefaults.standard.set(self.optionLocation, forKey: UserDefaults.PREF_OPTION_LOCATION) }
+        didSet {
+            UserDefaults.standard.set(self.optionLocation, forKey: UserDefaults.PREF_OPTION_LOCATION)
+            if self.optionLocation {
+                let cll = CLLocationManager()
+                let authStatus = cll.authorizationStatus
+                if authStatus == .notDetermined {
+                    self.optionLocation = false
+                    LocationManager.getPermission { status in
+                        if cll.authorizationStatus == .authorizedWhenInUse || status == .authorizedAlways {
+                            self.optionLocation = true
+                        }
+                    }
+                } else if cll.authorizationStatus != .authorizedAlways && cll.authorizationStatus != .authorizedWhenInUse {
+                    // Reset, we don't have permission!
+                    self.optionLocation = false
+                }
+            }
+        }
     }
     @Published var optionPhone: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT) {
         didSet { UserDefaults.standard.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE) }
@@ -34,7 +51,6 @@ class Settings: ObservableObject {
     // Initialization
     private init() {
     }
-    
 }
 
 struct optionNotaryKey: EnvironmentKey {
