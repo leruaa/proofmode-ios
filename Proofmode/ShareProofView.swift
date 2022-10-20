@@ -315,18 +315,42 @@ struct ShareProofView: View {
                 let archive = Archive(url: destinationURL, accessMode: .create)
                 toShare.append(destinationURL as Any)
                 
+                var batchProof:[String] = []
+                
                 for photo in photos.photos {
                     //toShare.append(basicShareItem(photo))
                     if let hash = photo.photoHash, let imageFolder = Proof.shared.imageFolder(hash: hash) {
                         let files = try fileManager.contentsOfDirectory(at: imageFolder, includingPropertiesForKeys: [])
                         for file in files {
                             try archive?.addEntry(with: file.lastPathComponent, fileURL: file)
+                            if photos.photos.count > 1, file.lastPathComponent.hasSuffix(".csv") {
+                                do {
+                                    // Add CSV data line to batch proof
+                                    let data = try String(contentsOf: file, encoding: .utf8)
+                                    let lines = data.components(separatedBy: .newlines)
+                                    if (lines.count > 1) {
+                                        batchProof.append(lines[1])
+                                    }
+                                } catch {
+                                    print(error)
+                                }
+                            }
                         }
                     }
                     
                     // Send original image as well?
                     if sendMedia, let data = photo.data {
                         try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                            return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                        })
+                    }
+                }
+                
+                // Have we generated batch proof?
+                if batchProof.count > 0 {
+                    let fileName = "\(1000 * Date().timeIntervalSince1970)batchproof.csv"
+                    if let data = batchProof.joined(separator: "\n").data(using: .utf8) {
+                        try archive?.addEntry(with: fileName, type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
                             return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                         })
                     }

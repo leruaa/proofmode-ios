@@ -22,26 +22,74 @@ extension Digest {
 
 class PhotoOperationQueue: OperationQueue {
     private var processingPhotos: [Photo] = []
-
+    
     public func process(asset: PHAsset) -> Photo {
         DispatchQueue.main.sync {
             if let existingPhoto = processingPhotos.first(where: { photo in
-            photo.asset.localIdentifier == asset.localIdentifier
-        }) {
-            return existingPhoto
-        }
-        let photo = Photo(asset: asset)
-        processingPhotos.append(photo)
-        let op = PhotoProcessingOperation(photo: photo)
+                photo.asset.localIdentifier == asset.localIdentifier
+            }) {
+                return existingPhoto
+            }
+            let photo = Photo(asset: asset)
+            processingPhotos.append(photo)
+            let op = PhotoProcessingOperation(photo: photo)
             op.completionBlock = {
-                DispatchQueue.main.async {
+                DispatchQueue.main.sync {
                     self.processingPhotos.removeAll { photo in
                         photo.asset.localIdentifier == asset.localIdentifier
                     }
                 }
             }
             self.addOperation(op)
+            photo.isGeneratingProof = true // Techincally not yet, but we are queued now, and want UI to show "generating proof..."
             return photo
+        }
+    }
+}
+
+class ProofCollection: NSObject, Encodable {
+    // Like an ordered dict
+    var keys:[String] = []
+    var values:[String?] = []
+    
+    subscript(key: String) -> String? {
+        get {
+            if let idx = keys.firstIndex(of: key) {
+                return values[idx]
+            }
+            return nil;
+        }
+        set(newValue) {
+            if let idx = keys.firstIndex(of: key) {
+                values[idx] = newValue
+            } else {
+                keys.append(key)
+                values.append(newValue)
+            }
+        }
+    }
+    
+    private struct DynamicCodingKeys: CodingKey {
+        
+        var stringValue: String
+        init?(stringValue: String) {
+            self.stringValue = stringValue
+        }
+
+        var intValue: Int?
+        init?(intValue: Int) {
+            self.intValue = nil
+            self.stringValue = ""
+        }
+    }
+
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: DynamicCodingKeys.self)
+        for i in 0..<keys.count {
+            let key = keys[i]
+            let val = values[i] ?? ""
+            try? container.encode(val as String, forKey: DynamicCodingKeys(stringValue: key)!)
         }
     }
 }
@@ -219,8 +267,8 @@ class Proof: NSObject {
         return hash
     }
     
-    private func buildProof(photo:Photo, shaHash:String, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> [String:String] {
-        var proof:[String:String?] = [:]
+    private func buildProof(photo:Photo, shaHash:String, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> ProofCollection {
+        let proof:ProofCollection = ProofCollection()
         
         let queue = OperationQueue()
         queue.name = "Proof gathering queue"
@@ -234,7 +282,7 @@ class Proof: NSObject {
         if let modified = photo.modified {
             proof["File Modified"] = modified
         }
-        proof["Proof Generated"] = Util.dateFormatter.string(from: Date())
+        proof["Proof Generated"] = Util.fullDateFormatter.string(from: Date())
         
         if showDeviceIds {
             proof["DeviceID"] = DeviceInfo.getDeviceId()
@@ -301,9 +349,7 @@ class Proof: NSObject {
         
         queue.waitUntilAllOperationsAreFinished()
         
-        return proof.mapValues { val in
-            val ?? ""
-        }
+        return proof
     }
     
     func sha256(file:String?) -> String? {
