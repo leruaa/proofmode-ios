@@ -97,6 +97,10 @@ struct NoProofView: View {
                 }
             }
             Proof.shared.processingQueue.addOperation(completedOperation)
+        } else if self.photos.photos.allSatisfy({$0.hasProof}) {
+            DispatchQueue.main.async {
+                proofBuilt()
+            }
         }
     }
     

@@ -8,6 +8,7 @@
 import SwiftUI
 import MobileCoreServices
 import Photos
+import PhotosUI
 
 class CurrentScreen: ObservableObject {
     @Published var currentScreen:String?
@@ -278,37 +279,49 @@ struct PhotoPicker: UIViewControllerRepresentable {
         return Coordinator(parent: self)
     }
     
-    func makeUIViewController(context: UIViewControllerRepresentableContext<PhotoPicker>) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.sourceType = .savedPhotosAlbum
-        picker.allowsEditing = false
+    func makeUIViewController(context: UIViewControllerRepresentableContext<PhotoPicker>) -> PHPickerViewController {
+        let photoLibrary = PHPhotoLibrary.shared()
+        var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
+        configuration.selectionLimit = 10
+        let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
         return picker
     }
     
-    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
+    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {
         
     }
     
-    class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    class Coordinator: NSObject, PHPickerViewControllerDelegate, UINavigationControllerDelegate {
         let parent:PhotoPicker
         
         init(parent:PhotoPicker) {
             self.parent = parent
         }
         
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             picker.dismiss(animated: true, completion: nil)
-            if let asset = info[.phAsset] as? PHAsset {
-                let photo = Photo(asset: asset)
-                photo.load(force: false) { success in
-                    DispatchQueue.main.async {
-                        self.parent.parent?.photos.photos = [photo]
-                        if !photo.hasProof {
-                            self.parent.currentScreen.currentScreen = "NoProofView"
-                        } else {
-                            self.parent.currentScreen.currentScreen = "ShareProofView"
+            
+            let identifiers = results.compactMap(\.assetIdentifier)
+            let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+            
+            
+            if fetchResult.count > 0 {
+                DispatchQueue.main.async {
+                    var photos:[Photo] = []
+                    for i in 0 ..< fetchResult.count {
+                        let photo = Photo(asset: fetchResult.object(at: i))
+                        photos.append(photo)
+                        photo.load(force: false) { success in
                         }
+                    }
+                    self.parent.parent?.photos.photos = photos
+                    if !photos.allSatisfy({ photo in
+                        return photo.hasProof
+                    }) {
+                        self.parent.currentScreen.currentScreen = "NoProofView"
+                    } else {
+                        self.parent.currentScreen.currentScreen = "ShareProofView"
                     }
                 }
             }

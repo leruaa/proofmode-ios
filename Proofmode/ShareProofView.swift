@@ -297,74 +297,57 @@ struct ShareProofView: View {
     
     func robustShareItems(_ photos:PhotoCollection) -> [Any] {
         var toShare:[Any] = []
-        for photo in photos.photos {
-            //toShare.append(basicShareItem(photo))
-            if let hash = photo.photoHash {
-                let fileManager = FileManager.default
-                let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
-                let cachesDirectoryUrl = urls[0]
+        
+        let fileManager = FileManager.default
+        let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
+        let cachesDirectoryUrl = urls[0]
+        
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
+        let fingerprint = Proof.shared.publicKeyFingerprint()
+        let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "")-\(dateFormatter.string(from: Date())).zip")
+        if fileManager.fileExists(atPath: destinationURL.path) {
+            // Zip exists
+            print("Zip already exists, use that so we get same hash!")
+            toShare.append(destinationURL as Any)
+        } else {
+            do {
+                let archive = Archive(url: destinationURL, accessMode: .create)
+                toShare.append(destinationURL as Any)
                 
-                let dateFormatter = DateFormatter()
-                dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
-                let fingerprint = Proof.shared.publicKeyFingerprint()
-                //                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "_")-\(dateFormatter.string(from: Date())).zip")
-                let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "")_\(hash)\(sendMedia ? "_media" : "").zip")
-                if fileManager.fileExists(atPath: destinationURL.path) {
-                    // Zip exists
-                    print("Zip already exists, use that so we get same hash!")
-                    toShare.append(destinationURL as Any)
-                } else {
-                    if let imageFolder = Proof.shared.imageFolder(hash: hash) {
-                        do {
-                            if fileManager.fileExists(atPath: destinationURL.path) {
-                                // Delete old one
-                                try fileManager.removeItem(at: destinationURL)
-                            }
-                            try fileManager.zipItem(at: imageFolder, to: destinationURL, shouldKeepParent: false)
-                            toShare.append(destinationURL as Any)
-                        } catch {
-                            print("Creation of ZIP archive failed with error:\(error)")
+                for photo in photos.photos {
+                    //toShare.append(basicShareItem(photo))
+                    if let hash = photo.photoHash, let imageFolder = Proof.shared.imageFolder(hash: hash) {
+                        let files = try fileManager.contentsOfDirectory(at: imageFolder, includingPropertiesForKeys: [])
+                        for file in files {
+                            try archive?.addEntry(with: file.lastPathComponent, fileURL: file)
                         }
-                    }
-                    
-                    // Send public key
-                    if let key = Proof.shared.getPublicKeyString() {
-                        do {
-                            let archive = Archive(url: destinationURL, accessMode: .update)
-                            let data = Data(key.utf8)
-                            try archive?.addEntry(with: "pubkey.asc", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
-                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
-                            })
-                        } catch {
-                            print("Failed to add public key:\(error)")
-                        }
-                    }
-                    
-                    if let res = Bundle.main.url(forResource: "HowToVerifyProofData", withExtension: "txt") {
-                        do {
-                            let archive = Archive(url: destinationURL, accessMode: .update)
-                            let data = try Data(contentsOf: res)
-                            try archive?.addEntry(with: "HowToVerifyProofData.txt", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
-                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
-                            })
-                        } catch {
-                            print("Failed to add 'HowToVerify':\(error)")
-                        }
-
                     }
                     
                     // Send original image as well?
                     if sendMedia, let data = photo.data {
-                        do {
-                            let archive = Archive(url: destinationURL, accessMode: .update)
-                            try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
-                                return data.subdata(in: Data.Index(position)..<(Int(position) + size))
-                            })
-                        } catch {
-                            print("Creation of ZIP archive failed with error:\(error)")
-                        }
+                        try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                            return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                        })
                     }
                 }
+                
+                // Send public key
+                if let key = Proof.shared.getPublicKeyString() {
+                    let data = Data(key.utf8)
+                    try archive?.addEntry(with: "pubkey.asc", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                        return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                    })
+                }
+                
+                if let res = Bundle.main.url(forResource: "HowToVerifyProofData", withExtension: "txt") {
+                    let data = try Data(contentsOf: res)
+                    try archive?.addEntry(with: "HowToVerifyProofData.txt", type: .file, uncompressedSize: Int64(data.count), modificationDate: Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                        return data.subdata(in: Data.Index(position)..<(Int(position) + size))
+                    })
+                }
+            } catch {
+                print("Failed to create zip:\(error)")
             }
         }
         return toShare
