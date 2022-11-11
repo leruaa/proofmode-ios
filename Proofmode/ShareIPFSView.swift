@@ -312,6 +312,7 @@ struct ShareIPFSView: View {
                     let res = try ipfs.newRequest("add")
                         .with(header: "Content-Type", value: "multipart/form-data; boundary=\(boundary)")
                         .with(option: "pin", value: RequestOption.bool(true))
+                        .with(option: "cid-version", value: RequestOption.string("1"))
                         .with(body: body)
                         .sendToDict()
                     
@@ -520,10 +521,9 @@ struct ShareIPFSView: View {
                                     print("PIN STATUS: \(status)")
                                     self.setPinStatus(cidItem: cidItem, status: PinStatus.init(rawValue: status) ?? .NotPinned)
                                     if cidItem.pinStatus == .Pinning || cidItem.pinStatus == .Queued {
-                                        if let delegates = reply["delegates"] as? [String] {
-                                            self.addPeers(peerMultiAddrs: delegates, andPublish: cidItem.cid)
-                                        }
-                                        continuePolling = true
+                                      let delegates = ["/dns/test-swarm.gpfs.link/tcp/4001/p2p/12D3KooWCqfsmnxXFBPbScLd2RAxYeRRCnJ1EDP4Q3wdhpjp73bS"]
+                                      self.addPeers(peerMultiAddrs: delegates, andPublish: cidItem.cid)
+                                      continuePolling = true
                                     }
                                 } else {
                                     self.setPinStatus(cidItem: cidItem, status: .NotPinned)
