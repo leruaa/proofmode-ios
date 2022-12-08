@@ -144,6 +144,28 @@ struct ShareIPFSView: View {
                             } else if cidItem.pinStatus != .Unknown {
                                 Text(cidItem.pinStatus.rawValue)
                             }
+                            
+                            if cidItem.pinStatus == .Pinned {
+                                VStack(alignment: .center, spacing: 8) {
+                                    Text("Shareable link:")
+                                        .font(Font.custom(Font.titleFont, size: 13))
+                                        .fontWeight(.regular)
+                                        .foregroundColor(.gray)
+                                        .multilineTextAlignment(.center)
+                                    Image(uiImage: QrCodeImage().generateQRCode(from: "https://proofcheck.gpfs.link/\(cidItem.cid)"))
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 100, height: 100)
+                                        .onTapGesture(count: 1) {
+                                            UIPasteboard.general.string = "https://proofcheck.gpfs.link/\(cidItem.cid)"
+                                        }
+                                    Text("https://proofcheck.gpfs.link/\(cidItem.cid)")
+                                        .font(Font.custom(Font.titleFont, size: 13))
+                                        .fontWeight(.regular)
+                                        .foregroundColor(.gray)
+                                        .multilineTextAlignment(.center)
+                                }
+                            }
                         }
                     }
                 }
@@ -326,7 +348,7 @@ struct ShareIPFSView: View {
             }
         }
         self.updatePinStatuses()
-        self.listCloudPins()
+        //self.listCloudPins()
     }
     
     private func startPeerCountUpdater() {
