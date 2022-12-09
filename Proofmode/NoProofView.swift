@@ -113,7 +113,7 @@ struct NoProofView: View {
         }
         for photo in photos.photos {
             if photo.photoHash == nil {
-                let _ = Proof.shared.processingQueue.process(asset: photo.asset)
+                let _ = Proof.shared.processingQueue.process(photo: photo)
             }
         }
         Proof.shared.processingQueue.addOperation(completedOperation)

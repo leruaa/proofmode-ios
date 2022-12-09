@@ -49,7 +49,7 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
             }
             for asset in fetchResultChangeDetails.insertedObjects {
                 print("Processing photo \(asset.localIdentifier)")
-                let _ = Proof.shared.processingQueue.process(asset: asset)
+                let _ = Proof.shared.processingQueue.process(photo: Photo(asset: asset))
             }
             Proof.shared.processingQueue.addOperation(completedOperation)
         }

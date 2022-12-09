@@ -22,27 +22,33 @@ extension Digest {
 
 class PhotoOperationQueue: OperationQueue {
     private var processingPhotos: [Photo] = []
-    
-    public func process(asset: PHAsset) -> Photo {
-        DispatchQueue.main.sync {
-            if let existingPhoto = processingPhotos.first(where: { photo in
-                photo.asset.localIdentifier == asset.localIdentifier
+
+    private func processSync(photo: Photo) -> Photo {
+            if let existingPhoto = processingPhotos.first(where: { photoInQueue in
+                photoInQueue.uniqueIdentifier == photo.uniqueIdentifier
             }) {
                 return existingPhoto
             }
-            let photo = Photo(asset: asset)
             processingPhotos.append(photo)
             let op = PhotoProcessingOperation(photo: photo)
             op.completionBlock = {
                 DispatchQueue.main.sync {
-                    self.processingPhotos.removeAll { photo in
-                        photo.asset.localIdentifier == asset.localIdentifier
+                    self.processingPhotos.removeAll { photoInQueue in
+                        photoInQueue.uniqueIdentifier == photo.uniqueIdentifier
                     }
                 }
             }
             self.addOperation(op)
             photo.isGeneratingProof = true // Techincally not yet, but we are queued now, and want UI to show "generating proof..."
             return photo
+    }
+
+    public func process(photo: Photo) -> Photo {
+        if Thread.isMainThread {
+            return processSync(photo: photo)
+        }
+        return DispatchQueue.main.sync {
+            return processSync(photo: photo)
         }
     }
 }

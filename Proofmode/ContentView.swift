@@ -9,6 +9,7 @@ import SwiftUI
 import MobileCoreServices
 import Photos
 import PhotosUI
+import UniformTypeIdentifiers
 
 class CurrentScreen: ObservableObject {
     @Published var currentScreen:String?
@@ -345,6 +346,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.showsCameraControls = true
         picker.allowsEditing = false
         picker.delegate = context.coordinator
+        picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.movie.identifier]
         return picker
     }
     
@@ -366,11 +368,24 @@ struct CameraPicker: UIViewControllerRepresentable {
         
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
             picker.dismiss(animated: true, completion: nil)
-            if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
+            
+            let type = info[UIImagePickerController.InfoKey.mediaType] as? String ?? UTType.image.identifier
+            if type == UTType.video.identifier || type == UTType.movie.identifier, let mediaUrl = info[UIImagePickerController.InfoKey.mediaURL] as? URL {
+                let photo = Proof.shared.processingQueue.process(photo: Photo(mediaUrl: mediaUrl, mediaType: .video))
+                DispatchQueue.main.async {
+                    self.parent.parent?.photos.photos = [photo]
+                    if !photo.hasProof {
+                        self.parent.currentScreen.currentScreen = "NoProofView"
+                    } else {
+                        self.parent.currentScreen.currentScreen = "ShareProofView"
+                    }
+                }
+            }
+            else if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
                 self.getAssetAfterStoreImage(image: originalImage) { (asset) in
                     //asset
                     if let asset = asset {
-                        let photo = Proof.shared.processingQueue.process(asset: asset)
+                        let photo = Proof.shared.processingQueue.process(photo: Photo(asset: asset))
                         DispatchQueue.main.async {
                             self.parent.parent?.photos.photos = [photo]
                             if !photo.hasProof {
