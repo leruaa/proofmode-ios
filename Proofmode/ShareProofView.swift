@@ -11,7 +11,7 @@ import ZIPFoundation
 
 struct ShareProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
-    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+    @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @State var showBasicInfo = false
     @State var showRobustInfo = false
     @State var sendMedia = true
@@ -61,7 +61,7 @@ struct ShareProofView: View {
                 }
                 
                 Button(action: {
-                    self.shareBasic(self.photos)
+                    self.shareBasic(self.mediaItems)
                 }) {
                     Text("Share basic")
                         .font(Font.system(size: 13).smallCaps())
@@ -97,7 +97,7 @@ struct ShareProofView: View {
                 
                 HStack {
                     Button(action: {
-                        self.shareRobust(self.photos)
+                        self.shareRobust(self.mediaItems)
                     }) {
                         Text("Share robust")
                             .font(Font.system(size: 13).smallCaps())
@@ -111,7 +111,7 @@ struct ShareProofView: View {
                     }.frame(height: 30)
                     
                     Button(action: {
-                        self.shareToIPFS(self.photos)
+                        self.shareToIPFS(self.mediaItems)
                     }) {
                         Text("Share to IPFS")
                             .font(Font.system(size: 13).smallCaps())
@@ -279,23 +279,23 @@ struct ShareProofView: View {
         )
     }
     
-    func shareBasic(_ photos:PhotoCollection) {
+    func shareBasic(_ mediaItems:MediaItemCollection) {
         var toShare:[Any] = []
-        for photo in photos.photos {
-            toShare.append(basicShareItem(photo))
+        for mediaItem in mediaItems.mediaItems {
+            toShare.append(basicShareItem(mediaItem))
         }
         itemsToShare = toShare
     }
     
-    func shareToIPFS(_ photos:PhotoCollection) {
-        itemsToShareToIPFS = robustShareItems(photos)
+    func shareToIPFS(_ mediaItems:MediaItemCollection) {
+        itemsToShareToIPFS = robustShareItems(mediaItems)
     }
     
-    func shareRobust(_ photos:PhotoCollection) {
-        itemsToShare = robustShareItems(photos)
+    func shareRobust(_ mediaItems:MediaItemCollection) {
+        itemsToShare = robustShareItems(mediaItems)
     }
     
-    func robustShareItems(_ photos:PhotoCollection) -> [Any] {
+    func robustShareItems(_ mediaItems:MediaItemCollection) -> [Any] {
         var toShare:[Any] = []
         
         let fileManager = FileManager.default
@@ -317,13 +317,13 @@ struct ShareProofView: View {
                 
                 var batchProof:[String] = []
                 
-                for photo in photos.photos {
-                    //toShare.append(basicShareItem(photo))
-                    if let hash = photo.photoHash, let imageFolder = Proof.shared.imageFolder(hash: hash) {
+                for mediaItem in mediaItems.mediaItems {
+                    //toShare.append(basicShareItem(mediaItem))
+                    if let hash = mediaItem.mediaItemHash, let imageFolder = Proof.shared.imageFolder(hash: hash) {
                         let files = try fileManager.contentsOfDirectory(at: imageFolder, includingPropertiesForKeys: [])
                         for file in files {
                             try archive?.addEntry(with: file.lastPathComponent, fileURL: file)
-                            if photos.photos.count > 1, file.lastPathComponent.hasSuffix(".csv") {
+                            if mediaItems.mediaItems.count > 1, file.lastPathComponent.hasSuffix(".csv") {
                                 do {
                                     // Add CSV data line to batch proof
                                     let data = try String(contentsOf: file, encoding: .utf8)
@@ -339,8 +339,8 @@ struct ShareProofView: View {
                     }
                     
                     // Send original image as well?
-                    if sendMedia, let data = photo.data {
-                        try archive?.addEntry(with: photo.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: photo.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
+                    if sendMedia, let data = mediaItem.data {
+                        try archive?.addEntry(with: mediaItem.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: mediaItem.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
                             return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                         })
                     }
@@ -377,8 +377,8 @@ struct ShareProofView: View {
         return toShare
     }
     
-    func basicShareItem(_ photo: Photo) -> String {
-        return "\(photo.filenameOrDefault) was last modified at \(photo.modified ?? "<>") and has a SHA-256 hash of \(photo.photoHash ?? "<>")"
+    func basicShareItem(_ mediaItem: MediaItem) -> String {
+        return "\(mediaItem.filenameOrDefault) was last modified at \(mediaItem.modified ?? "<>") and has a SHA-256 hash of \(mediaItem.mediaItemHash ?? "<>")"
     }
     
     func shareDone(success: Bool) -> Void {

@@ -38,7 +38,7 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
         lastPhotoLibraryFetchResult = fetchResultChangeDetails.fetchResultAfterChanges
         guard fetchResultChangeDetails.insertedObjects.count > 0 else {return} // No new ones
 
-        print("Processing new photos(s)")
+        print("Processing new media items(s)")
 
         // Is automatic proof generation on?
         if Settings.shared.isOn {
@@ -48,8 +48,8 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
                 }
             }
             for asset in fetchResultChangeDetails.insertedObjects {
-                print("Processing photo \(asset.localIdentifier)")
-                let _ = Proof.shared.processingQueue.process(photo: Photo(asset: asset))
+                print("Processing media item \(asset.localIdentifier)")
+                let _ = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
             }
             Proof.shared.processingQueue.addOperation(completedOperation)
         }

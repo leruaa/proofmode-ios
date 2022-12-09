@@ -8,7 +8,7 @@
 import SwiftUI
 import Photos
 
-class Photo: NSObject {
+class MediaItem: NSObject {
     public var isGeneratingProof: Bool = false
     
     init(asset: PHAsset) {
@@ -55,7 +55,7 @@ class Photo: NSObject {
                 }) { [self] (error) in
                     if error == nil {
                         self.data = data
-                        self.photoHash = Proof.shared.getProof(for: self, with: data, force: force)
+                        self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: force)
                         isGeneratingProof = false
                         done(true)
                     } else {
@@ -83,7 +83,7 @@ class Photo: NSObject {
                 let data = try? Data(contentsOf: mediaUrl)
                 if let data = data {
                     self.data = data
-                    self.photoHash = Proof.shared.getProof(for: self, with: data, force: force)
+                    self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: force)
                     isGeneratingProof = false
                     done(true)
 
@@ -107,7 +107,7 @@ class Photo: NSObject {
     
     var assetType: PHAssetResourceType = .photo
     var data: Data?
-    var photoHash: String?
+    var mediaItemHash: String?
     var fileName: String?
     var modified: String?
     var modifiedDate: Date?
@@ -119,7 +119,7 @@ class Photo: NSObject {
     var hasProof: Bool {
         // For now, if hash has been set, we have proof! TODO - maybe change this, so that
         // hash if just the hash value of the original file.
-        return photoHash != nil
+        return mediaItemHash != nil
     }
     
     var uniqueIdentifier: String {
@@ -130,11 +130,11 @@ class Photo: NSObject {
     }
 }
 
-class PhotoCollection: ObservableObject {
-    init(photos:[Photo]) {
-        self.photos = photos
+class MediaItemCollection: ObservableObject {
+    init(mediaItems:[MediaItem]) {
+        self.mediaItems = mediaItems
     }
     
     // MARK: -
-    @Published var photos: [Photo]
+    @Published var mediaItems: [MediaItem]
 }

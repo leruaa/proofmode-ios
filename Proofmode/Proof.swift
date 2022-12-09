@@ -14,41 +14,41 @@ import Photos
 extension Digest {
     var bytes: [UInt8] { Array(makeIterator()) }
     var data: Data { Data(bytes) }
-
+    
     var hexStr: String {
         bytes.map { String(format: "%02X", $0) }.joined()
     }
 }
 
-class PhotoOperationQueue: OperationQueue {
-    private var processingPhotos: [Photo] = []
-
-    private func processSync(photo: Photo) -> Photo {
-            if let existingPhoto = processingPhotos.first(where: { photoInQueue in
-                photoInQueue.uniqueIdentifier == photo.uniqueIdentifier
-            }) {
-                return existingPhoto
-            }
-            processingPhotos.append(photo)
-            let op = PhotoProcessingOperation(photo: photo)
-            op.completionBlock = {
-                DispatchQueue.main.sync {
-                    self.processingPhotos.removeAll { photoInQueue in
-                        photoInQueue.uniqueIdentifier == photo.uniqueIdentifier
-                    }
+class MediaItemOperationQueue: OperationQueue {
+    private var processingMediaItems: [MediaItem] = []
+    
+    private func processSync(mediaItem: MediaItem) -> MediaItem {
+        if let existingMediaItem = processingMediaItems.first(where: { mediaItemInQueue in
+            mediaItemInQueue.uniqueIdentifier == mediaItem.uniqueIdentifier
+        }) {
+            return existingMediaItem
+        }
+        processingMediaItems.append(mediaItem)
+        let op = MediaItemProcessingOperation(mediaItem: mediaItem)
+        op.completionBlock = {
+            DispatchQueue.main.sync {
+                self.processingMediaItems.removeAll { mediaItemInQueue in
+                    mediaItemInQueue.uniqueIdentifier == mediaItem.uniqueIdentifier
                 }
             }
-            self.addOperation(op)
-            photo.isGeneratingProof = true // Techincally not yet, but we are queued now, and want UI to show "generating proof..."
-            return photo
+        }
+        self.addOperation(op)
+        mediaItem.isGeneratingProof = true // Techincally not yet, but we are queued now, and want UI to show "generating proof..."
+        return mediaItem
     }
-
-    public func process(photo: Photo) -> Photo {
+    
+    public func process(mediaItem: MediaItem) -> MediaItem {
         if Thread.isMainThread {
-            return processSync(photo: photo)
+            return processSync(mediaItem: mediaItem)
         }
         return DispatchQueue.main.sync {
-            return processSync(photo: photo)
+            return processSync(mediaItem: mediaItem)
         }
     }
 }
@@ -81,14 +81,14 @@ class ProofCollection: NSObject, Encodable {
         init?(stringValue: String) {
             self.stringValue = stringValue
         }
-
+        
         var intValue: Int?
         init?(intValue: Int) {
             self.intValue = nil
             self.stringValue = ""
         }
     }
-
+    
     
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: DynamicCodingKeys.self)
@@ -105,8 +105,8 @@ class Proof: NSObject {
     
     private var pgpKey:Key?
     
-    lazy var processingQueue: PhotoOperationQueue = {
-        var queue = PhotoOperationQueue()
+    lazy var processingQueue: MediaItemOperationQueue = {
+        var queue = MediaItemOperationQueue()
         queue.name = "Proof processing queue"
         queue.maxConcurrentOperationCount = 1
         return queue
@@ -138,7 +138,7 @@ class Proof: NSObject {
             pgpKey = key
         }
     }
-
+    
     func publicKeyFingerprint() -> String? {
         do {
             let s = try String(contentsOf: documentPath("pub.asc"), encoding: .ascii)
@@ -152,7 +152,7 @@ class Proof: NSObject {
         }
         return nil
     }
-
+    
     
     func getPublicKeyString() -> String? {
         var retVal:String? = nil
@@ -164,7 +164,7 @@ class Proof: NSObject {
         return retVal
     }
     
-    func getProof(for photo: Photo, with data: Data?, force: Bool) -> String? {
+    func getProof(for mediaItem: MediaItem, with data: Data?, force: Bool) -> String? {
         guard
             let pgpKey = pgpKey,
             let data = data,
@@ -175,12 +175,12 @@ class Proof: NSObject {
             let proofJsonFileUrl = documentPath(hash: hash, fileName: hash + ".proof.json", create: true),
             let proofJsonSignatureFileUrl = documentPath(hash: hash, fileName: hash + ".proof.json.asc", create: true)
         else { return nil }
-
+        
         // Already has proof?
         if !force && FileManager.default.fileExists(atPath: signatureFileUrl.path) {
             return hash
         }
-
+        
         let writeHeaders = !FileManager.default.fileExists(atPath: proofFileUrl.path)
         
         let showDeviceIds = Settings.shared.optionPhone
@@ -190,22 +190,22 @@ class Proof: NSObject {
         print("Building proof \(showDeviceIds) \(showLocation) \(autoNotarize) \(showMobileNetwork)")
         
         do {
-            // Sign the photo file (data)
+            // Sign the media file (data)
             let signature = try ObjectivePGP.sign(data, detached: true, using: [pgpKey], passphraseForKey: { (key) -> String? in
                 return "password"
             })
             let armoredSignature = Armor.armored(signature, as: .signature)
             try armoredSignature.write(to: signatureFileUrl, atomically: true, encoding: .utf8)
         } catch {
-             print(error.localizedDescription)
+            print(error.localizedDescription)
         }
         
         do {
             // Build proof CSV File
-            let proof = buildProof(photo: photo, shaHash: hash, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
-
+            let proof = buildProof(mediaItem: mediaItem, shaHash: hash, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
+            
             let semaphore = DispatchSemaphore(value: 0)
-
+            
             // Notarize
             if autoNotarize {
                 let openTimestampNotarization = OpenTimestampsNotarizationProvider()
@@ -235,7 +235,7 @@ class Proof: NSObject {
             }
             for key in proof.keys {
                 let val:String = proof[key] ?? ""
-                 // No commas allowed in CSV values
+                // No commas allowed in CSV values
                 result.append(val.replacingOccurrences(of: ",", with: " "))
                 result.append(",")
             }
@@ -264,13 +264,13 @@ class Proof: NSObject {
             armoredSignature = Armor.armored(signature, as: .signature)
             try armoredSignature.write(to: proofJsonSignatureFileUrl, atomically: true, encoding: .utf8)
         } catch {
-             print(error.localizedDescription)
+            print(error.localizedDescription)
         }
-
+        
         return hash
     }
     
-    private func buildProof(photo:Photo, shaHash:String, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> ProofCollection {
+    private func buildProof(mediaItem:MediaItem, shaHash:String, writeHeaders:Bool, showDeviceIds:Bool, showLocation:Bool, showMobileNetwork:Bool) -> ProofCollection {
         let proof:ProofCollection = ProofCollection()
         
         let queue = OperationQueue()
@@ -278,11 +278,11 @@ class Proof: NSObject {
         queue.maxConcurrentOperationCount = 1
         
         
-        if let filePath = photo.fileName {
+        if let filePath = mediaItem.fileName {
             proof["File Path"] = filePath
         }
         proof["File Hash SHA256"] = shaHash
-        if let modified = photo.modified {
+        if let modified = mediaItem.modified {
             proof["File Modified"] = modified
         }
         proof["Proof Generated"] = Util.fullDateFormatter.string(from: Date())
@@ -303,10 +303,10 @@ class Proof: NSObject {
         proof["Hardware"] = DeviceInfo.getDeviceInfo(device: .DEVICE_HARDWARE_MODEL)
         proof["Manufacturer"] = "Apple"
         proof["ScreenSize"] = DeviceInfo.getDeviceInfo(device: .DEVICE_SCREEN_SIZE)
-
+        
         proof["Language"] = DeviceInfo.getDeviceInfo(device: .DEVICE_LANGUAGE)
         proof["Locale"] = DeviceInfo.getDeviceInfo(device: .DEVICE_LOCALE)
-
+        
         if showLocation {
             let op = BlockOperation {
                 let location = LocationManager.getLocation()
@@ -343,7 +343,7 @@ class Proof: NSObject {
             proof["Location.Speed"] = ""
             proof["Location.Time"] = ""
         }
-
+        
         if showMobileNetwork {
             proof["CellInfo"] = DeviceInfo.getDeviceInfo(device: .DEVICE_CELL_INFO)
         } else {
@@ -357,7 +357,7 @@ class Proof: NSObject {
     
     func sha256(file:String?) -> String? {
         guard let file = file, FileManager.default.fileExists(atPath: file),
-            let data = FileManager.default.contents(atPath: file) else { return nil }
+              let data = FileManager.default.contents(atPath: file) else { return nil }
         return SHA256.hash(data: data).hexStr
     }
     
@@ -370,7 +370,7 @@ class Proof: NSObject {
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
         return paths[0].appendingPathComponent(fileName)
     }
-
+    
     /**
      Return the path for a file with name "fileName" where the original image is identified by hash. The file will be
      created in the documents folder, in a subfolder named after the hash value.
@@ -390,7 +390,7 @@ class Proof: NSObject {
         }
         return nil
     }
-
+    
     /**
      Return the path for a folder containing all proof files for the image with the given hash value, or nil if no such folder is found.
      */

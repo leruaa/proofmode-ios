@@ -26,7 +26,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let window = UIWindow(windowScene: windowScene)
             window.rootViewController = UIHostingController(rootView: contentView
                 .environmentObject(settings)
-                .environmentObject(PhotoCollection(photos:[]))
+                .environmentObject(MediaItemCollection(mediaItems:[]))
             )
             self.window = window
             if #available(iOS 13.0, *) {

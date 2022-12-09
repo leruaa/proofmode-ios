@@ -40,7 +40,7 @@ extension Binding {
 }
 
 struct ContentView: View {
-    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+    @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
     @Environment(\.isPreview) var isPreview
     
@@ -142,10 +142,10 @@ struct ContentView: View {
                         NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-                        NavigationLink(destination: NoProofView().environmentObject(self.photos), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
+                        NavigationLink(destination: NoProofView().environmentObject(self.mediaItems), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-                        NavigationLink(destination: ShareProofView().environmentObject(self.photos), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
+                        NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                     }
@@ -268,7 +268,7 @@ struct ContentView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(PhotoCollection(photos:[]))
+        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
     }
 }
 
@@ -310,16 +310,16 @@ struct PhotoPicker: UIViewControllerRepresentable {
             
             if fetchResult.count > 0 {
                 DispatchQueue.main.async {
-                    var photos:[Photo] = []
+                    var mediaItems:[MediaItem] = []
                     for i in 0 ..< fetchResult.count {
-                        let photo = Photo(asset: fetchResult.object(at: i))
-                        photos.append(photo)
-                        photo.load(force: false) { success in
+                        let mediaItem = MediaItem(asset: fetchResult.object(at: i))
+                        mediaItems.append(mediaItem)
+                        mediaItem.load(force: false) { success in
                         }
                     }
-                    self.parent.parent?.photos.photos = photos
-                    if !photos.allSatisfy({ photo in
-                        return photo.hasProof
+                    self.parent.parent?.mediaItems.mediaItems = mediaItems
+                    if !mediaItems.allSatisfy({ mediaItem in
+                        return mediaItem.hasProof
                     }){
                         self.parent.currentScreen.currentScreen = "NoProofView"
                     } else {
@@ -371,10 +371,10 @@ struct CameraPicker: UIViewControllerRepresentable {
             
             let type = info[UIImagePickerController.InfoKey.mediaType] as? String ?? UTType.image.identifier
             if type == UTType.video.identifier || type == UTType.movie.identifier, let mediaUrl = info[UIImagePickerController.InfoKey.mediaURL] as? URL {
-                let photo = Proof.shared.processingQueue.process(photo: Photo(mediaUrl: mediaUrl, mediaType: .video))
+                let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(mediaUrl: mediaUrl, mediaType: .video))
                 DispatchQueue.main.async {
-                    self.parent.parent?.photos.photos = [photo]
-                    if !photo.hasProof {
+                    self.parent.parent?.mediaItems.mediaItems = [mediaItem]
+                    if !mediaItem.hasProof {
                         self.parent.currentScreen.currentScreen = "NoProofView"
                     } else {
                         self.parent.currentScreen.currentScreen = "ShareProofView"
@@ -385,10 +385,10 @@ struct CameraPicker: UIViewControllerRepresentable {
                 self.getAssetAfterStoreImage(image: originalImage) { (asset) in
                     //asset
                     if let asset = asset {
-                        let photo = Proof.shared.processingQueue.process(photo: Photo(asset: asset))
+                        let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
                         DispatchQueue.main.async {
-                            self.parent.parent?.photos.photos = [photo]
-                            if !photo.hasProof {
+                            self.parent.parent?.mediaItems.mediaItems = [mediaItem]
+                            if !mediaItem.hasProof {
                                 self.parent.currentScreen.currentScreen = "NoProofView"
                             } else {
                                 self.parent.currentScreen.currentScreen = "ShareProofView"

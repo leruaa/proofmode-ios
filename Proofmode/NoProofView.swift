@@ -10,7 +10,7 @@ import Photos
 
 struct NoProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
-    @EnvironmentObject<PhotoCollection> var photos: PhotoCollection
+    @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var currentScreen: CurrentScreen
     
     @State var generatingProof: Bool = false
@@ -52,7 +52,7 @@ struct NoProofView: View {
             } else {
                 Button(action: {
                     DispatchQueue.global(qos: .userInteractive).async {
-                        self.buildProof(self.photos)
+                        self.buildProof(self.mediaItems)
                     }
                 }) {
                     Text("Generate Proof")
@@ -87,8 +87,8 @@ struct NoProofView: View {
     }
 
     func checkIfBuildingProof() {
-        if self.photos.photos.contains(where: { photo in
-            photo.isGeneratingProof
+        if self.mediaItems.mediaItems.contains(where: { mediaItem in
+            mediaItem.isGeneratingProof
         }) {
             self.generatingProof = true
             let completedOperation = BlockOperation {
@@ -97,23 +97,23 @@ struct NoProofView: View {
                 }
             }
             Proof.shared.processingQueue.addOperation(completedOperation)
-        } else if self.photos.photos.allSatisfy({$0.hasProof}) {
+        } else if self.mediaItems.mediaItems.allSatisfy({$0.hasProof}) {
             DispatchQueue.main.async {
                 proofBuilt()
             }
         }
     }
     
-    func buildProof(_ photos:PhotoCollection) {
+    func buildProof(_ mediaItems:MediaItemCollection) {
         self.generatingProof = true
         let completedOperation = BlockOperation {
             DispatchQueue.main.async {
                 proofBuilt()
             }
         }
-        for photo in photos.photos {
-            if photo.photoHash == nil {
-                let _ = Proof.shared.processingQueue.process(photo: photo)
+        for mediaItem in mediaItems.mediaItems {
+            if mediaItem.mediaItemHash == nil {
+                let _ = Proof.shared.processingQueue.process(mediaItem: mediaItem)
             }
         }
         Proof.shared.processingQueue.addOperation(completedOperation)

@@ -8,7 +8,7 @@
 import Foundation
 import Photos
 
-class PhotoProcessingOperation: Operation {
+class MediaItemProcessingOperation: Operation {
 
     enum State: String {
         case isReady
@@ -16,10 +16,10 @@ class PhotoProcessingOperation: Operation {
         case isFinished
     }
     
-    let photo:Photo
+    let mediaItem:MediaItem
     
-    init(photo:Photo) {
-        self.photo = photo
+    init(mediaItem:MediaItem) {
+        self.mediaItem = mediaItem
         super.init()
     }
         
@@ -46,7 +46,7 @@ class PhotoProcessingOperation: Operation {
         guard !isCancelled else { return }
 
         state = .isExecuting
-        photo.load(force: true) { success in
+        mediaItem.load(force: true) { success in
             self.state = .isFinished
         }
     }
