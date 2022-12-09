@@ -152,14 +152,14 @@ struct ShareIPFSView: View {
                                         .fontWeight(.regular)
                                         .foregroundColor(.gray)
                                         .multilineTextAlignment(.center)
-                                    Image(uiImage: QrCodeImage().generateQRCode(from: "https://proofcheck.gpfs.link/\(cidItem.cid)"))
+                                    Image(uiImage: QrCodeImage().generateQRCode(from: "https://proofcheck.gpfs.link/ipfs/\(cidItem.cid)"))
                                         .resizable()
                                         .scaledToFit()
                                         .frame(width: 100, height: 100)
                                         .onTapGesture(count: 1) {
-                                            UIPasteboard.general.string = "https://proofcheck.gpfs.link/\(cidItem.cid)"
+                                            UIPasteboard.general.string = "https://proofcheck.gpfs.link/ipfs/\(cidItem.cid)"
                                         }
-                                    Text("https://proofcheck.gpfs.link/\(cidItem.cid)")
+                                    Text("https://proofcheck.gpfs.link/ipfs/\(cidItem.cid)")
                                         .font(Font.custom(Font.titleFont, size: 13))
                                         .fontWeight(.regular)
                                         .foregroundColor(.gray)
