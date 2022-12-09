@@ -268,7 +268,10 @@ struct ContentView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
+        return Group {
+            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
+            CameraOverlayView(picker: UIImagePickerController())
+        }
     }
 }
 
@@ -343,15 +346,20 @@ struct CameraPicker: UIViewControllerRepresentable {
         let picker = UIImagePickerController()
         picker.sourceType = .camera
         picker.cameraCaptureMode = .photo
-        picker.showsCameraControls = true
+        picker.showsCameraControls = false
         picker.allowsEditing = false
         picker.delegate = context.coordinator
-        picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.movie.identifier]
+        picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
+        
+        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker))
+        overlay.loadView()
+        overlay.view.backgroundColor = .clear
+        overlay.view.frame = picker.cameraOverlayView?.frame ?? picker.view.frame
+        picker.cameraOverlayView = overlay.view
         return picker
     }
     
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
-        
     }
     
     class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
@@ -365,7 +373,7 @@ struct CameraPicker: UIViewControllerRepresentable {
                 })
             }
         }
-        
+
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
             picker.dismiss(animated: true, completion: nil)
             
@@ -422,3 +430,92 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
+class CameraMode: ObservableObject {
+    @Published var mode: UIImagePickerController.CameraCaptureMode = .photo
+    
+    var observer: NSKeyValueObservation?
+    
+    deinit {
+        observer?.invalidate()
+    }
+    
+    init(picker: UIImagePickerController) {
+        self.mode = picker.cameraCaptureMode
+        self.observer = picker.observe(\.cameraCaptureMode, options: [.new, .initial]) { (picker, change) in
+            self.setCameraMode(mode: picker.cameraCaptureMode)
+        }
+    }
+    
+    func setCameraMode(mode: UIImagePickerController.CameraCaptureMode) {
+        self.mode = mode
+        self.objectWillChange.send()
+    }
+}
+
+struct CameraOverlayView: View {
+    @Environment(\.isPreview) var isPreview
+
+    @State var isRecording: Bool = false
+    @StateObject var cameraCaptureMode: CameraMode
+    
+    var picker: UIImagePickerController
+    
+    init(picker: UIImagePickerController) {
+        self.picker = picker
+        self._cameraCaptureMode = StateObject(wrappedValue: CameraMode(picker: picker))
+    }
+    
+    var body: some View {
+        GeometryReader { geometry in
+            VStack() {
+                Spacer()
+                HStack(alignment: .bottom) {
+                    if !isPreview && self.cameraCaptureMode.mode == .photo {
+                        Button(action: {
+                            self.picker.cameraCaptureMode = .video
+                        }) {
+                            Text("Video")
+                        }
+                        
+                    } else {
+                        Button(action: {
+                            self.picker.cameraCaptureMode = .photo
+                        }) {
+                            Text("Photo")
+                        }
+                    }
+                    if !isPreview && self.cameraCaptureMode.mode == .video {
+                        if self.isRecording {
+                            Button(action: {
+                                self.picker.stopVideoCapture()
+                                isRecording = false
+                            }) {
+                                Text("Stop")
+                            }
+
+                        } else {
+                            Button(action: {
+                                isRecording = self.picker.startVideoCapture()
+                            }) {
+                                Text("Record")
+                            }
+                        }
+                    } else {
+                        Button(action: {
+                            self.picker.takePicture()
+                        }) {
+                            Text("Take Picture")
+                        }
+                    }
+                    Button(action: {
+                        self.picker.cameraDevice = self.picker.cameraDevice == .front ? .rear : .front
+                    }) {
+                        Text("Switch")
+                    }
+                }.frame(width: geometry.size.width, height: 100).background(Color.yellow)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .background(Color.clear.ignoresSafeArea())
+        }
+    }
+}

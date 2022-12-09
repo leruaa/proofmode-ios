@@ -35,6 +35,8 @@
 	<string>The app needs access to your location to add location information to your proof</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The app needs access to your location to add location information to your proof</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>The app needs access to your microphone in order to record videos</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>verdana.ttf</string>
