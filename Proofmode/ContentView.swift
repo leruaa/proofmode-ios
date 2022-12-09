@@ -174,7 +174,7 @@ struct ContentView: View {
                                         }
                                     }
                                 }) {
-                                    Text("Open Photo")
+                                    Text("Select media")
                                 }
                                 
                                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -186,7 +186,7 @@ struct ContentView: View {
                                             }
                                         }
                                     }) {
-                                        Text("Take Photo")
+                                        Text("Open camera")
                                     }
                                 }
                                 
@@ -283,6 +283,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
         let photoLibrary = PHPhotoLibrary.shared()
         var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
         configuration.selectionLimit = 10
+        configuration.filter = PHPickerFilter.any(of: [PHPickerFilter.images, PHPickerFilter.videos])
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
         return picker
@@ -318,7 +319,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
                     self.parent.parent?.photos.photos = photos
                     if !photos.allSatisfy({ photo in
                         return photo.hasProof
-                    }) {
+                    }){
                         self.parent.currentScreen.currentScreen = "NoProofView"
                     } else {
                         self.parent.currentScreen.currentScreen = "ShareProofView"

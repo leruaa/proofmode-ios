@@ -22,8 +22,10 @@ class Photo: NSObject {
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .none
         if let originalPhoto = PHAssetResource.assetResources(for: self.asset).first(where: { (resource) -> Bool in
-            resource.type == .photo
+            resource.type == .photo || resource.type == .video
         }) {
+            self.assetType = originalPhoto.type
+            
             // Get modification date and original file name
             //
             if let modifyDate = self.asset.modificationDate {
@@ -61,6 +63,7 @@ class Photo: NSObject {
     }
         
     var asset: PHAsset
+    var assetType: PHAssetResourceType = .photo
     var data: Data?
     var photoHash: String?
     var fileName: String?
@@ -68,7 +71,7 @@ class Photo: NSObject {
     var modifiedDate: Date?
     
     var filenameOrDefault:String {
-        return (fileName ?? "img").lowercased()
+        return (fileName ?? (assetType == .video ? "video" : "image")).lowercased()
     }
     
     var hasProof: Bool {

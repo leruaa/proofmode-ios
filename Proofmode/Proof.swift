@@ -171,12 +171,9 @@ class Proof: NSObject {
         else { return nil }
 
         // Already has proof?
-        guard force else {
-            if FileManager.default.fileExists(atPath: signatureFileUrl.path) {
-                return hash
-            }
-            return nil
-        } // No creation!
+        if !force && FileManager.default.fileExists(atPath: signatureFileUrl.path) {
+            return hash
+        }
 
         let writeHeaders = !FileManager.default.fileExists(atPath: proofFileUrl.path)
         
