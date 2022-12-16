@@ -217,7 +217,7 @@ struct ContentView: View {
                 }) {
                     PhotoPicker(parent: self)
                 }
-                .sheet(isPresented: self.$showCamera, onDismiss: {
+                .fullScreenCover(isPresented: self.$showCamera, onDismiss: {
                     showCamera = false
                 }) {
                     CameraPicker(parent: self)
@@ -269,8 +269,8 @@ struct ContentView_Previews: PreviewProvider {
         settings.onboarded = true
         settings.isOn = true
         return Group {
-            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
-            CameraOverlayView(picker: UIImagePickerController())
+//            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
+            CameraOverlayView(picker: nil)
         }
     }
 }
@@ -351,7 +351,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.delegate = context.coordinator
         picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
         
-        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker))
+        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker, onDone: onDoneButton, onCancel: onCancelButton))
         overlay.loadView()
         overlay.view.backgroundColor = .clear
         overlay.view.frame = picker.cameraOverlayView?.frame ?? picker.view.frame
@@ -359,6 +359,14 @@ struct CameraPicker: UIViewControllerRepresentable {
         return picker
     }
     
+    private func onDoneButton() {
+        print("DONE!")
+    }
+
+    private func onCancelButton() {
+        self.parent?.showCamera = false
+    }
+
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
     }
     
@@ -432,17 +440,18 @@ struct CameraPicker: UIViewControllerRepresentable {
 
 class CameraMode: ObservableObject {
     @Published var mode: UIImagePickerController.CameraCaptureMode = .photo
-    
-    var observer: NSKeyValueObservation?
+    var observer: NSKeyValueObservation? = nil
     
     deinit {
         observer?.invalidate()
     }
     
-    init(picker: UIImagePickerController) {
-        self.mode = picker.cameraCaptureMode
-        self.observer = picker.observe(\.cameraCaptureMode, options: [.new, .initial]) { (picker, change) in
-            self.setCameraMode(mode: picker.cameraCaptureMode)
+    init(picker: UIImagePickerController?) {
+        if let picker = picker {
+            self.mode = picker.cameraCaptureMode
+            self.observer = picker.observe(\.cameraCaptureMode, options: [.new, .initial]) { (picker, change) in
+                self.setCameraMode(mode: picker.cameraCaptureMode)
+            }
         }
     }
     
@@ -458,64 +467,126 @@ struct CameraOverlayView: View {
     @State var isRecording: Bool = false
     @StateObject var cameraCaptureMode: CameraMode
     
-    var picker: UIImagePickerController
-    
-    init(picker: UIImagePickerController) {
+    var picker: UIImagePickerController?
+    var onDone: (() -> Void)?
+    var onCancel: (() -> Void)?
+
+    init(picker: UIImagePickerController?, onDone: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
         self.picker = picker
+        self.onDone = onDone
+        self.onCancel = onCancel
         self._cameraCaptureMode = StateObject(wrappedValue: CameraMode(picker: picker))
     }
     
     var body: some View {
-        GeometryReader { geometry in
-            VStack() {
-                Spacer()
-                HStack(alignment: .bottom) {
-                    if !isPreview && self.cameraCaptureMode.mode == .photo {
-                        Button(action: {
-                            self.picker.cameraCaptureMode = .video
-                        }) {
-                            Text("Video")
-                        }
-                        
-                    } else {
-                        Button(action: {
-                            self.picker.cameraCaptureMode = .photo
-                        }) {
-                            Text("Photo")
-                        }
-                    }
-                    if !isPreview && self.cameraCaptureMode.mode == .video {
-                        if self.isRecording {
+        ZStack(alignment: .top) {
+                Color(.clear)
+                HStack(alignment: .top) {
+                    Button(action: {
+                        onCancel?()
+                    }) {
+                        Text("Cancel")
+                    }.padding(20)
+                    Spacer()
+                    Button(action: {
+                        onDone?()
+                    }) {
+                        Text("Done")
+                    }.padding(20)
+                }.background(Color.black.opacity(0.2))
+                
+                ZStack(alignment: .bottom) {
+                    Color.clear
+                    HStack(alignment: .center) {
+                        if self.cameraCaptureMode.mode == .photo {
                             Button(action: {
-                                self.picker.stopVideoCapture()
-                                isRecording = false
+                                self.picker?.cameraCaptureMode = .video
                             }) {
-                                Text("Stop")
-                            }
-
+                                Image("ic_cam_video")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20)
+                            
                         } else {
                             Button(action: {
-                                isRecording = self.picker.startVideoCapture()
+                                self.picker?.cameraCaptureMode = .photo
                             }) {
-                                Text("Record")
+                                Image("ic_cam_photo")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20).disabled(self.isRecording)
+                        }
+                        Spacer()
+                        if self.cameraCaptureMode.mode == .video {
+                            if self.isRecording {
+                                Button(action: {
+                                    self.picker?.stopVideoCapture()
+                                    isRecording = false
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(4)
+                                            .frame(width: 28, height: 28)
+                                    }
+                                }
+                                
+                            } else {
+                                Button(action: {
+                                    if let picker = self.picker {
+                                        isRecording = picker.startVideoCapture()
+                                    }
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 24)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(24)
+                                            .frame(width: 48, height: 48)
+                                    }
+                                }.frame(maxWidth: .infinity)
                             }
+                        } else {
+                            Button(action: {
+                                self.picker?.takePicture()
+                            }) {
+                                ZStack(alignment: .center) {
+                                    RoundedRectangle(cornerRadius: 30)
+                                        .stroke(Color.white, lineWidth: 2)
+                                        .frame(width: 60, height: 60)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.clear, lineWidth: 0)
+                                        .background(.white).cornerRadius(20)
+                                        .frame(width: 40, height: 40)
+                                }
+                            }.frame(maxWidth: .infinity)
                         }
-                    } else {
+                        Spacer()
                         Button(action: {
-                            self.picker.takePicture()
+                            if let picker = self.picker {
+                                picker.cameraDevice = picker.cameraDevice == .front ? .rear : .front
+                            }
                         }) {
-                            Text("Take Picture")
-                        }
+                            Image("ic_switch")
+                                .resizable()
+                                .frame(width: 30, height: 30)
+                                .tint(.white)
+                        }.padding(20).disabled(self.isRecording)
                     }
-                    Button(action: {
-                        self.picker.cameraDevice = self.picker.cameraDevice == .front ? .rear : .front
-                    }) {
-                        Text("Switch")
-                    }
-                }.frame(width: geometry.size.width, height: 100).background(Color.yellow)
+                    .frame(width: nil, height: 100)
+                    .background(Color.black.opacity(0.2))
+                    .edgesIgnoringSafeArea([])
+                    
+                    
+                }
+                .edgesIgnoringSafeArea([])
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            .background(Color.clear.ignoresSafeArea())
-        }
     }
 }
