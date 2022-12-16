@@ -268,9 +268,10 @@ struct ContentView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
+        let cameraItems = CameraItems(cameraItems: ["hej"])
         return Group {
 //            ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
-            CameraOverlayView(picker: nil)
+            CameraOverlayView(picker: nil).environmentObject(cameraItems)
         }
     }
 }
@@ -337,6 +338,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
 struct CameraPicker: UIViewControllerRepresentable {
     var parent: ContentView?
     @EnvironmentObject var currentScreen: CurrentScreen
+    @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
     
     func makeCoordinator() -> CameraPicker.Coordinator {
         return Coordinator(parent: self)
@@ -351,7 +353,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.delegate = context.coordinator
         picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
         
-        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker, onDone: onDoneButton, onCancel: onCancelButton))
+        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker, onDone: onDoneButton, onCancel: onCancelButton).environmentObject(self.cameraItems))
         overlay.loadView()
         overlay.view.backgroundColor = .clear
         overlay.view.frame = picker.cameraOverlayView?.frame ?? picker.view.frame
@@ -360,13 +362,18 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
     
     private func onDoneButton() {
-        print("DONE!")
+        
     }
 
     private func onCancelButton() {
         self.parent?.showCamera = false
     }
 
+    func addItem(item: String) {
+        self.cameraItems.cameraItems.append(item)
+        self.cameraItems.objectWillChange.send()
+    }
+    
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
     }
     
@@ -383,56 +390,64 @@ struct CameraPicker: UIViewControllerRepresentable {
         }
 
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
-            picker.dismiss(animated: true, completion: nil)
+            //picker.dismiss(animated: true, completion: nil)
             
             let type = info[UIImagePickerController.InfoKey.mediaType] as? String ?? UTType.image.identifier
             if type == UTType.video.identifier || type == UTType.movie.identifier, let mediaUrl = info[UIImagePickerController.InfoKey.mediaURL] as? URL {
-                let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(mediaUrl: mediaUrl, mediaType: .video))
-                DispatchQueue.main.async {
-                    self.parent.parent?.mediaItems.mediaItems = [mediaItem]
-                    if !mediaItem.hasProof {
-                        self.parent.currentScreen.currentScreen = "NoProofView"
-                    } else {
-                        self.parent.currentScreen.currentScreen = "ShareProofView"
+                self.storeVideo(video: mediaUrl) { assetIdentifier in
+                    if let assetIdentifier = assetIdentifier {
+                        self.parent.addItem(item: assetIdentifier)
                     }
                 }
+//                self.parent.addItem(item: mediaUrl)
+//                let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(mediaUrl: mediaUrl, mediaType: .video))
+//                DispatchQueue.main.async {
+//                    self.parent.parent?.mediaItems.mediaItems = [mediaItem]
+//                    if !mediaItem.hasProof {
+//                        self.parent.currentScreen.currentScreen = "NoProofView"
+//                    } else {
+//                        self.parent.currentScreen.currentScreen = "ShareProofView"
+//                    }
+//                }
             }
             else if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
-                self.getAssetAfterStoreImage(image: originalImage) { (asset) in
+                self.storeImage(image: originalImage) { (assetIdentifier) in
                     //asset
-                    if let asset = asset {
-                        let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
-                        DispatchQueue.main.async {
-                            self.parent.parent?.mediaItems.mediaItems = [mediaItem]
-                            if !mediaItem.hasProof {
-                                self.parent.currentScreen.currentScreen = "NoProofView"
-                            } else {
-                                self.parent.currentScreen.currentScreen = "ShareProofView"
-                            }
-                        }
+                    if let assetIdentifier = assetIdentifier {
+                        self.parent.addItem(item: assetIdentifier)
+//                        let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
+//                        DispatchQueue.main.async {
+//                            self.parent.parent?.mediaItems.mediaItems = [mediaItem]
+//                            if !mediaItem.hasProof {
+//                                self.parent.currentScreen.currentScreen = "NoProofView"
+//                            } else {
+//                                self.parent.currentScreen.currentScreen = "ShareProofView"
+//                            }
+//                        }
                     }
                 }
             }
         }
         
-        func getAssetAfterStoreImage(image:UIImage,completion:@escaping (PHAsset?) -> Void){
+        func storeImage(image:UIImage,completion:@escaping (String?) -> Void){
+            var createdObject: PHObjectPlaceholder?
             
             PHPhotoLibrary.shared().performChanges({
-                
-                PHAssetChangeRequest.creationRequestForAsset(from: image)
+                let request = PHAssetChangeRequest.creationRequestForAsset(from: image)
+                createdObject = request.placeholderForCreatedAsset
             }) { saved, error in
-                
-                if saved {
-                    let fetchOptions = PHFetchOptions()
-                    fetchOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-                    
-                    // After uploading we fetch the PHAsset for most recent video and then get its current location url
-                    if let fetchResult = PHAsset.fetchAssets(with:.image, options: fetchOptions).lastObject{
-                        completion(fetchResult)
-                        return
-                    }
-                }
-                completion(nil)
+                completion(saved ? createdObject?.localIdentifier : nil)
+            }
+        }
+        
+        func storeVideo(video:URL,completion:@escaping (String?) -> Void){
+            var createdObject: PHObjectPlaceholder?
+            
+            PHPhotoLibrary.shared().performChanges({
+                let request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: video)
+                createdObject = request?.placeholderForCreatedAsset
+            }) { saved, error in
+                completion(saved ? createdObject?.localIdentifier : nil)
             }
         }
     }
@@ -461,12 +476,22 @@ class CameraMode: ObservableObject {
     }
 }
 
+class CameraItems: ObservableObject {
+    init(cameraItems:[String]) {
+        self.cameraItems = cameraItems
+    }
+    
+    // MARK: -
+    @Published var cameraItems: [String]
+}
+
 struct CameraOverlayView: View {
     @Environment(\.isPreview) var isPreview
+    @EnvironmentObject<CameraItems> var cameraItems: CameraItems
 
     @State var isRecording: Bool = false
     @StateObject var cameraCaptureMode: CameraMode
-    
+
     var picker: UIImagePickerController?
     var onDone: (() -> Void)?
     var onCancel: (() -> Void)?
@@ -481,18 +506,21 @@ struct CameraOverlayView: View {
     var body: some View {
         ZStack(alignment: .top) {
                 Color(.clear)
-                HStack(alignment: .top) {
+                HStack(alignment: .center) {
                     Button(action: {
                         onCancel?()
                     }) {
                         Text("Cancel")
                     }.padding(20)
                     Spacer()
+                    Text("Items: \(cameraItems.cameraItems.count)").foregroundColor(.white)
+                    Spacer()
                     Button(action: {
                         onDone?()
                     }) {
                         Text("Done")
                     }.padding(20)
+                        .disabled(cameraItems.cameraItems.count == 0)
                 }.background(Color.black.opacity(0.2))
                 
                 ZStack(alignment: .bottom) {
