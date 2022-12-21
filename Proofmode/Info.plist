@@ -31,12 +31,14 @@
 	<string>The app needs access to the camera in order to capture photos</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>The app needs access to the photo library in order to create proof</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>The app needs write access to the photo library in order to capture photos and videos</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>The app needs access to your location to add location information to your proof</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The app needs access to your location to add location information to your proof</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>The app needs access to your microphone in order to record videos</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The app needs access to your microphone in order to record videos</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>verdana.ttf</string>

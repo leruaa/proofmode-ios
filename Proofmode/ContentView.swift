@@ -42,11 +42,13 @@ extension Binding {
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
+
     @Environment(\.isPreview) var isPreview
     
     @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
     @State var showDrawer = false
-    
+    @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
+
     /**
      Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
      */
@@ -214,6 +216,7 @@ struct ContentView: View {
                 .navigationViewStyle(.stack)
                 .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
                     showPhotoPicker = false
+                    cameraItems.cameraItems = []
                 }) {
                     PhotoPicker(parent: self)
                 }
@@ -234,6 +237,7 @@ struct ContentView: View {
             .onReceive(currentScreenObject.$currentScreen) { val in
                 print("Screen changing to \(val ?? "")")
             }
+            .environmentObject(cameraItems)
     }
     
     private func sharePublicKey() {
@@ -279,6 +283,7 @@ struct ContentView_Previews: PreviewProvider {
 struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
     @EnvironmentObject var currentScreen: CurrentScreen
+    @EnvironmentObject<CameraItems> var cameraItems: CameraItems
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
         return Coordinator(parent: self)
@@ -289,6 +294,11 @@ struct PhotoPicker: UIViewControllerRepresentable {
         var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
         configuration.selectionLimit = 10
         configuration.filter = PHPickerFilter.any(of: [PHPickerFilter.images, PHPickerFilter.videos])
+        
+        if cameraItems.cameraItems.count > 0 {
+            configuration.preselectedAssetIdentifiers = cameraItems.cameraItems
+        }
+        
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
         return picker
@@ -307,6 +317,9 @@ struct PhotoPicker: UIViewControllerRepresentable {
         
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             picker.dismiss(animated: true, completion: nil)
+            
+            let identifierVideo: String = UTType.video.identifier
+            let identifierImage: String = UTType.image.identifier
             
             let identifiers = results.compactMap(\.assetIdentifier)
             let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
@@ -338,7 +351,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
 struct CameraPicker: UIViewControllerRepresentable {
     var parent: ContentView?
     @EnvironmentObject var currentScreen: CurrentScreen
-    @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
+    @EnvironmentObject<CameraItems> var cameraItems: CameraItems
     
     func makeCoordinator() -> CameraPicker.Coordinator {
         return Coordinator(parent: self)
@@ -362,7 +375,10 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
     
     private func onDoneButton() {
-        
+        self.parent?.showCamera = false
+        if self.cameraItems.cameraItems.count > 0 {
+            self.parent?.showPhotoPicker = true
+        }
     }
 
     private func onCancelButton() {
@@ -370,8 +386,10 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
 
     func addItem(item: String) {
-        self.cameraItems.cameraItems.append(item)
-        self.cameraItems.objectWillChange.send()
+        DispatchQueue.main.async {
+            self.cameraItems.cameraItems.append(item)
+            self.cameraItems.objectWillChange.send()
+        }
     }
     
     func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {
