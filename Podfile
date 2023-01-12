@@ -14,3 +14,8 @@ target 'Proofmode' do
   pod 'ZIPFoundation', '~> 0.9'
   pod 'DeviceKit', '~> 4.0'
 end
+
+target 'ShareExtension' do
+  pod 'ObjectivePGP', '~> 0.99'
+  pod 'DeviceKit', '~> 4.0'
+end

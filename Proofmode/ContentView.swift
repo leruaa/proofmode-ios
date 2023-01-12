@@ -331,7 +331,8 @@ struct PhotoPicker: UIViewControllerRepresentable {
                     for i in 0 ..< fetchResult.count {
                         let mediaItem = MediaItem(asset: fetchResult.object(at: i))
                         mediaItems.append(mediaItem)
-                        mediaItem.load(force: false) { success in
+                        mediaItem.forceGenerateProof = false
+                        mediaItem.load() { success in
                         }
                     }
                     self.parent.parent?.mediaItems.mediaItems = mediaItems

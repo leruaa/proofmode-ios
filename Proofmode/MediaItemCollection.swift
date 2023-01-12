@@ -10,6 +10,7 @@ import Photos
 
 class MediaItem: NSObject {
     public var isGeneratingProof: Bool = false
+    public var forceGenerateProof: Bool = true
     
     init(asset: PHAsset) {
         self.asset = asset
@@ -22,7 +23,7 @@ class MediaItem: NSObject {
         super.init()
     }
     
-    func load(force:Bool, done:@escaping (Bool)->Void) {
+    func load(done:@escaping (Bool)->Void) {
         self.isGeneratingProof = true
         if let asset = self.asset {
             let options = PHImageRequestOptions()
@@ -55,7 +56,7 @@ class MediaItem: NSObject {
                 }) { [self] (error) in
                     if error == nil {
                         self.data = data
-                        self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: force)
+                        self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: forceGenerateProof)
                         isGeneratingProof = false
                         done(true)
                     } else {
@@ -83,7 +84,7 @@ class MediaItem: NSObject {
                 let data = try? Data(contentsOf: mediaUrl)
                 if let data = data {
                     self.data = data
-                    self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: force)
+                    self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: forceGenerateProof)
                     isGeneratingProof = false
                     done(true)
 

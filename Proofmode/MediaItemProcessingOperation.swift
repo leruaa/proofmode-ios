@@ -46,7 +46,7 @@ class MediaItemProcessingOperation: Operation {
         guard !isCancelled else { return }
 
         state = .isExecuting
-        mediaItem.load(force: true) { success in
+        mediaItem.load() { success in
             self.state = .isFinished
         }
     }
