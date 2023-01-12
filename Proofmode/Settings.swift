@@ -10,20 +10,21 @@ import Photos
 
 class Settings: ObservableObject {
     static let shared = Settings()
-    
+    static let defaults = UserDefaults(suiteName: "group.org.witness.proofmode.ios") ?? UserDefaults.standard
+        
     // MARK: -
-    @Published var onboarded: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) {
-        didSet { UserDefaults.standard.set(self.onboarded, forKey: UserDefaults.PREF_ONBOARDED) }
+    @Published var onboarded: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) {
+        didSet { Settings.defaults.set(self.onboarded, forKey: UserDefaults.PREF_ONBOARDED) }
     }
-    @Published var isOn: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false) {
-        didSet { UserDefaults.standard.set(self.isOn, forKey: UserDefaults.PREF_OPTION_ON) }
+    @Published var isOn: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false) {
+        didSet { Settings.defaults.set(self.isOn, forKey: UserDefaults.PREF_OPTION_ON) }
     }
-    @Published var optionNotary: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NOTARY, defaultValue: UserDefaults.PREF_OPTION_NOTARY_DEFAULT) {
-        didSet { UserDefaults.standard.set(self.optionNotary, forKey: UserDefaults.PREF_OPTION_NOTARY) }
+    @Published var optionNotary: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NOTARY, defaultValue: UserDefaults.PREF_OPTION_NOTARY_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionNotary, forKey: UserDefaults.PREF_OPTION_NOTARY) }
     }
-    @Published var optionLocation: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT) {
+    @Published var optionLocation: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT) {
         didSet {
-            UserDefaults.standard.set(self.optionLocation, forKey: UserDefaults.PREF_OPTION_LOCATION)
+            Settings.defaults.set(self.optionLocation, forKey: UserDefaults.PREF_OPTION_LOCATION)
             if self.optionLocation {
                 let cll = CLLocationManager()
                 let authStatus = cll.authorizationStatus
@@ -41,15 +42,24 @@ class Settings: ObservableObject {
             }
         }
     }
-    @Published var optionPhone: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT) {
-        didSet { UserDefaults.standard.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE) }
+    @Published var optionPhone: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE) }
     }
-    @Published var optionNetwork: Bool = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT) {
-        didSet { UserDefaults.standard.set(self.optionNetwork, forKey: UserDefaults.PREF_OPTION_NETWORK) }
+    @Published var optionNetwork: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionNetwork, forKey: UserDefaults.PREF_OPTION_NETWORK) }
     }
     
     // Initialization
     private init() {
+        // Need to migrate to shared settings?
+        if !onboarded && UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) == true {
+            onboarded = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false)
+            isOn = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false)
+            optionNotary = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NOTARY, defaultValue: UserDefaults.PREF_OPTION_NOTARY_DEFAULT)
+            optionLocation = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT)
+            optionPhone = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT)
+            optionNetwork = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT)
+        }
     }
 }
 
