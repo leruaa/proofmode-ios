@@ -188,6 +188,7 @@ struct ShareIPFSView: View {
             }) {
                 Image(systemName: "xmark")
                     .imageScale(.large)
+                    .tint(Color.black)
             }
             
         }
