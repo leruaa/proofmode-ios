@@ -328,6 +328,10 @@ struct ShareProofView: View {
                                     // Add CSV data line to batch proof
                                     let data = try String(contentsOf: file, encoding: .utf8)
                                     let lines = data.components(separatedBy: .newlines)
+                                    if batchProof.isEmpty, lines.count > 0 {
+                                        // Get header line from proof
+                                        batchProof.append(lines[0])
+                                    }
                                     if (lines.count > 1) {
                                         batchProof.append(lines[1])
                                     }

@@ -7,12 +7,12 @@
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
-            <dict>
-                <key>NSExtensionActivationSupportsImageWithMaxCount</key>
-                <integer>10</integer>
-                <key>NSExtensionActivationSupportsMovieWithMaxCount</key>
-                <integer>10</integer>
-            </dict>
+			<dict>
+				<key>NSExtensionActivationSupportsImageWithMaxCount</key>
+				<integer>10</integer>
+				<key>NSExtensionActivationSupportsMovieWithMaxCount</key>
+				<integer>10</integer>
+			</dict>
 		</dict>
 		<key>NSExtensionMainStoryboard</key>
 		<string>MainInterface</string>
