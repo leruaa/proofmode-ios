@@ -316,24 +316,57 @@ struct PhotoPicker: UIViewControllerRepresentable {
         }
         
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            picker.dismiss(animated: true, completion: nil)
+            let dispatchGroup = DispatchGroup()
             
-            let identifiers = results.compactMap(\.assetIdentifier)
-            let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+            var items: [MediaItem] = []
+            for pickedItem in results {
+                
+                if let localAssetIdentifier = pickedItem.assetIdentifier {
+                    dispatchGroup.enter()
+                    let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
+                    if fetchResult.count > 0 {
+                        DispatchQueue.main.async {
+                            let item = MediaItem(asset: fetchResult.object(at: 0))
+                            items.append(item)
+                        }
+                        dispatchGroup.leave()
+                        continue
+                    } else {
+                        dispatchGroup.leave()
+                    }
+                }
+                
+                // Try to fetch via URL instead
+                let itemProvider = pickedItem.itemProvider
+                for type in [UTType.image, UTType.video] {
+                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
+                        dispatchGroup.enter()
+                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
+                            if let url = url as? URL {
+                                let item = MediaItem(mediaUrl: url, mediaType: (type == UTType.video ? PHAssetResourceType.video : PHAssetResourceType.photo))
+                                items.append(item)
+                                dispatchGroup.leave()
+                            } else {
+                                dispatchGroup.leave()
+                            }
+                        }
+                        break
+                    }
+                }
+            }
             
-            
-            if fetchResult.count > 0 {
+            dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
-                    var mediaItems:[MediaItem] = []
-                    for i in 0 ..< fetchResult.count {
-                        let mediaItem = MediaItem(asset: fetchResult.object(at: i))
-                        mediaItems.append(mediaItem)
-                        mediaItem.forceGenerateProof = false
-                        mediaItem.load() { success in
+                    for item in items {
+                        item.forceGenerateProof = false
+                        item.load { success in
                         }
                     }
-                    self.parent.parent?.mediaItems.mediaItems = mediaItems
-                    if !mediaItems.allSatisfy({ mediaItem in
+                    self.parent.parent?.mediaItems.mediaItems = items
+                    
+                    picker.dismiss(animated: true, completion: nil)
+                    
+                    if !items.allSatisfy({ mediaItem in
                         return mediaItem.hasProof
                     }){
                         self.parent.currentScreen.currentScreen = "NoProofView"

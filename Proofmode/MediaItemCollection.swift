@@ -81,7 +81,12 @@ class MediaItem: NSObject {
                         self.fileName = Util.dateFormatter.string(from: creationDate)
                     }
                 }
-                let data = try? Data(contentsOf: mediaUrl)
+                let fileCoordinator = NSFileCoordinator()
+                var data: Data?
+                var error: NSError?
+                fileCoordinator.coordinate(readingItemAt: mediaUrl, error: &error) { url in
+                    data = try? Data(contentsOf: url)
+                }
                 if let data = data {
                     self.data = data
                     self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: forceGenerateProof)
