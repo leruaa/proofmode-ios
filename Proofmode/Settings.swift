@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Photos
+import DeviceCheck
 
 class Settings: ObservableObject {
     static let shared = Settings()
@@ -48,7 +49,10 @@ class Settings: ObservableObject {
     @Published var optionNetwork: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT) {
         didSet { Settings.defaults.set(self.optionNetwork, forKey: UserDefaults.PREF_OPTION_NETWORK) }
     }
-    
+    @Published var appIntegrityKey: String? = Settings.defaults.string(forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) {
+        didSet { Settings.defaults.set(self.appIntegrityKey, forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) }
+    }
+
     // Initialization
     private init() {
         // Need to migrate to shared settings?
@@ -59,6 +63,16 @@ class Settings: ObservableObject {
             optionLocation = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT)
             optionPhone = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT)
             optionNetwork = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT)
+        }
+        
+        // Need an apple integrity key? Can be generated only if not running in extension.
+        if !Bundle.main.bundlePath.hasSuffix(".appex") && appIntegrityKey == nil && DCAppAttestService.shared.isSupported {
+            DCAppAttestService.shared.generateKey { keyId, error in
+                guard error == nil else { return }
+                DispatchQueue.main.async {
+                    self.appIntegrityKey = keyId
+                }
+            }
         }
     }
 }
@@ -90,6 +104,7 @@ extension UserDefaults {
     static let PREF_OPTION_LOCATION = "trackLocation"
     static let PREF_OPTION_PHONE = "trackDeviceId"
     static let PREF_OPTION_NETWORK = "trackMobileNetwork"
+    static let PREF_APP_INTEGRITY_KEY = "appIntegrityKey"
     
     static let PREF_OPTION_NOTARY_DEFAULT = true
     static let PREF_OPTION_LOCATION_DEFAULT = false

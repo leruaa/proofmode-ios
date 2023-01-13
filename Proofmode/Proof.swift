@@ -204,25 +204,42 @@ class Proof: NSObject {
             // Build proof CSV File
             let proof = buildProof(mediaItem: mediaItem, shaHash: hash, writeHeaders: false, showDeviceIds: showDeviceIds, showLocation: showLocation, showMobileNetwork: showMobileNetwork)
             
-            let semaphore = DispatchSemaphore(value: 0)
+            let notarizationGroup = DispatchGroup()
             
             // Notarize
             if autoNotarize {
+                notarizationGroup.enter()
                 let openTimestampNotarization = OpenTimestampsNotarizationProvider()
                 openTimestampNotarization.notarize(hash: hash, media: data) { hash, result in
                     if let url = self.documentPath(hash: hash, fileName: hash + ".ots", create: true) {
                         if let outputData = Data(base64Encoded: result) {
                             try? outputData.write(to: url, options: [.atomic])
                         }
-                        semaphore.signal()
                     }
+                    notarizationGroup.leave()
                 } failure: { errCode, message in
                     print("Error, failed OpenTimestamps notarization: \(message)")
-                    semaphore.signal()
+                    notarizationGroup.leave()
+                }
+                
+                if Settings.shared.appIntegrityKey != nil {
+                    notarizationGroup.enter()
+                    let deviceCheckNotarization = DeviceCheckNotarizationProvider()
+                    deviceCheckNotarization.notarize(hash: hash, media: data) { hash, result in
+                        if let url = self.documentPath(hash: hash, fileName: hash + ".devicecheck", create: true) {
+                            if let outputData = Data(base64Encoded: result) {
+                                try? outputData.write(to: url, options: [.atomic])
+                            }
+                        }
+                        notarizationGroup.leave()
+                    } failure: { errCode, message in
+                        print("Error, failed DeviceCheck notarization: \(message)")
+                        notarizationGroup.leave()
+                    }
                 }
             }
             
-            _ = semaphore.wait(timeout: .now().advanced(by: .seconds(10)))
+            _ = notarizationGroup.wait(timeout: .now().advanced(by: .seconds(30)))
             
             // Save CSV
             var result = String("")

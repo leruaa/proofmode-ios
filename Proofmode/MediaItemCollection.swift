@@ -93,9 +93,9 @@ class MediaItem: NSObject {
                     done(false)
                 }
             } catch {
+                isGeneratingProof = false
+                done(false)
             }
-            isGeneratingProof = false
-            done(false)
         } else {
             // Invalid type
             isGeneratingProof = false

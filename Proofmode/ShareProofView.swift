@@ -339,7 +339,7 @@ struct ShareProofView: View {
                     }
                     
                     // Send original image as well?
-                    if sendMedia, let data = mediaItem.data {
+                    if sendMedia, let data = mediaItem.data, data.count > 0 {
                         try archive?.addEntry(with: mediaItem.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: mediaItem.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
                             return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                         })
