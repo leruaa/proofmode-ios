@@ -39,6 +39,8 @@
 		9245B4152970578200F2707B /* DeviceCheckNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */; };
 		9245B41629705D0D00F2707B /* DeviceCheckNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */; };
 		9247A0C528DE147300230C47 /* HowToVerifyProofData.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */; };
+		9250DE9B2975913D000F9440 /* CameraOverlayView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 9250DE9A2975913D000F9440 /* CameraOverlayView.xib */; };
+		9250DE9D29759158000F9440 /* CameraOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9250DE9C29759158000F9440 /* CameraOverlayView.swift */; };
 		92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */; };
 		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
 		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
@@ -151,6 +153,8 @@
 		9245B41329703DDF00F2707B /* ShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; };
 		9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCheckNotarizationProvider.swift; sourceTree = "<group>"; };
 		9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = HowToVerifyProofData.txt; sourceTree = "<group>"; };
+		9250DE9A2975913D000F9440 /* CameraOverlayView.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = CameraOverlayView.xib; sourceTree = "<group>"; };
+		9250DE9C29759158000F9440 /* CameraOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraOverlayView.swift; sourceTree = "<group>"; };
 		92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSSheet.swift; sourceTree = "<group>"; };
 		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
@@ -275,6 +279,8 @@
 				9210218924BEFA87006E597F /* LaunchScreen.storyboard */,
 				9210218C24BEFA87006E597F /* Info.plist */,
 				9210218624BEFA87006E597F /* Preview Content */,
+				9250DE9A2975913D000F9440 /* CameraOverlayView.xib */,
+				9250DE9C29759158000F9440 /* CameraOverlayView.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -468,6 +474,7 @@
 			files = (
 				92E42B9C24C1C3C9007332E4 /* ic_your-phone.svg in Resources */,
 				9210218B24BEFA87006E597F /* LaunchScreen.storyboard in Resources */,
+				9250DE9B2975913D000F9440 /* CameraOverlayView.xib in Resources */,
 				92E42B9524C1C3C9007332E4 /* ic_date-time.svg in Resources */,
 				92E42B9E24C1C3C9007332E4 /* ic_network-type.svg in Resources */,
 				9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */,
@@ -590,6 +597,7 @@
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
 				923D47B928997D3E00310497 /* ShareIPFSView.swift in Sources */,
 				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
+				9250DE9D29759158000F9440 /* CameraOverlayView.swift in Sources */,
 				9296FA2829700AEF00F268EE /* ShareViewController.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
