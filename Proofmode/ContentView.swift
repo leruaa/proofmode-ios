@@ -394,9 +394,15 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
         picker.isToolbarHidden = true
         picker.isNavigationBarHidden = true
-        let overlayView = CameraOverlayView.createInstance(cameraController: picker, onDone: onDoneButton, onCancel: onCancelButton)
-        picker.cameraOverlayView = overlayView
-        overlayView.updateItemCount(items: self.cameraItems.cameraItems.count)
+//        let overlayView = CameraOverlayView.createInstance(cameraController: picker, onDone: onDoneButton, onCancel: onCancelButton)
+//        picker.cameraOverlayView = overlayView
+//        overlayView.updateItemCount(items: self.cameraItems.cameraItems.count)
+//
+        let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker, onDone: onDoneButton, onCancel: onCancelButton).environmentObject(self.cameraItems))
+        overlay.loadView()
+        overlay.view.backgroundColor = .clear
+        overlay.view.frame = picker.view.bounds
+        picker.cameraOverlayView = overlay.view
         return picker
     }
     
@@ -441,7 +447,6 @@ struct CameraPicker: UIViewControllerRepresentable {
                 self.storeVideo(video: mediaUrl) { assetIdentifier in
                     if let assetIdentifier = assetIdentifier {
                         self.parent.addItem(item: assetIdentifier)
-                        self.updateCameraItemCount(picker: picker)
                     }
                 }
                 //                self.parent.addItem(item: mediaUrl)
@@ -460,7 +465,6 @@ struct CameraPicker: UIViewControllerRepresentable {
                     //asset
                     if let assetIdentifier = assetIdentifier {
                         self.parent.addItem(item: assetIdentifier)
-                        self.updateCameraItemCount(picker: picker)
                         //                        let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
                         //                        DispatchQueue.main.async {
                         //                            self.parent.parent?.mediaItems.mediaItems = [mediaItem]
@@ -474,15 +478,6 @@ struct CameraPicker: UIViewControllerRepresentable {
                 }
             }
             
-        }
-        
-        func updateCameraItemCount(picker: UIImagePickerController) {
-            DispatchQueue.main.async {
-                // Update count in camera
-                if let cameraOverlayView = picker.cameraOverlayView as? CameraOverlayView {
-                    cameraOverlayView.updateItemCount(items: self.parent.cameraItems.cameraItems.count)
-                }
-            }
         }
         
         func storeImage(image:UIImage,completion:@escaping (String?) -> Void){
@@ -539,4 +534,140 @@ class CameraItems: ObservableObject {
     
     // MARK: -
     @Published var cameraItems: [String]
+}
+
+struct CameraOverlayView: View {
+    @Environment(\.isPreview) var isPreview
+    @EnvironmentObject<CameraItems> var cameraItems: CameraItems
+    
+    @State var isRecording: Bool = false
+    @StateObject var cameraCaptureMode: CameraMode
+    
+    var picker: UIImagePickerController?
+    var onDone: (() -> Void)?
+    var onCancel: (() -> Void)?
+    
+    init(picker: UIImagePickerController?, onDone: (() -> Void)? = nil, onCancel: (() -> Void)? = nil) {
+        self.picker = picker
+        self.onDone = onDone
+        self.onCancel = onCancel
+        self._cameraCaptureMode = StateObject(wrappedValue: CameraMode(picker: picker))
+    }
+    
+    var body: some View {
+        GeometryReader { geoTop in
+            ZStack(alignment: .top) {
+                Color(.clear)
+                HStack(alignment: .center) {
+                    Button(action: {
+                        onCancel?()
+                    }) {
+                        Text("Cancel")
+                    }.padding(20)
+                    Spacer()
+                    Text("Items: \(cameraItems.cameraItems.count)").foregroundColor(.white)
+                    Spacer()
+                    Button(action: {
+                        onDone?()
+                    }) {
+                        Text("Done")
+                    }.padding(20)
+                        .disabled(cameraItems.cameraItems.count == 0)
+                }.background(Color.black.opacity(0.2)).tint(Color.white)
+                
+                ZStack(alignment: .bottom) {
+                    Color.clear
+                    HStack(alignment: .center) {
+                        if self.cameraCaptureMode.mode == .photo {
+                            Button(action: {
+                                self.picker?.cameraCaptureMode = .video
+                            }) {
+                                Image("ic_cam_video")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20)
+                            
+                        } else {
+                            Button(action: {
+                                self.picker?.cameraCaptureMode = .photo
+                            }) {
+                                Image("ic_cam_photo")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20).disabled(self.isRecording)
+                        }
+                        Spacer()
+                        if self.cameraCaptureMode.mode == .video {
+                            if self.isRecording {
+                                Button(action: {
+                                    self.picker?.stopVideoCapture()
+                                    isRecording = false
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(4)
+                                            .frame(width: 28, height: 28)
+                                    }
+                                }
+                                
+                            } else {
+                                Button(action: {
+                                    if let picker = self.picker {
+                                        isRecording = picker.startVideoCapture()
+                                    }
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 24)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(24)
+                                            .frame(width: 48, height: 48)
+                                    }
+                                }.frame(maxWidth: .infinity)
+                            }
+                        } else {
+                            Button(action: {
+                                self.picker?.takePicture()
+                            }) {
+                                ZStack(alignment: .center) {
+                                    RoundedRectangle(cornerRadius: 30)
+                                        .stroke(Color.white, lineWidth: 2)
+                                        .frame(width: 60, height: 60)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.clear, lineWidth: 0)
+                                        .background(.white).cornerRadius(20)
+                                        .frame(width: 40, height: 40)
+                                }
+                            }.frame(maxWidth: .infinity)
+                        }
+                        Spacer()
+                        Button(action: {
+                            if let picker = self.picker {
+                                picker.cameraDevice = picker.cameraDevice == .front ? .rear : .front
+                            }
+                        }) {
+                            Image("ic_switch")
+                                .resizable()
+                                .frame(width: 30, height: 30)
+                                .tint(.white)
+                        }.padding(20).disabled(self.isRecording)
+                    }
+                    .frame(width: nil, height: 100)
+                    .background(Color.black.opacity(0.2))
+                    .edgesIgnoringSafeArea([])
+                    
+                    
+                }
+                .edgesIgnoringSafeArea([])
+            }.frame(width: self.picker?.view.bounds.width ?? 0, height: self.picker?.view.bounds.height ?? 0)
+        }
+    }
 }
