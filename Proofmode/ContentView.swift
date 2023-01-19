@@ -392,13 +392,9 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.allowsEditing = false
         picker.delegate = context.coordinator
         picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
-        
+        picker.isToolbarHidden = true
+        picker.isNavigationBarHidden = true
         let overlayView = CameraOverlayView.createInstance(cameraController: picker, onDone: onDoneButton, onCancel: onCancelButton)
-//
-//        CameraOverlayView.nib.instantiate(withOwner: self, options: nil).first as? CameraOverlayView
-//        //overlayView?.translatesAutoresizingMaskIntoConstraints = true
-        overlayView.frame = (picker.cameraOverlayView?.frame)!
-        //overlayView?.cameraController = picker
         picker.cameraOverlayView = overlayView
         overlayView.updateItemCount(items: self.cameraItems.cameraItems.count)
         return picker

@@ -10,18 +10,35 @@ import UIKit
 @IBDesignable
 public class CameraOverlayView: UIView {
     
+    // For some reason, hard to get auto layout to work on the overlay view. So we install and update constraints here instead!
+    public override func layoutSubviews() {
+        if let bounds = self.superview?.bounds {
+            if let c = self.widthConstraint {
+                c.constant = bounds.width
+            } else {
+                self.widthConstraint = NSLayoutConstraint(item: self, attribute: .width, relatedBy: .equal, toItem: nil, attribute: .width, multiplier: 1, constant: bounds.width)
+                self.widthConstraint?.isActive = true
+            }
+            if let ch = self.heightConstraint {
+                ch.constant = bounds.height
+            } else {
+                self.heightConstraint = NSLayoutConstraint(item: self, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .height, multiplier: 1, constant: bounds.height)
+                self.heightConstraint?.isActive = true
+            }
+        }
+        super.layoutSubviews()
+    }
+    
     class func createInstance(cameraController: UIImagePickerController, onDone: @escaping () -> Void, onCancel: @escaping () -> Void) -> CameraOverlayView {
         let nib = UINib(nibName: String(describing: self), bundle: Bundle(for: self))
         let overlayView = nib.instantiate(withOwner: cameraController, options: nil).first as! CameraOverlayView
+        overlayView.translatesAutoresizingMaskIntoConstraints = false
         overlayView.cameraController = cameraController
         overlayView.onDone = onDone
         overlayView.onCancel = onCancel
         overlayView.setCameraMode(mode: cameraController.cameraCaptureMode)
         return overlayView
     }
-    
-    //weak var delegate: AudioPlayerDelegate?
-    @IBOutlet weak var view:UIView!
     
     @IBOutlet weak var switchToVideoButton: UIButton!
     @IBOutlet weak var switchToPhotoButton: UIButton!
@@ -32,6 +49,10 @@ public class CameraOverlayView: UIView {
     @IBOutlet weak var doneBarButtonItem: UIBarButtonItem!
     
     var observer: NSKeyValueObservation? = nil
+
+    var heightConstraint: NSLayoutConstraint?
+    var widthConstraint: NSLayoutConstraint?
+    
     var isRecording: Bool = false
     var onDone: (() -> Void)?
     var onCancel: (() -> Void)?
