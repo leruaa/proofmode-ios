@@ -68,7 +68,7 @@ struct ContentView: View {
             }
         }
     }
-    @State var showPhotoPicker:Bool = false
+    @State var showPhotoPicker: Bool = false    
     @State var itemsToShare:[Any]? = nil {
         didSet {
             if itemsToShare?.count ?? 0 > 0 {
@@ -148,6 +148,19 @@ struct ContentView: View {
                             EmptyView()
                         }
                         NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: CameraItemPicker(onDone: { selectedItems in
+                            print("Selected items", selectedItems)
+                            for item in selectedItems {
+                                if let image = item.image {
+                                    let rawData = image.cgImage?.dataProvider?.data as Data?
+                                    if let rawData = rawData {
+                                        print("Yeag!")
+                                    }
+                                }
+                            }
+                        }).environmentObject(self.mediaItems), tag: "CameraItemPicker", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                     }
@@ -272,7 +285,7 @@ struct ContentView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        let cameraItems = CameraItems(cameraItems: ["hej"])
+        let cameraItems = CameraItems(cameraItems: [CameraItem(id: "1", image: nil, url: nil)])
         return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
     }
 }
@@ -291,11 +304,6 @@ struct PhotoPicker: UIViewControllerRepresentable {
         var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
         configuration.selectionLimit = 10
         configuration.filter = PHPickerFilter.any(of: [PHPickerFilter.images, PHPickerFilter.videos])
-        
-        if cameraItems.cameraItems.count > 0 {
-            configuration.preselectedAssetIdentifiers = cameraItems.cameraItems
-        }
-        
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
         return picker
@@ -335,13 +343,22 @@ struct PhotoPicker: UIViewControllerRepresentable {
                 
                 // Try to fetch via URL instead
                 let itemProvider = pickedItem.itemProvider
-                for type in [UTType.image, UTType.video] {
+                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
                     if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
                         dispatchGroup.enter()
                         itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
                             if let url = url as? URL {
                                 let item = MediaItem(mediaUrl: url, mediaType: (type == UTType.video ? PHAssetResourceType.video : PHAssetResourceType.photo))
                                 items.append(item)
+                                dispatchGroup.leave()
+                            } else {
+                                dispatchGroup.leave()
+                            }
+                        }
+                        dispatchGroup.enter()
+                        itemProvider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, error in
+                            if let data = data {
+                                print("Got data", data)
                                 dispatchGroup.leave()
                             } else {
                                 dispatchGroup.leave()
@@ -394,10 +411,10 @@ struct CameraPicker: UIViewControllerRepresentable {
         picker.mediaTypes = UIImagePickerController.availableMediaTypes(for: .camera) ?? [UTType.image.identifier, UTType.video.identifier]
         picker.isToolbarHidden = true
         picker.isNavigationBarHidden = true
-//        let overlayView = CameraOverlayView.createInstance(cameraController: picker, onDone: onDoneButton, onCancel: onCancelButton)
-//        picker.cameraOverlayView = overlayView
-//        overlayView.updateItemCount(items: self.cameraItems.cameraItems.count)
-//
+        //        let overlayView = CameraOverlayView.createInstance(cameraController: picker, onDone: onDoneButton, onCancel: onCancelButton)
+        //        picker.cameraOverlayView = overlayView
+        //        overlayView.updateItemCount(items: self.cameraItems.cameraItems.count)
+        //
         let overlay = UIHostingController(rootView: CameraOverlayView(picker: picker, onDone: onDoneButton, onCancel: onCancelButton).environmentObject(self.cameraItems))
         overlay.loadView()
         overlay.view.backgroundColor = .clear
@@ -409,7 +426,7 @@ struct CameraPicker: UIViewControllerRepresentable {
     private func onDoneButton() {
         self.parent?.showCamera = false
         if self.cameraItems.cameraItems.count > 0 {
-            self.parent?.showPhotoPicker = true
+            self.parent?.currentScreenObject.currentScreen = "CameraItemPicker"
         }
     }
     
@@ -417,7 +434,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         self.parent?.showCamera = false
     }
     
-    func addItem(item: String) {
+    func addItem(item: CameraItem) {
         DispatchQueue.main.async {
             self.cameraItems.cameraItems.append(item)
             self.cameraItems.objectWillChange.send()
@@ -433,7 +450,7 @@ struct CameraPicker: UIViewControllerRepresentable {
         init(parent:CameraPicker) {
             self.parent = parent
             let status = PHPhotoLibrary.authorizationStatus()
-            if status == .notDetermined  {
+            if status == .notDetermined {
                 PHPhotoLibrary.requestAuthorization({status in
                 })
             }
@@ -446,34 +463,17 @@ struct CameraPicker: UIViewControllerRepresentable {
             if type == UTType.video.identifier || type == UTType.movie.identifier, let mediaUrl = info[UIImagePickerController.InfoKey.mediaURL] as? URL {
                 self.storeVideo(video: mediaUrl) { assetIdentifier in
                     if let assetIdentifier = assetIdentifier {
-                        self.parent.addItem(item: assetIdentifier)
+                        let cameraItem = CameraItem(id: assetIdentifier, image: nil, url: mediaUrl)
+                        self.parent.addItem(item: cameraItem)
                     }
                 }
-                //                self.parent.addItem(item: mediaUrl)
-                //                let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(mediaUrl: mediaUrl, mediaType: .video))
-                //                DispatchQueue.main.async {
-                //                    self.parent.parent?.mediaItems.mediaItems = [mediaItem]
-                //                    if !mediaItem.hasProof {
-                //                        self.parent.currentScreen.currentScreen = "NoProofView"
-                //                    } else {
-                //                        self.parent.currentScreen.currentScreen = "ShareProofView"
-                //                    }
-                //                }
             }
             else if let originalImage = info[UIImagePickerController.InfoKey.originalImage] as? UIImage {
                 self.storeImage(image: originalImage) { (assetIdentifier) in
                     //asset
                     if let assetIdentifier = assetIdentifier {
-                        self.parent.addItem(item: assetIdentifier)
-                        //                        let mediaItem = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
-                        //                        DispatchQueue.main.async {
-                        //                            self.parent.parent?.mediaItems.mediaItems = [mediaItem]
-                        //                            if !mediaItem.hasProof {
-                        //                                self.parent.currentScreen.currentScreen = "NoProofView"
-                        //                            } else {
-                        //                                self.parent.currentScreen.currentScreen = "ShareProofView"
-                        //                            }
-                        //                        }
+                        let cameraItem = CameraItem(id: assetIdentifier, image: originalImage, url: nil)
+                        self.parent.addItem(item: cameraItem)
                     }
                 }
             }
@@ -527,13 +527,58 @@ class CameraMode: ObservableObject {
     }
 }
 
+class CameraItem: ObservableObject, Identifiable {
+    let id: String
+    var selected: Bool = true {
+        didSet {
+            self.objectWillChange.send()
+        }
+    }
+    var image: UIImage? {
+        didSet {
+            self.objectWillChange.send()
+        }
+    }
+    let url: URL?
+    
+    init(id: String, image: UIImage?, url: URL?) {
+        self.id = id
+        self.image = image
+        self.url = url
+    }
+}
+
 class CameraItems: ObservableObject {
-    init(cameraItems:[String]) {
+    @Published var cameraItems: [CameraItem]
+    private var cancellables = [AnyObject]()
+
+    init(cameraItems:[CameraItem]) {
         self.cameraItems = cameraItems
     }
-    
-    // MARK: -
-    @Published var cameraItems: [String]
+}
+
+class ObservedCameraItems: ObservableObject {
+    var cameraItems: [CameraItem]
+    private var cancellables = [AnyObject]()
+
+    init() {
+        cameraItems = []
+    }
+
+    func setItems(cameraItems:[CameraItem]) {
+        self.cameraItems = cameraItems
+            self.cameraItems.forEach({
+                let c = $0.objectWillChange.sink(receiveValue: {
+                    print("Child changed!")
+                    self.objectWillChange.send()
+                })
+
+                // Important: You have to keep the returned value allocated,
+                // otherwise the sink subscription gets cancelled
+                self.cancellables.append(c)
+            })
+        self.objectWillChange.send()
+    }
 }
 
 struct CameraOverlayView: View {
