@@ -62,7 +62,9 @@ struct ContentView: View {
             }
         }
     }
-    
+    @State var showSomeFailedAlert: Bool = false
+    @State var showAllFailedAlert: Bool = false
+        
     var body: some View {
         let drag = DragGesture()
             .onEnded {
@@ -262,6 +264,33 @@ struct ContentView: View {
                         print("Done")
                     }
                 }
+                
+                // Failed to pick ALL items alert
+                .alert(
+                    "Error",
+                    isPresented: self.$showAllFailedAlert
+                ) {
+                    Button("Cancel") {
+                        self.mediaItems.mediaItems = []
+                    }
+                } message: {
+                    Text("Failed to load any of the picked items!")
+                }
+                
+                // Failed to pick SOME items alert
+                .alert(
+                    "Warning",
+                    isPresented: self.$showSomeFailedAlert
+                ) {
+                    Button("Cancel") {
+                        self.mediaItems.mediaItems = []
+                    }
+                    Button("Continue") {
+                        self.processMediaItems()
+                    }
+                } message: {
+                    Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be loaded")
+                }
             }
         }.environmentObject(currentScreenObject)
             .onReceive(currentScreenObject.$currentScreen) { val in
@@ -280,7 +309,28 @@ struct ContentView: View {
         print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
     }
     
+    func processMediaItems() {
+        let items = self.mediaItems.mediaItems
+        for item in items {
+            item.forceGenerateProof = false
+            let _ = Proof.shared.processingQueue.process(mediaItem: item)
+        }
+        if !items.allSatisfy({ mediaItem in
+            return mediaItem.hasProof
+        }){
+            self.currentScreenObject.currentScreen = "NoProofView"
+        } else {
+            self.currentScreenObject.currentScreen = "ShareProofView"
+        }
+    }
     
+    func showAllItemsFailedAlert() {
+        self.showAllFailedAlert = true
+    }
+
+    func showSomeItemsFailedAlert() {
+        self.showSomeFailedAlert = true
+    }
 }
 
 struct NavBarModifier: ViewModifier {
@@ -380,20 +430,16 @@ struct PhotoPicker: UIViewControllerRepresentable {
             
             dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
-                    for item in items {
-                        item.forceGenerateProof = false
-                        let _ = Proof.shared.processingQueue.process(mediaItem: item)
-                    }
                     self.parent.parent?.mediaItems.mediaItems = items
-                    
                     picker.dismiss(animated: true, completion: nil)
-                    
-                    if !items.allSatisfy({ mediaItem in
-                        return mediaItem.hasProof
-                    }){
-                        self.parent.currentScreen.currentScreen = "NoProofView"
+                    if items.count != results.count {
+                        if items.count == 0 {
+                            self.parent.parent?.showAllItemsFailedAlert()
+                        } else {
+                            self.parent.parent?.showSomeItemsFailedAlert()
+                        }
                     } else {
-                        self.parent.currentScreen.currentScreen = "ShareProofView"
+                        self.parent.parent?.processMediaItems()
                     }
                 }
             }
