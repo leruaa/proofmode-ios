@@ -1,0 +1,364 @@
+//
+//  CameraView.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2023-01-24.
+//
+
+import SwiftUI
+import CameraManager
+import Photos
+
+struct CameraView: View {
+    var onDone: (([CameraItem]) -> Void)
+    var onCancel: (() -> Void)
+    @ObservedObject var cameraManager = CameraManagerObserver(cameraManager: CameraManager())
+    @ObservedObject var cameraItems: CameraItems = CameraItems(cameraItems: [])
+    
+    @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    
+    var body: some View {
+        ZStack(alignment: .top) {
+            if cameraAuthStatus == .authorized {
+                CameraManagerView(cameraManager: cameraManager)
+                CameraOverlayView(onItemCaptured: { cameraItem in
+                    cameraItems.cameraItems.append(cameraItem)
+                }, cameraManager: cameraManager)
+            } else {
+                GeometryReader { geo in
+                    ZStack(alignment: .center) {
+                        VStack(alignment: .center, spacing: 6) {
+                            Text("You don't have permission to access the camera.").foregroundColor(.white)
+                            Button(cameraAuthStatus == .notDetermined ? "Allow" : "Open settings") {
+                                if cameraAuthStatus == .notDetermined {
+                                    AVCaptureDevice.requestAccess(for: .video) { access in
+                                        self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                                    }
+                                } else {
+                                    // Open privacy settings
+                                    guard let url = URL(string: UIApplication.openSettingsURLString),
+                                          UIApplication.shared.canOpenURL(url) else {
+                                        assertionFailure("Not able to open App privacy settings")
+                                        return
+                                    }
+                                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                                }
+                            }.tint(.gray)
+                        }
+                    }
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .background(.black)
+                }
+            }
+            VStack {
+                HStack(alignment: .center) {
+                    Button(action: {
+                        onCancel()
+                    }) {
+                        Text("Cancel")
+                    }.padding(20)
+                    Spacer()
+                    if let rdt = cameraManager.recordedDisplayTime {
+                        Text(rdt).foregroundColor(.white)
+                    } else {
+                        Text("Items: \(cameraItems.cameraItems.count)").foregroundColor(.white)
+                    }
+                    Spacer()
+                    Button(action: {
+                        onDone(self.cameraItems.cameraItems)
+                    }) {
+                        Text("Done")
+                    }.padding(20)
+                        .disabled(cameraItems.cameraItems.count == 0 || cameraManager.isRecording || cameraManager.isProcessing)
+                }.background(Color.black.opacity(0.2)).tint(Color.white)
+                if cameraAuthStatus == .authorized {
+                    CameraLibraryWarningView()
+                }
+            }
+        }
+        .navigationBarBackButtonHidden()
+        .navigationBarHidden(true)
+        .navigationBarTitle("")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            cameraManager.cameraManager.showErrorsToUsers = false
+            cameraManager.cameraManager.writeFilesToPhoneLibrary = false
+            if cameraAuthStatus == .notDetermined {
+                AVCaptureDevice.requestAccess(for: .video) { authed in
+                    self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
+                }
+            }
+        }
+    }
+}
+
+struct CameraView_Previews: PreviewProvider {
+    static var previews: some View {
+        CameraView { items in
+            
+        } onCancel: {
+            
+        }
+
+    }
+}
+
+
+struct CameraManagerView: UIViewControllerRepresentable {
+    @ObservedObject var cameraManager: CameraManagerObserver
+    
+    func makeCoordinator() -> CameraManagerView.Coordinator {
+        return Coordinator()
+    }
+    
+    func makeUIViewController(context: UIViewControllerRepresentableContext<CameraManagerView>) -> UIViewController {
+        let viewController = UIViewController()
+        cameraManager.cameraManager.addPreviewLayerToView(viewController.view)
+        return viewController
+    }
+    
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+    }
+    
+    class Coordinator: NSObject, UINavigationControllerDelegate {
+    }
+}
+
+class CameraManagerObserver: ObservableObject {
+    var timer: Timer? = nil
+    
+    @Published var cameraManager: CameraManager
+    @Published var isRecording: Bool = false {
+        didSet {
+            if self.isRecording, timer == nil {
+                timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true, block: { timer in
+                    self.recordedDisplayTime = self.cameraManager.recordedDuration.positionalTime
+                })
+            } else if !self.isRecording, let timer = timer {
+                timer.invalidate()
+                self.timer = nil
+                self.recordedDisplayTime = nil
+            }
+        }
+    }
+    @Published var recordedDisplayTime: String? = nil
+    @Published var isProcessing: Bool = false
+    
+    init(cameraManager: CameraManager) {
+        self.cameraManager = cameraManager
+    }
+    
+    public func update() {
+        self.objectWillChange.send()
+    }
+}
+
+struct CameraLibraryWarningView: View {
+    
+    @State var authState: PHAuthorizationStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+    
+    /**
+     If we were dismissed by the user
+     */
+    @State var silenced: Bool = false
+    
+    var body: some View {
+        GeometryReader { geoTop in
+            if authState == .authorized || self.silenced {
+                ZStack {}
+            } else {
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("You don't have permission to write to photo library, captured items will not be saved.").foregroundColor(.white)
+                        Button(authState == .notDetermined ? "Allow" : "Open settings") {
+                            if authState == .notDetermined {
+                                PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+                                    self.authState = status
+                                }
+                            } else {
+                                // Open privacy settings
+                                guard let url = URL(string: UIApplication.openSettingsURLString),
+                                      UIApplication.shared.canOpenURL(url) else {
+                                    assertionFailure("Not able to open App privacy settings")
+                                    return
+                                }
+                                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                            }
+                        }.tint(.gray)
+                    }
+                    Button(action: {
+                        self.silenced = true
+                    }) {
+                        Image(systemName: "xmark.circle")
+                        
+                    }.tint(.white)
+                }
+                .padding(16)
+                .frame(width: geoTop.size.width)
+                .background(.black.opacity(0.2))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5)
+                        .stroke(Color.white, lineWidth: 1)
+                        .padding(8)
+                )
+            }
+        }
+    }
+}
+
+struct CameraLibraryWarningView_Previews: PreviewProvider {
+    static var previews: some View {
+        CameraLibraryWarningView()
+    }
+}
+
+
+struct CameraOverlayView: View {
+    @Environment(\.isPreview) var isPreview
+    var onItemCaptured: ((CameraItem) -> Void)
+    
+    @ObservedObject var cameraManager: CameraManagerObserver
+    
+    var body: some View {
+        GeometryReader { geoTop in
+            ZStack(alignment: .top) {
+                Color(.clear)
+                ZStack(alignment: .bottom) {
+                    Color.clear
+                    HStack(alignment: .center) {
+                        if self.cameraManager.cameraManager.cameraOutputMode == .stillImage {
+                            Button(action: {
+                                self.cameraManager.cameraManager.cameraOutputMode = .videoWithMic
+                                self.cameraManager.update()
+                            }) {
+                                Image("ic_cam_video")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20)
+                            
+                        } else {
+                            Button(action: {
+                                self.cameraManager.cameraManager.cameraOutputMode = .stillImage
+                                self.cameraManager.update()
+                            }) {
+                                Image("ic_cam_photo")
+                                    .resizable()
+                                    .frame(width: 30, height: 30)
+                                    .tint(.white)
+                            }.padding(20).disabled(self.cameraManager.isRecording)
+                        }
+                        Spacer()
+                        if self.cameraManager.cameraManager.cameraOutputMode == .videoWithMic || self.cameraManager.cameraManager.cameraOutputMode == .videoOnly {
+                            if self.cameraManager.isRecording {
+                                Button(action: {
+                                    AudioServicesPlaySystemSound(1114)
+                                    self.cameraManager.isProcessing = true
+                                    self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
+                                        if let url = videoURL, error == nil {
+                                            let cameraItem = CameraItem(data: nil, url: url)
+                                            onItemCaptured(cameraItem)
+                                        }
+                                        self.cameraManager.isProcessing = false
+                                        self.cameraManager.update()
+                                    }
+                                    self.cameraManager.isRecording = false
+                                    self.cameraManager.update()
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(4)
+                                            .frame(width: 28, height: 28)
+                                    }
+                                }
+                                
+                            } else {
+                                Button(action: {
+                                    self.cameraManager.cameraManager.startRecordingVideo()
+                                    self.cameraManager.isRecording = true
+                                    self.cameraManager.update()
+                                    AudioServicesPlaySystemSound(1113)
+                                }) {
+                                    ZStack(alignment: .center) {
+                                        RoundedRectangle(cornerRadius: 30)
+                                            .stroke(Color.white, lineWidth: 2)
+                                            .frame(width: 60, height: 60)
+                                        RoundedRectangle(cornerRadius: 24)
+                                            .stroke(Color.clear, lineWidth: 0)
+                                            .background(.red).cornerRadius(24)
+                                            .frame(width: 48, height: 48)
+                                    }
+                                }.frame(maxWidth: .infinity)
+                            }
+                        } else {
+                            Button(action: {
+                                self.cameraManager.isProcessing = true
+                                self.cameraManager.cameraManager.capturePictureDataWithCompletion { (result:CaptureResult) in
+                                    switch result {
+                                    case let .success(content):
+                                        if let data = content.asData {
+                                            let cameraItem = CameraItem(data: data, url: nil)
+                                            onItemCaptured(cameraItem)
+                                        }
+                                        
+                                    case .failure: break
+                                    }
+                                    self.cameraManager.isProcessing = false
+                                    self.cameraManager.update()
+                                }
+                                self.cameraManager.update()
+                            }) {
+                                ZStack(alignment: .center) {
+                                    RoundedRectangle(cornerRadius: 30)
+                                        .stroke(Color.white, lineWidth: 2)
+                                        .frame(width: 60, height: 60)
+                                    RoundedRectangle(cornerRadius: 20)
+                                        .stroke(Color.clear, lineWidth: 0)
+                                        .background(.white).cornerRadius(20)
+                                        .frame(width: 40, height: 40)
+                                }
+                            }.frame(maxWidth: .infinity)
+                        }
+                        Spacer()
+                        Button(action: {
+                            self.cameraManager.cameraManager.cameraDevice = self.cameraManager.cameraManager.cameraDevice == .front ? .back : .front
+                            self.cameraManager.update()
+                        }) {
+                            Image("ic_switch")
+                                .resizable()
+                                .frame(width: 30, height: 30)
+                                .tint(.white)
+                        }.padding(20).disabled(self.cameraManager.isRecording)
+                    }
+                    .frame(width: nil, height: 100)
+                    .background(Color.black.opacity(0.2))
+                    .edgesIgnoringSafeArea([])
+                    
+                    
+                }
+                .edgesIgnoringSafeArea([])
+            }
+        }
+    }
+}
+
+// From https://stackoverflow.com/questions/54662047/converting-cmtime-to-string-is-wrong-value-return
+fileprivate extension CMTime {
+    var roundedSeconds: TimeInterval {
+        return seconds.rounded()
+    }
+    var hours:  Int { return Int(roundedSeconds / 3600) }
+    var minute: Int { return Int(roundedSeconds.truncatingRemainder(dividingBy: 3600) / 60) }
+    var second: Int { return Int(roundedSeconds.truncatingRemainder(dividingBy: 60)) }
+    var positionalTime: String {
+        return hours > 0 ?
+        String(format: "%d:%02d:%02d",
+               hours, minute, second) :
+        String(format: "%02d:%02d",
+               minute, second)
+    }
+}

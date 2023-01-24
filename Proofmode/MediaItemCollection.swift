@@ -12,6 +12,10 @@ class MediaItem: NSObject {
     public var isGeneratingProof: Bool = false
     public var forceGenerateProof: Bool = true
     
+    private var asset: PHAsset?
+    private var mediaUrl: URL?
+    var data: Data?
+
     init(asset: PHAsset) {
         self.asset = asset
         super.init()
@@ -21,6 +25,12 @@ class MediaItem: NSObject {
         self.mediaUrl = mediaUrl
         self.assetType = mediaType
         super.init()
+    }
+    
+    init(mediaData: Data, mediaType: PHAssetResourceType, modifiedDate: Date?) {
+        self.data = mediaData
+        self.assetType = mediaType
+        self.modifiedDate = modifiedDate
     }
     
     func load(done:@escaping (Bool)->Void) {
@@ -36,10 +46,7 @@ class MediaItem: NSObject {
                 
                 // Get modification date and original file name
                 //
-                if let modifyDate = asset.modificationDate {
-                    self.modifiedDate = modifyDate
-                    self.modified = Util.fullDateFormatter.string(from: modifyDate)
-                }
+                self.modifiedDate = asset.modificationDate
                 self.fileName = originalPhoto.originalFilename
                 if self.fileName == nil {
                     if let creationDate = asset.creationDate {
@@ -71,10 +78,7 @@ class MediaItem: NSObject {
         } else if let mediaUrl = mediaUrl {
             do {
                 let attr = try FileManager.default.attributesOfItem(atPath: mediaUrl.path)
-                if let modifyDate = attr[FileAttributeKey.modificationDate] as? Date {
-                    self.modifiedDate = modifyDate
-                    self.modified = Util.fullDateFormatter.string(from: modifyDate)
-                }
+                self.modifiedDate = attr[FileAttributeKey.modificationDate] as? Date
                 self.fileName = mediaUrl.lastPathComponent
                 if self.fileName == nil {
                     if let creationDate = attr[FileAttributeKey.creationDate] as? Date {
@@ -92,7 +96,7 @@ class MediaItem: NSObject {
                     self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: forceGenerateProof)
                     isGeneratingProof = false
                     done(true)
-
+                    
                 } else {
                     isGeneratingProof = false
                     done(false)
@@ -101,25 +105,36 @@ class MediaItem: NSObject {
                 isGeneratingProof = false
                 done(false)
             }
+        } else if let data = self.data {
+            self.mediaItemHash = Proof.shared.getProof(for: self, with: data, force: forceGenerateProof)
+            isGeneratingProof = false
+            done(true)
         } else {
             // Invalid type
             isGeneratingProof = false
             done(false)
         }
     }
-        
-    private var asset: PHAsset?
-    private var mediaUrl: URL?
-    
+            
     var assetType: PHAssetResourceType = .photo
-    var data: Data?
     var mediaItemHash: String?
     var fileName: String?
     var modified: String?
-    var modifiedDate: Date?
+    var modifiedDate: Date? {
+        didSet {
+            if let date = modifiedDate {
+                self.modified = Util.fullDateFormatter.string(from: date)
+            }
+        }
+    }
     
     var filenameOrDefault:String {
-        return (fileName ?? (assetType == .video ? "video" : "image")).lowercased()
+        if let filename = fileName {
+            return filename
+        }
+        let date = modifiedDate ?? Date.now
+        let filename = "\((assetType == .video ? "video" : "photo").lowercased())_\(date.millisecondsSince1970).\(assetType == .video ? "mp4" : "png")"
+        return filename
     }
     
     var hasProof: Bool {
@@ -143,4 +158,14 @@ class MediaItemCollection: ObservableObject {
     
     // MARK: -
     @Published var mediaItems: [MediaItem]
+}
+
+extension Date {
+    var millisecondsSince1970:Int64 {
+        Int64((self.timeIntervalSince1970 * 1000.0).rounded())
+    }
+    
+    init(milliseconds:Int64) {
+        self = Date(timeIntervalSince1970: TimeInterval(milliseconds) / 1000)
+    }
 }

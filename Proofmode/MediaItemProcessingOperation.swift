@@ -31,7 +31,6 @@ class MediaItemProcessingOperation: Operation {
         didSet {
             didChangeValue(forKey: oldValue.rawValue)
             didChangeValue(forKey: state.rawValue)
-            print("Op state: \(state)")
         }
     }
  

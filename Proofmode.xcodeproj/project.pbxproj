@@ -43,6 +43,8 @@
 		9274CADC28897D38005FE59D /* NotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADB28897D38005FE59D /* NotarizationProvider.swift */; };
 		9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
+		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
+		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
 		927D53B925260425000429BA /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53B825260425000429BA /* ShareSheet.swift */; };
 		927D53BB25262B3F000429BA /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53BA25262B3F000429BA /* Util.swift */; };
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
@@ -156,6 +158,8 @@
 		9274CADB28897D38005FE59D /* NotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
+		927D0A93297FD316004EBB20 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
+		927D0A96297FEC0D004EBB20 /* CameraItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItem.swift; sourceTree = "<group>"; };
 		927D53B825260425000429BA /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 		927D53BA25262B3F000429BA /* Util.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Util.swift; sourceTree = "<group>"; };
 		9296FA192970018300F268EE /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -254,6 +258,7 @@
 				923D47A52899640B00310497 /* IPFS */,
 				9225881824C843EB000B2B53 /* Library */,
 				92E42B5C24C1BBB1007332E4 /* Assets */,
+				927D0A95297FEBF6004EBB20 /* Camera */,
 				9210217E24BEFA7F006E597F /* AppDelegate.swift */,
 				9210218024BEFA7F006E597F /* SceneDelegate.swift */,
 				9210218224BEFA7F006E597F /* ContentView.swift */,
@@ -277,7 +282,6 @@
 				9210218924BEFA87006E597F /* LaunchScreen.storyboard */,
 				9210218C24BEFA87006E597F /* Info.plist */,
 				9210218624BEFA87006E597F /* Preview Content */,
-				92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -332,6 +336,16 @@
 				923D47A72899646700310497 /* SockManager.swift */,
 			);
 			path = IPFS;
+			sourceTree = "<group>";
+		};
+		927D0A95297FEBF6004EBB20 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */,
+				927D0A93297FD316004EBB20 /* CameraView.swift */,
+				927D0A96297FEC0D004EBB20 /* CameraItem.swift */,
+			);
+			path = Camera;
 			sourceTree = "<group>";
 		};
 		9296FA1A2970018300F268EE /* ShareExtension */ = {
@@ -577,6 +591,7 @@
 				923D47B72899660800310497 /* ShareIPFSActivity.swift in Sources */,
 				9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */,
 				9274CADE28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift in Sources */,
+				927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */,
 				9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */,
 				923D47AF2899646700310497 /* RequestBuilder.swift in Sources */,
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
@@ -596,6 +611,7 @@
 				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
 				9296FA2829700AEF00F268EE /* ShareViewController.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
+				927D0A94297FD316004EBB20 /* CameraView.swift in Sources */,
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
 				923D47B02899646700310497 /* IPFS.swift in Sources */,
 				923D47B12899646700310497 /* Config.swift in Sources */,

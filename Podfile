@@ -13,6 +13,7 @@ target 'Proofmode' do
   pod 'ObjectivePGP', '~> 0.99'
   pod 'ZIPFoundation', '~> 0.9'
   pod 'DeviceKit', '~> 4.0'
+  pod 'CameraManager', '~> 5.1'
 end
 
 target 'ShareExtension' do

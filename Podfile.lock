@@ -1,24 +1,28 @@
 PODS:
+  - CameraManager (5.1.3)
   - DeviceKit (4.7.0)
   - ObjectivePGP (0.99.2)
   - ZIPFoundation (0.9.13)
 
 DEPENDENCIES:
+  - CameraManager (~> 5.1)
   - DeviceKit (~> 4.0)
   - ObjectivePGP (~> 0.99)
   - ZIPFoundation (~> 0.9)
 
 SPEC REPOS:
   trunk:
+    - CameraManager
     - DeviceKit
     - ObjectivePGP
     - ZIPFoundation
 
 SPEC CHECKSUMS:
+  CameraManager: 73936a52093081ba5e44914e8120ab511360f5d4
   DeviceKit: c870c34f7c0e0ac4caa6f052e6efe7ef1472c5a1
   ObjectivePGP: 4ecece797bebcd4129e888180bb401c1d3be13b7
   ZIPFoundation: ae5b4b813d216d3bf0a148773267fff14bd51d37
 
-PODFILE CHECKSUM: f3af78b0ccac91769b74d03fc9975ff283f34fb4
+PODFILE CHECKSUM: 117d646d317b47f90caf2813ca1eaa27b29c7e87
 
 COCOAPODS: 1.11.2

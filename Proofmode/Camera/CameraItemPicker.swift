@@ -14,8 +14,8 @@ struct CameraItemView: View {
     
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            if let image = cameraItem.image {
-                Image(uiImage: image).resizable().scaledToFill().clipped()
+            if let thumbnailImage = cameraItem.thumbnailImage {
+                Image(uiImage: thumbnailImage).resizable().scaledToFill().clipped()
             } else {
                 ProgressView()
             }
@@ -30,14 +30,16 @@ struct CameraItemView: View {
             cameraItem.selected = !cameraItem.selected
         }
         .onAppear {
-            if cameraItem.image == nil {
+            if cameraItem.thumbnailImage == nil {
                 do {
-                    if cameraItem.image == nil, let url = cameraItem.url {
+                    if let url = cameraItem.url {
                         let asset = AVURLAsset(url: url, options: nil)
                         let imgGenerator = AVAssetImageGenerator(asset: asset)
                         imgGenerator.appliesPreferredTrackTransform = true
                         let cgImage = try imgGenerator.copyCGImage(at: CMTimeMake(value: 0, timescale: 1), actualTime: nil)
-                        cameraItem.image = UIImage(cgImage: cgImage)
+                        cameraItem.thumbnailImage = UIImage(cgImage: cgImage)
+                    } else if let imageData = cameraItem.data {
+                        cameraItem.thumbnailImage = UIImage(data: imageData)
                     }
                 } catch let error {
                     print("*** Error generating thumbnail: \(error.localizedDescription)")
@@ -49,16 +51,16 @@ struct CameraItemView: View {
 
 struct CameraItemView_Previews: PreviewProvider {
     static var previews: some View {
-        CameraItemView(size: 80, cameraItem: CameraItem(id: "Hello", image: UIImage(named: "ill_tut01"), url: nil))
+        CameraItemView(size: 80, cameraItem: CameraItem(data: UIImage(named: "ill_tut01")?.pngData(), url: nil))
     }
 }
 
 struct CameraItemPicker: View {
     var onDone: (_ selectedItems:[CameraItem]) -> Void
-    @EnvironmentObject var currentScreen: CurrentScreen
+    var onCancel: () -> Void
+
     @EnvironmentObject<CameraItems> var cameraItems: CameraItems
-    
-    
+        
     private static let initialColumns = 3
     @State private var gridColumns = Array(repeating: GridItem(.flexible()), count: initialColumns)
     @ObservedObject private var items: ObservedCameraItems = ObservedCameraItems()
@@ -85,7 +87,7 @@ struct CameraItemPicker: View {
             ToolbarItem(placement: ToolbarItemPlacement.cancellationAction) {
                 Button(action: {
                     withAnimation {
-                        currentScreen.setScreen(screen: "Home")
+                        onCancel()
                     }
                 }) {
                     Text("Cancel")
