@@ -7,6 +7,7 @@
 
 import UIKit
 import SwiftUI
+import LibProofMode
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -74,3 +75,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 }
 
+extension Settings {
+    func toProofGenerationOptions() -> ProofGenerationOptions {
+        let options = ProofGenerationOptions(showDeviceIds: self.optionPhone, showLocation: self.optionLocation, showMobileNetwork: self.optionNetwork, notarizationProviders: [
+            OpenTimestampsNotarizationProvider(),
+            DeviceCheckNotarizationProvider(appIntegrityKey: self.appIntegrityKey)
+        ])
+        return options
+    }
+}

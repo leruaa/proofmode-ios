@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Photos
+import LibProofMode
 
 class CameraItem: ObservableObject, Identifiable {
     @Published var selected: Bool = true

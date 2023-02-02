@@ -9,6 +9,7 @@ import UIKit
 import SwiftUI
 import UniformTypeIdentifiers
 import Photos
+import LibProofMode
 
 class ShareViewController: UIViewController {
     
@@ -59,30 +60,24 @@ class ShareViewController: UIViewController {
                 
                 model.statusOperation = "Generating proof..."
                 model.statusText = "Processed \(currentItemIndex) of \(itemCount) items"
-
-                let completedOperation = BlockOperation {
-                    DispatchQueue.main.async {
-                        model.statusOperation = "Proof generated"
-                        model.statusText = ""
-                        model.showSpinner = false
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: DispatchWorkItem(block: {
-                            self.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
-                        }))
-                    }
-                }
                 for item in items {
                     // Don't force proof generation!
                     item.forceGenerateProof = false
                     
                     currentItemIndex += 1
-                    Proof.shared.processingQueue.addOperation(BlockOperation(block: {
-                        DispatchQueue.main.async {
-                            model.statusText = "Processing item \(currentItemIndex) of \(itemCount)"
-                        }
-                    }))
-                    let _ = Proof.shared.processingQueue.process(mediaItem: item)
+                    Proof.shared.whenDone {
+                        model.statusText = "Processing item \(currentItemIndex) of \(itemCount)"
+                    }
+                    Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
                 }
-                Proof.shared.processingQueue.addOperation(completedOperation)
+                Proof.shared.whenDone {
+                    model.statusOperation = "Proof generated"
+                    model.statusText = ""
+                    model.showSpinner = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: DispatchWorkItem(block: {
+                        self.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
+                    }))
+                }
             }
         }
     }
@@ -123,5 +118,14 @@ struct ShareExtension_Previews: PreviewProvider {
     static var vm = ShareExtensionViewModel()
     static var previews: some View {
         ShareExtensionView(vm: vm)
+    }
+}
+
+extension Settings {
+    func toProofGenerationOptions() -> ProofGenerationOptions {
+        let options = ProofGenerationOptions(showDeviceIds: self.optionPhone, showLocation: self.optionLocation, showMobileNetwork: self.optionNetwork, notarizationProviders: [
+            OpenTimestampsNotarizationProvider()
+        ])
+        return options
     }
 }

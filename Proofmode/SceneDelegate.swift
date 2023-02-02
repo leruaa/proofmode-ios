@@ -7,6 +7,7 @@
 
 import UIKit
 import SwiftUI
+import LibProofMode
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 

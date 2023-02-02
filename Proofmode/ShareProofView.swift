@@ -8,6 +8,7 @@
 import SwiftUI
 import Photos
 import ZIPFoundation
+import LibProofMode
 
 struct ShareProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
@@ -257,9 +258,11 @@ struct ShareProofView: View {
             }
         }
         .fullScreenCover(isPresented: $showIPFSShare) {
-            ShareIPFSSheet(sharedItems: $itemsToShareToIPFS) { success in
-                //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
-                itemsToShareToIPFS = nil
+            NavigationView {
+                ShareIPFSSheet(sharedItems: $itemsToShareToIPFS) { success in
+                    //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
+                    itemsToShareToIPFS = nil
+                }
             }
         }
         
@@ -273,6 +276,7 @@ struct ShareProofView: View {
             }) {
                 Image(systemName: "xmark")
                     .imageScale(.large)
+                    .tint(Color.black)
             }
             
         }
@@ -319,7 +323,7 @@ struct ShareProofView: View {
                 
                 for mediaItem in mediaItems.mediaItems {
                     //toShare.append(basicShareItem(mediaItem))
-                    if let hash = mediaItem.mediaItemHash, let imageFolder = Proof.shared.imageFolder(hash: hash) {
+                    if let hash = mediaItem.mediaItemHash, let imageFolder = Proof.shared.proofFolder(for: hash) {
                         let files = try fileManager.contentsOfDirectory(at: imageFolder, includingPropertiesForKeys: [])
                         for file in files {
                             try archive?.addEntry(with: file.lastPathComponent, fileURL: file)

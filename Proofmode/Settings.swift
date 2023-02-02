@@ -8,6 +8,7 @@
 import SwiftUI
 import Photos
 import DeviceCheck
+import LibProofMode
 
 class Settings: ObservableObject {
     static let shared = Settings()

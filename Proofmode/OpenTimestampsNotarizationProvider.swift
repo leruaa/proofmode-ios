@@ -7,12 +7,15 @@
 
 import Foundation
 import WebKit
+import LibProofMode
 
 class OpenTimestampsNotarizationProvider : NSObject, NotarizationProvider, WKScriptMessageHandler {
     
     private var webView: WKWebView?
     private var onSuccess: ((String, String) -> Void)?
     private var onFailure: ((Int, String) -> Void)?
+    
+    var fileExtension: String = ".ots"
     
     func notarize(hash: String, media: Data, success: @escaping (String, String) -> Void, failure: @escaping (Int, String) -> Void) {
         self.onSuccess = success

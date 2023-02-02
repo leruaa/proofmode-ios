@@ -10,6 +10,17 @@ import MobileCoreServices
 import Photos
 import PhotosUI
 import UniformTypeIdentifiers
+import LibProofMode
+
+public class MediaItemCollection: ObservableObject {
+    init(mediaItems:[MediaItem]) {
+        self.mediaItems = mediaItems
+    }
+    
+    // MARK: -
+    @Published var mediaItems: [MediaItem]
+}
+
 
 class CurrentScreen: ObservableObject {
     @Published var currentScreen:String?
@@ -156,7 +167,7 @@ struct ContentView: View {
                                 DispatchQueue.main.async {
                                     for item in items {
                                         item.forceGenerateProof = false
-                                        let _ = Proof.shared.processingQueue.process(mediaItem: item)
+                                        Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
                                     }
                                     self.mediaItems.mediaItems = items
                                     if !items.allSatisfy({ mediaItem in
@@ -313,7 +324,7 @@ struct ContentView: View {
         let items = self.mediaItems.mediaItems
         for item in items {
             item.forceGenerateProof = false
-            let _ = Proof.shared.processingQueue.process(mediaItem: item)
+            Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
         }
         if !items.allSatisfy({ mediaItem in
             return mediaItem.hasProof

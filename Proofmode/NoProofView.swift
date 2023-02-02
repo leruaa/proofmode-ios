@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Photos
+import LibProofMode
 
 struct NoProofView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
@@ -91,12 +92,9 @@ struct NoProofView: View {
             mediaItem.isGeneratingProof
         }) {
             self.generatingProof = true
-            let completedOperation = BlockOperation {
-                DispatchQueue.main.async {
-                    proofBuilt()
-                }
+            Proof.shared.whenDone {
+                proofBuilt()
             }
-            Proof.shared.processingQueue.addOperation(completedOperation)
         } else if self.mediaItems.mediaItems.allSatisfy({$0.hasProof}) {
             DispatchQueue.main.async {
                 proofBuilt()
@@ -106,17 +104,14 @@ struct NoProofView: View {
     
     func buildProof(_ mediaItems:MediaItemCollection) {
         self.generatingProof = true
-        let completedOperation = BlockOperation {
-            DispatchQueue.main.async {
-                proofBuilt()
-            }
-        }
         for mediaItem in mediaItems.mediaItems {
-            if mediaItem.mediaItemHash == nil {
-                let _ = Proof.shared.processingQueue.process(mediaItem: mediaItem)
+            if !mediaItem.hasProof {
+                Proof.shared.process(mediaItem: mediaItem, options: Settings.shared.toProofGenerationOptions())
             }
         }
-        Proof.shared.processingQueue.addOperation(completedOperation)
+        Proof.shared.whenDone {
+            proofBuilt()
+        }
     }
     
     func proofBuilt() {

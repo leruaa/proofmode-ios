@@ -1,4 +1,4 @@
-platform :ios, '13'
+platform :ios, '15'
 use_frameworks!
 
 post_install do |installer|
@@ -14,9 +14,9 @@ target 'Proofmode' do
   pod 'ZIPFoundation', '~> 0.9'
   pod 'DeviceKit', '~> 4.0'
   pod 'CameraManager', '~> 5.1'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '1a1e5946'
 end
 
 target 'ShareExtension' do
-  pod 'ObjectivePGP', '~> 0.99'
-  pod 'DeviceKit', '~> 4.0'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '1a1e5946'
 end

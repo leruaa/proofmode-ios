@@ -7,6 +7,7 @@
 
 import Foundation
 import Photos
+import LibProofMode
 
 class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
     static let shared = MediaWatcher()
@@ -42,16 +43,13 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
 
         // Is automatic proof generation on?
         if Settings.shared.isOn {
-            let completedOperation = BlockOperation {
-                DispatchQueue.main.async {
-                    print("Processing done")
-                }
-            }
             for asset in fetchResultChangeDetails.insertedObjects {
                 print("Processing media item \(asset.localIdentifier)")
-                let _ = Proof.shared.processingQueue.process(mediaItem: MediaItem(asset: asset))
+                Proof.shared.process(mediaItem: MediaItem(asset: asset), options: Settings.shared.toProofGenerationOptions())
             }
-            Proof.shared.processingQueue.addOperation(completedOperation)
+            Proof.shared.whenDone {
+                print("Processing done")
+            }
         }
     }
 }
