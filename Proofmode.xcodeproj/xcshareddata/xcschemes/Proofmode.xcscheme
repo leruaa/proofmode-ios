@@ -28,6 +28,28 @@
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "92FED8ED299250F3000D3969"
+               BuildableName = "ProofmodeUITests.xctest"
+               BlueprintName = "ProofmodeUITests"
+               ReferencedContainer = "container:Proofmode.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "9260564E2992907C00604903"
+               BuildableName = "ProofmodeTests.xctest"
+               BlueprintName = "ProofmodeTests"
+               ReferencedContainer = "container:Proofmode.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

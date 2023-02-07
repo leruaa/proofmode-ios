@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		2249F9A41AC61EFABD2A94D0 /* Pods_Proofmode.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 468DEEC35B5735D32CE21EC7 /* Pods_Proofmode.framework */; };
+		8A628A8CE6C148165DEEC54E /* Pods_ProofmodeTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B075A2F167274BD9F9CC200A /* Pods_ProofmodeTests.framework */; };
 		920201D629715E28003DE861 /* MediaWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881B24C87C16000B2B53 /* MediaWatcher.swift */; };
 		920201D729715FCA003DE861 /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */; };
@@ -37,6 +38,8 @@
 		9245B4112970177E00F2707B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219224BF069F006E597F /* Settings.swift */; };
 		9247A0C528DE147300230C47 /* HowToVerifyProofData.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */; };
 		92516CB728D9A80800B0DDE8 /* ShareIPFSSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */; };
+		926056522992907C00604903 /* ProofmodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926056512992907C00604903 /* ProofmodeTests.swift */; };
+		9260565A299292AF00604903 /* logo_1024.png in Resources */ = {isa = PBXBuildFile; fileRef = 92605659299292AF00604903 /* logo_1024.png */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
 		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
@@ -70,16 +73,32 @@
 		92E42BA524C1C442007332E4 /* verdana.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 92E42BA324C1C442007332E4 /* verdana.ttf */; };
 		92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */; };
 		92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42BA824C1F1B9007332E4 /* SettingsView.swift */; };
+		92FED8F1299250F3000D3969 /* ProofmodeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */; };
+		92FED8F3299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FED8F2299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift */; };
 		99A3ED8D808F8113D294BB40 /* Pods_ShareExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CCC49BDCAB390C362F19774E /* Pods_ShareExtension.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		926056532992907C00604903 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210217324BEFA7F006E597F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9210217A24BEFA7F006E597F;
+			remoteInfo = Proofmode;
+		};
 		9296FA212970018300F268EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9210217324BEFA7F006E597F /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 9296FA182970018300F268EE;
 			remoteInfo = ShareExtension;
+		};
+		92FED8F4299250F3000D3969 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9210217324BEFA7F006E597F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9210217A24BEFA7F006E597F;
+			remoteInfo = Proofmode;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -133,6 +152,9 @@
 		9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCheckNotarizationProvider.swift; sourceTree = "<group>"; };
 		9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = HowToVerifyProofData.txt; sourceTree = "<group>"; };
 		92516CB628D9A80800B0DDE8 /* ShareIPFSSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIPFSSheet.swift; sourceTree = "<group>"; };
+		9260564F2992907C00604903 /* ProofmodeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProofmodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		926056512992907C00604903 /* ProofmodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeTests.swift; sourceTree = "<group>"; };
+		92605659299292AF00604903 /* logo_1024.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_1024.png; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
 		927D0A93297FD316004EBB20 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
@@ -167,8 +189,14 @@
 		92E42BA324C1C442007332E4 /* verdana.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = verdana.ttf; sourceTree = "<group>"; };
 		92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalSignaturesView.swift; sourceTree = "<group>"; };
 		92E42BA824C1F1B9007332E4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		92FED8EE299250F3000D3969 /* ProofmodeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProofmodeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeUITests.swift; sourceTree = "<group>"; };
+		92FED8F2299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		B075A2F167274BD9F9CC200A /* Pods_ProofmodeTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ProofmodeTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		C362D6482F1CE0B5FA899338 /* Pods-ProofmodeTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ProofmodeTests.release.xcconfig"; path = "Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests.release.xcconfig"; sourceTree = "<group>"; };
 		CCC49BDCAB390C362F19774E /* Pods_ShareExtension.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ShareExtension.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D34E1CAA0585E99A330FB23B /* Pods-Proofmode.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Proofmode.debug.xcconfig"; path = "Target Support Files/Pods-Proofmode/Pods-Proofmode.debug.xcconfig"; sourceTree = "<group>"; };
+		E458F4D260F304E8A28EE527 /* Pods-ProofmodeTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ProofmodeTests.debug.xcconfig"; path = "Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests.debug.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -182,11 +210,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9260564C2992907C00604903 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A628A8CE6C148165DEEC54E /* Pods_ProofmodeTests.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9296FA162970018300F268EE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				99A3ED8D808F8113D294BB40 /* Pods_ShareExtension.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		92FED8EB299250F3000D3969 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -200,6 +243,8 @@
 				317E4F7356491C6DEFBAF440 /* Pods-Proofmode.release.xcconfig */,
 				5C02A9D15024FDD73FCEF75E /* Pods-ShareExtension.debug.xcconfig */,
 				02980AB20DBF8BAB2F35A191 /* Pods-ShareExtension.release.xcconfig */,
+				E458F4D260F304E8A28EE527 /* Pods-ProofmodeTests.debug.xcconfig */,
+				C362D6482F1CE0B5FA899338 /* Pods-ProofmodeTests.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -209,6 +254,8 @@
 			children = (
 				9210217D24BEFA7F006E597F /* Proofmode */,
 				9296FA1A2970018300F268EE /* ShareExtension */,
+				92FED8EF299250F3000D3969 /* ProofmodeUITests */,
+				926056502992907C00604903 /* ProofmodeTests */,
 				9210217C24BEFA7F006E597F /* Products */,
 				9225881324C83B7B000B2B53 /* Frameworks */,
 				004EA3CF7B78E4BEAB910820 /* Pods */,
@@ -220,6 +267,8 @@
 			children = (
 				9210217B24BEFA7F006E597F /* Proofmode.app */,
 				9296FA192970018300F268EE /* ShareExtension.appex */,
+				92FED8EE299250F3000D3969 /* ProofmodeUITests.xctest */,
+				9260564F2992907C00604903 /* ProofmodeTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -279,6 +328,7 @@
 				9225881424C83B7C000B2B53 /* SwiftUI.framework */,
 				468DEEC35B5735D32CE21EC7 /* Pods_Proofmode.framework */,
 				CCC49BDCAB390C362F19774E /* Pods_ShareExtension.framework */,
+				B075A2F167274BD9F9CC200A /* Pods_ProofmodeTests.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -302,6 +352,15 @@
 				923D47A72899646700310497 /* SockManager.swift */,
 			);
 			path = IPFS;
+			sourceTree = "<group>";
+		};
+		926056502992907C00604903 /* ProofmodeTests */ = {
+			isa = PBXGroup;
+			children = (
+				92605659299292AF00604903 /* logo_1024.png */,
+				926056512992907C00604903 /* ProofmodeTests.swift */,
+			);
+			path = ProofmodeTests;
 			sourceTree = "<group>";
 		};
 		927D0A95297FEBF6004EBB20 /* Camera */ = {
@@ -366,6 +425,15 @@
 			name = fonts;
 			sourceTree = "<group>";
 		};
+		92FED8EF299250F3000D3969 /* ProofmodeUITests */ = {
+			isa = PBXGroup;
+			children = (
+				92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */,
+				92FED8F2299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift */,
+			);
+			path = ProofmodeUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -390,6 +458,26 @@
 			productReference = 9210217B24BEFA7F006E597F /* Proofmode.app */;
 			productType = "com.apple.product-type.application";
 		};
+		9260564E2992907C00604903 /* ProofmodeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 926056552992907C00604903 /* Build configuration list for PBXNativeTarget "ProofmodeTests" */;
+			buildPhases = (
+				31305AFBFFB4A1726D2D3138 /* [CP] Check Pods Manifest.lock */,
+				9260564B2992907C00604903 /* Sources */,
+				9260564C2992907C00604903 /* Frameworks */,
+				9260564D2992907C00604903 /* Resources */,
+				2F022D264B0422011F943CE3 /* [CP] Embed Pods Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				926056542992907C00604903 /* PBXTargetDependency */,
+			);
+			name = ProofmodeTests;
+			productName = ProofmodeTests;
+			productReference = 9260564F2992907C00604903 /* ProofmodeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		9296FA182970018300F268EE /* ShareExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9296FA272970018300F268EE /* Build configuration list for PBXNativeTarget "ShareExtension" */;
@@ -408,6 +496,24 @@
 			productReference = 9296FA192970018300F268EE /* ShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		92FED8ED299250F3000D3969 /* ProofmodeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 92FED8F8299250F3000D3969 /* Build configuration list for PBXNativeTarget "ProofmodeUITests" */;
+			buildPhases = (
+				92FED8EA299250F3000D3969 /* Sources */,
+				92FED8EB299250F3000D3969 /* Frameworks */,
+				92FED8EC299250F3000D3969 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				92FED8F5299250F3000D3969 /* PBXTargetDependency */,
+			);
+			name = ProofmodeUITests;
+			productName = ProofmodeUITests;
+			productReference = 92FED8EE299250F3000D3969 /* ProofmodeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -420,8 +526,16 @@
 					9210217A24BEFA7F006E597F = {
 						CreatedOnToolsVersion = 11.5;
 					};
+					9260564E2992907C00604903 = {
+						CreatedOnToolsVersion = 14.2;
+						TestTargetID = 9210217A24BEFA7F006E597F;
+					};
 					9296FA182970018300F268EE = {
 						CreatedOnToolsVersion = 14.2;
+					};
+					92FED8ED299250F3000D3969 = {
+						CreatedOnToolsVersion = 14.2;
+						TestTargetID = 9210217A24BEFA7F006E597F;
 					};
 				};
 			};
@@ -440,6 +554,8 @@
 			targets = (
 				9210217A24BEFA7F006E597F /* Proofmode */,
 				9296FA182970018300F268EE /* ShareExtension */,
+				92FED8ED299250F3000D3969 /* ProofmodeUITests */,
+				9260564E2992907C00604903 /* ProofmodeTests */,
 			);
 		};
 /* End PBXProject section */
@@ -474,6 +590,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9260564D2992907C00604903 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9260565A299292AF00604903 /* logo_1024.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9296FA172970018300F268EE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -482,9 +606,55 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		92FED8EC299250F3000D3969 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		2F022D264B0422011F943CE3 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		31305AFBFFB4A1726D2D3138 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-ProofmodeTests-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
 		379E3179831D7E4926E3199C /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -588,6 +758,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9260564B2992907C00604903 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				926056522992907C00604903 /* ProofmodeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		9296FA152970018300F268EE /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -599,13 +777,32 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		92FED8EA299250F3000D3969 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				92FED8F3299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift in Sources */,
+				92FED8F1299250F3000D3969 /* ProofmodeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		926056542992907C00604903 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9210217A24BEFA7F006E597F /* Proofmode */;
+			targetProxy = 926056532992907C00604903 /* PBXContainerItemProxy */;
+		};
 		9296FA222970018300F268EE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 9296FA182970018300F268EE /* ShareExtension */;
 			targetProxy = 9296FA212970018300F268EE /* PBXContainerItemProxy */;
+		};
+		92FED8F5299250F3000D3969 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9210217A24BEFA7F006E597F /* Proofmode */;
+			targetProxy = 92FED8F4299250F3000D3969 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -803,6 +1000,48 @@
 			};
 			name = Release;
 		};
+		926056562992907C00604903 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = E458F4D260F304E8A28EE527 /* Pods-ProofmodeTests.debug.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QSU424W5UW;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ProofmodeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Proofmode.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Proofmode";
+			};
+			name = Debug;
+		};
+		926056572992907C00604903 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C362D6482F1CE0B5FA899338 /* Pods-ProofmodeTests.release.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QSU424W5UW;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ProofmodeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Proofmode.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Proofmode";
+			};
+			name = Release;
+		};
 		9296FA252970018300F268EE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 5C02A9D15024FDD73FCEF75E /* Pods-ShareExtension.debug.xcconfig */;
@@ -863,6 +1102,44 @@
 			};
 			name = Release;
 		};
+		92FED8F6299250F3000D3969 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QSU424W5UW;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ProofmodeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Proofmode;
+			};
+			name = Debug;
+		};
+		92FED8F7299250F3000D3969 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = QSU424W5UW;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ProofmodeUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Proofmode;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -884,11 +1161,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		926056552992907C00604903 /* Build configuration list for PBXNativeTarget "ProofmodeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				926056562992907C00604903 /* Debug */,
+				926056572992907C00604903 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		9296FA272970018300F268EE /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9296FA252970018300F268EE /* Debug */,
 				9296FA262970018300F268EE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		92FED8F8299250F3000D3969 /* Build configuration list for PBXNativeTarget "ProofmodeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				92FED8F6299250F3000D3969 /* Debug */,
+				92FED8F7299250F3000D3969 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

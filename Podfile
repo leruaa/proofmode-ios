@@ -20,3 +20,7 @@ end
 target 'ShareExtension' do
   pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '1a1e5946'
 end
+
+target 'ProofmodeTests' do
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '1a1e5946'
+end

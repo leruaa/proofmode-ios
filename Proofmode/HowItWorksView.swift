@@ -119,7 +119,7 @@ struct HowItWorksView: View {
                                     .accentColor(.black)
                                     .frame(width: 24, height: 24)
                                     .padding(.trailing, 10)
-                            }
+                            }.accessibilityIdentifier("next")
                         }
                     }
                     .frame(width: geometry.size.width, height: 60)
