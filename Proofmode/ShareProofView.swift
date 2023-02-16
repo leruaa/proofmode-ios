@@ -323,8 +323,8 @@ struct ShareProofView: View {
                 
                 for mediaItem in mediaItems.mediaItems {
                     //toShare.append(basicShareItem(mediaItem))
-                    if let hash = mediaItem.mediaItemHash, let imageFolder = Proof.shared.proofFolder(for: hash) {
-                        let files = try fileManager.contentsOfDirectory(at: imageFolder, includingPropertiesForKeys: [])
+                    if let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
+                        let files = try fileManager.contentsOfDirectory(at: proofFolder, includingPropertiesForKeys: [])
                         for file in files {
                             try archive?.addEntry(with: file.lastPathComponent, fileURL: file)
                             if mediaItems.mediaItems.count > 1, file.lastPathComponent.hasSuffix(".csv") {

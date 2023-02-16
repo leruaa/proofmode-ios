@@ -11,6 +11,7 @@ import Photos
 import PhotosUI
 import UniformTypeIdentifiers
 import LibProofMode
+import AppTrackingTransparency
 
 public class MediaItemCollection: ObservableObject {
     init(mediaItems:[MediaItem]) {
@@ -165,18 +166,8 @@ struct ContentView: View {
                                 }
                                 operationQueue.addOperations(operations, waitUntilFinished: true)
                                 DispatchQueue.main.async {
-                                    for item in items {
-                                        item.forceGenerateProof = false
-                                        Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
-                                    }
                                     self.mediaItems.mediaItems = items
-                                    if !items.allSatisfy({ mediaItem in
-                                        return mediaItem.hasProof
-                                    }){
-                                        self.currentScreenObject.currentScreen = "NoProofView"
-                                    } else {
-                                        self.currentScreenObject.currentScreen = "ShareProofView"
-                                    }
+                                    processMediaItems()
                                 }
                             }
                         }, onCancel: {
@@ -321,6 +312,19 @@ struct ContentView: View {
     }
     
     func processMediaItems() {
+        // If deviceID setting is "on" but we have no permissiojn, ask!
+        if Settings.shared.optionPhone, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            ATTrackingManager.requestTrackingAuthorization { status in
+                DispatchQueue.main.async {
+                    if status != .authorized {
+                        Settings.shared.optionPhone = false
+                    }
+                    processMediaItems() // Iterate back, without option phone
+                }
+            }
+            return
+        }
+        
         let items = self.mediaItems.mediaItems
         for item in items {
             item.forceGenerateProof = false
@@ -427,7 +431,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
                         dispatchGroup.enter()
                         itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
                             if let url = url as? URL {
-                                let item = MediaItem(mediaUrl: url, mediaType: (type == UTType.video ? PHAssetResourceType.video : PHAssetResourceType.photo))
+                                let item = MediaItem(mediaUrl: url, mediaType: type)
                                 items.append(item)
                                 dispatchGroup.leave()
                             } else {

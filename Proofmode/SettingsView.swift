@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AppTrackingTransparency
 
 struct SettingsView: View {
     @EnvironmentObject var settings: Settings
@@ -63,7 +64,26 @@ struct SettingsTileView: View {
     var body: some View {
         VStack(alignment: .center, spacing: 10) {
             Button(action: {
-                self.isSelected.toggle()
+                if !self.isSelected, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+                    // Switching to "on" and we haven't asked yet...
+                    ATTrackingManager.requestTrackingAuthorization { status in
+                        if status == .authorized {
+                            DispatchQueue.main.async {
+                                self.isSelected.toggle() // Toggle on
+                            }
+                        }
+                    }
+                } else if !self.isSelected, [ATTrackingManager.AuthorizationStatus.denied, ATTrackingManager.AuthorizationStatus.restricted].contains( ATTrackingManager.trackingAuthorizationStatus) {
+                    // Open settings
+                    guard let url = URL(string: UIApplication.openSettingsURLString),
+                          UIApplication.shared.canOpenURL(url) else {
+                        assertionFailure("Not able to open App privacy settings")
+                        return
+                    }
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                } else {
+                    self.isSelected.toggle()
+                }
             }) {
                 ZStack {
                     Circle().stroke(isSelected ? Color("colorPrimary") : Color.gray, lineWidth: isSelected ? 2 : 0.65)

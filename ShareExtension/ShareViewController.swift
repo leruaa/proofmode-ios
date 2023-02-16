@@ -32,21 +32,16 @@ class ShareViewController: UIViewController {
         var items: [MediaItem] = []
         for item in (extensionContext?.inputItems as? [NSExtensionItem] ?? []) {
             for itemProvider in item.attachments ?? [] {
-                if itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-                    dispatchGroup.enter()
-                    itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { (url, error) in
-                        if let shareURL = url as? URL {
-                            items.append(MediaItem(mediaUrl: shareURL, mediaType: PHAssetResourceType.photo))
+                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
+                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
+                        dispatchGroup.enter()
+                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { (url, error) in
+                            if let shareURL = url as? URL {
+                                items.append(MediaItem(mediaUrl: shareURL, mediaType: type))
+                            }
+                            dispatchGroup.leave()
                         }
-                        dispatchGroup.leave()
-                    }
-                } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.video.identifier) {
-                    dispatchGroup.enter()
-                    itemProvider.loadItem(forTypeIdentifier: UTType.video.identifier, options: nil) { (url, error) in
-                        if let shareURL = url as? URL {
-                            items.append(MediaItem(mediaUrl: shareURL, mediaType: PHAssetResourceType.video))
-                        }
-                        dispatchGroup.leave()
+                        break
                     }
                 }
             }

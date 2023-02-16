@@ -7,6 +7,8 @@
 
 import XCTest
 import LibProofMode
+import UniformTypeIdentifiers
+import ObjectivePGP
 
 final class ProofmodeTests: XCTestCase {
     var mediaItem: MediaItem?
@@ -23,7 +25,7 @@ final class ProofmodeTests: XCTestCase {
         XCTAssertNotNil(url, "Failed to get url of test image")
         let data = try Data(contentsOf: url)
         XCTAssertNotNil(data, "Failed to read data of test image")
-        mediaItem = MediaItem(mediaData: data, mediaType: .photo, modifiedDate: nil)
+        mediaItem = MediaItem(mediaData: data, mediaType: UTType.image, modifiedDate: nil)
         XCTAssertNotNil(self.mediaItem, "Failed to setup test media item")
     }
 
@@ -45,6 +47,33 @@ final class ProofmodeTests: XCTestCase {
         XCTAssertEqual(mediaItem!.mediaItemHash, testImageChecksum, "Wrong hash value calculated!")
     }
 
+    func testCustomKeys() throws {
+        let key = KeyGenerator().generate(for: "tests@proofmode.witness.org", passphrase: "soopersecret")
+        let kr = Keyring()
+        kr.import(keys: [key])
+        
+        do {
+            let publicKey = try Armor.armored(key.export(keyType: .public), as: .publicKey)
+            let privateKey = try Armor.armored(key.export(keyType: .secret), as: .secretKey)
+            Proof.shared.initializeWithKeys(privateKey: privateKey, publicKey: publicKey)
+            
+            mediaItem!.forceGenerateProof = true
+            let options = ProofGenerationOptions(showDeviceIds: false, showLocation: false, showMobileNetwork: false, notarizationProviders: [])
+                    
+            let expectProofIsGenerated = XCTestExpectation(description: "Proof is generated")
+            
+            Proof.shared.process(mediaItem: mediaItem!, options: options) { item in
+                expectProofIsGenerated.fulfill()
+            }
+            
+            wait(for: [expectProofIsGenerated], timeout: 10)
+            XCTAssertEqual(mediaItem!.mediaItemHash, testImageChecksum, "Wrong hash value calculated!")
+
+        } catch {
+            XCTFail("Failed to generate test keys")
+        }
+    }
+    
     func testProofFiles() throws {
         mediaItem!.forceGenerateProof = true
         
@@ -58,7 +87,7 @@ final class ProofmodeTests: XCTestCase {
         
         wait(for: [expectProofIsGenerated], timeout: 10)
         XCTAssertNotNil(mediaItem!.mediaItemHash, "Failed to generate proof")
-        let folder = Proof.shared.proofFolder(for: mediaItem!.mediaItemHash!)
+        let folder = Proof.shared.proofFolder(for: mediaItem!)
         XCTAssertNotNil(folder, "Media folder not found")
         
         let files = try FileManager.default.contentsOfDirectory(at: folder!, includingPropertiesForKeys: [])

@@ -59,9 +59,9 @@ class CameraItem: ObservableObject, Identifiable {
 
     private func toMediaItemViaCapturedData(completion:@escaping (MediaItem?) -> Void) {
         if let data = self.data {
-            completion(MediaItem(mediaData: data, mediaType:.photo, modifiedDate: Date.now))
+            completion(MediaItem(mediaData: data, mediaType: UTType.image, modifiedDate: Date.now))
         } else if let url = self.url {
-            completion(MediaItem(mediaUrl: url, mediaType: .video))
+            completion(MediaItem(mediaUrl: url, mediaType: UTType.movie))
         } else {
             completion(nil)
         }
