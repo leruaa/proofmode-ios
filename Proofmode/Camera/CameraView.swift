@@ -80,6 +80,7 @@ struct CameraView: View {
         .navigationBarHidden(true)
         .navigationBarTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .preferredColorScheme(.dark)
         .onAppear {
             cameraManager.cameraManager.showErrorsToUsers = false
             cameraManager.cameraManager.writeFilesToPhoneLibrary = false
