@@ -17,9 +17,15 @@ struct ShareProofView: View {
     @State var showRobustInfo = false
     @State var sendMedia = true
     @State var showShareSheet = false
+    @State var showIPFSShare = false
     @State var itemsToShare:[Any]? = nil {
         didSet {
             showShareSheet = itemsToShare?.count ?? 0 > 0
+        }
+    }
+    @State var itemsToShareToIPFS:[Any]? = nil {
+        didSet {
+            showIPFSShare = itemsToShareToIPFS?.count ?? 0 > 0
         }
     }
     
@@ -105,6 +111,19 @@ struct ShareProofView: View {
                             )
                     }.frame(height: 30)
                     
+                    Button(action: {
+                        self.shareToIPFS(self.mediaItems)
+                    }) {
+                        Text("Share to IPFS")
+                            .font(Font.system(size: 13).smallCaps())
+                            .foregroundColor(.black)
+                            .padding(8)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 15)
+                                    .stroke(Color.black, lineWidth: 2)
+                                    .frame(height: 30)
+                            )
+                    }.frame(height: 30)
                 }
             }
             .padding()
@@ -238,6 +257,14 @@ struct ShareProofView: View {
                 itemsToShare = nil
             }
         }
+        .fullScreenCover(isPresented: $showIPFSShare) {
+            NavigationView {
+                ShareIPFSSheet(sharedItems: $itemsToShareToIPFS) { success in
+                    //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
+                    itemsToShareToIPFS = nil
+                }
+            }
+        }
         
         .navigationBarBackButtonHidden(true)
         .navigationBarItems(trailing:
@@ -262,6 +289,10 @@ struct ShareProofView: View {
             toShare.append(basicShareItem(mediaItem))
         }
         itemsToShare = toShare
+    }
+    
+    func shareToIPFS(_ mediaItems:MediaItemCollection) {
+        itemsToShareToIPFS = robustShareItems(mediaItems)
     }
     
     func shareRobust(_ mediaItems:MediaItemCollection) {
