@@ -103,6 +103,36 @@ struct CameraView_Previews: PreviewProvider {
     }
 }
 
+/**
+ CameraManager does not handle device orientation changes correctly, in that it resizes itself to the
+ parent bounds, but it does so BEFORE the parent is updated. So we subclass UIViewController and
+ listen to changes ourselves.
+ */
+fileprivate class CameraViewController: UIViewController {
+    var cameraManager: CameraManager
+    
+    init( cameraManager : CameraManager ) {
+        self.cameraManager = cameraManager
+        super.init(nibName: nil, bundle: nil)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    private var observer: NSKeyValueObservation?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        observer = view.layer.observe(\.bounds) { [weak self] object, _ in
+            guard let self = self else { return }
+            self.cameraManager.resetOrientation()
+        }
+    }
+    override func viewWillDisappear(_ animated: Bool) {
+        observer?.invalidate()
+    }
+}
 
 struct CameraManagerView: UIViewControllerRepresentable {
     @ObservedObject var cameraManager: CameraManagerObserver
@@ -112,7 +142,7 @@ struct CameraManagerView: UIViewControllerRepresentable {
     }
     
     func makeUIViewController(context: UIViewControllerRepresentableContext<CameraManagerView>) -> UIViewController {
-        let viewController = UIViewController()
+        let viewController = CameraViewController(cameraManager: cameraManager.cameraManager)
         cameraManager.cameraManager.addPreviewLayerToView(viewController.view)
         return viewController
     }
