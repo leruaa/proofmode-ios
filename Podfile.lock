@@ -1,0 +1,47 @@
+PODS:
+  - CameraManager (5.1.3)
+  - DeviceKit (4.7.0)
+  - LibProofMode (0.1.0):
+    - DeviceKit (~> 4.0)
+    - LibProofMode/AdSupport (= 0.1.0)
+    - ObjectivePGP (~> 0.99)
+  - LibProofMode/AdSupport (0.1.0):
+    - DeviceKit (~> 4.0)
+    - ObjectivePGP (~> 0.99)
+  - ObjectivePGP (0.99.2)
+  - ZIPFoundation (0.9.15)
+
+DEPENDENCIES:
+  - CameraManager (~> 5.1)
+  - DeviceKit (~> 4.0)
+  - LibProofMode (from `https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git`, commit `32c6c6b4`)
+  - ObjectivePGP (~> 0.99)
+  - ZIPFoundation (~> 0.9)
+
+SPEC REPOS:
+  trunk:
+    - CameraManager
+    - DeviceKit
+    - ObjectivePGP
+    - ZIPFoundation
+
+EXTERNAL SOURCES:
+  LibProofMode:
+    :commit: 32c6c6b4
+    :git: https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git
+
+CHECKOUT OPTIONS:
+  LibProofMode:
+    :commit: 32c6c6b4
+    :git: https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git
+
+SPEC CHECKSUMS:
+  CameraManager: 73936a52093081ba5e44914e8120ab511360f5d4
+  DeviceKit: c870c34f7c0e0ac4caa6f052e6efe7ef1472c5a1
+  LibProofMode: 2765bc13ecd20c3147dd352f1dbdff4f5b10b717
+  ObjectivePGP: 4ecece797bebcd4129e888180bb401c1d3be13b7
+  ZIPFoundation: 063163dc828bf699c5be160eb4f58f676322d94f
+
+PODFILE CHECKSUM: 3855c4270248639ed261b0a882530a9e2ef90177
+
+COCOAPODS: 1.11.3
