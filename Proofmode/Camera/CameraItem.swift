@@ -18,19 +18,22 @@ class CameraItem: ObservableObject, Identifiable {
     
     // Saving and converting to mediaItem can take some time, so use a semaphore to indicate completeness.
     var mediaItem: MediaItem?
+    var mediaItemFailed: Bool
     var mediaItemSemaphore: DispatchSemaphore = DispatchSemaphore(value: 0)
     
     init(data: Data?, url: URL?) {
         self.data = data
         self.url = url
+        self.mediaItemFailed = false
         toMediaItem { mediaItem in
             self.mediaItem = mediaItem
+            self.mediaItemFailed = (mediaItem == nil)
             self.mediaItemSemaphore.signal()
         }
     }
 
     func asMediaItem() -> MediaItem? {
-        let result = mediaItemSemaphore.wait(timeout: .now().advanced(by: .seconds(10)))
+        let result = mediaItemSemaphore.wait(timeout: .now().advanced(by: .seconds(30)))
         if result == .timedOut {
             return nil
         }
@@ -56,7 +59,7 @@ class CameraItem: ObservableObject, Identifiable {
             self.toMediaItemViaCapturedData(completion: completion)
         }
     }
-
+    
     private func toMediaItemViaCapturedData(completion:@escaping (MediaItem?) -> Void) {
         if let data = self.data {
             completion(MediaItem(mediaData: data, mediaType: UTType.image, modifiedDate: Date.now))
@@ -73,7 +76,7 @@ class CameraItem: ObservableObject, Identifiable {
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     completion(MediaItem(asset: asset))
                 } else {
-                    completion(nil)
+                    self.toMediaItemViaCapturedData(completion: completion) // Default to data
                 }
             }
         } else if let url = self.url {
@@ -81,11 +84,11 @@ class CameraItem: ObservableObject, Identifiable {
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     completion(MediaItem(asset: asset))
                 } else {
-                    completion(nil)
+                    self.toMediaItemViaCapturedData(completion: completion) // Default to data
                 }
             }
         } else {
-            completion(nil)
+            toMediaItemViaCapturedData(completion: completion) // Default to data
         }
     }
     

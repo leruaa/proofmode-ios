@@ -65,7 +65,14 @@ struct ContentView: View {
      Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
      */
     @State var showShareSheet:Bool = false
-    @State var showCamera:Bool = false
+    @State var showCamera:Bool = false {
+        didSet {
+            if showCamera {
+                // Reset when shown
+                self.cameraItems.cameraItems = []
+            }
+        }
+    }
     @State var showPhotoPicker: Bool = false
     @State var itemsToShare:[Any]? = nil {
         didSet {
@@ -144,32 +151,15 @@ struct ContentView: View {
                         NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-                        NavigationLink(destination: NoProofView().environmentObject(self.mediaItems), tag: "NoProofView", selection: self.$currentScreenObject.currentScreen) {
+                        NavigationLink(destination: GenerateProofView().environmentObject(self.mediaItems).environmentObject(self.cameraItems), tag: "GenerateProofView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                         NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                         NavigationLink(destination: CameraItemPicker(onDone: { selectedItems in
-                            
-                            var items:[MediaItem] = []
-                            
-                            DispatchQueue.global().async {
-                                let operationQueue = OperationQueue()
-                                operationQueue.maxConcurrentOperationCount = 1 // Serial, important since we use a semaphore
-                                let operations = selectedItems.map { selectedItem in
-                                    return BlockOperation {
-                                        if let item = selectedItem.asMediaItem() {
-                                            items.append(item)
-                                        }
-                                    }
-                                }
-                                operationQueue.addOperations(operations, waitUntilFinished: true)
-                                DispatchQueue.main.async {
-                                    self.mediaItems.mediaItems = items
-                                    processMediaItems()
-                                }
-                            }
+                            self.cameraItems.cameraItems = selectedItems
+                            self.currentScreenObject.currentScreen = "GenerateProofView" // Let view save camera items
                         }, onCancel: {
                             self.currentScreenObject.currentScreen = "Home"
                         }
@@ -312,31 +302,7 @@ struct ContentView: View {
     }
     
     func processMediaItems() {
-        // If deviceID setting is "on" but we have no permissiojn, ask!
-        if Settings.shared.optionPhone, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-            ATTrackingManager.requestTrackingAuthorization { status in
-                DispatchQueue.main.async {
-                    if status != .authorized {
-                        Settings.shared.optionPhone = false
-                    }
-                    processMediaItems() // Iterate back, without option phone
-                }
-            }
-            return
-        }
-        
-        let items = self.mediaItems.mediaItems
-        for item in items {
-            item.forceGenerateProof = false
-            Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
-        }
-        if !items.allSatisfy({ mediaItem in
-            return mediaItem.hasProof
-        }){
-            self.currentScreenObject.currentScreen = "NoProofView"
-        } else {
-            self.currentScreenObject.currentScreen = "ShareProofView"
-        }
+        self.currentScreenObject.currentScreen = "GenerateProofView"
     }
     
     func showAllItemsFailedAlert() {

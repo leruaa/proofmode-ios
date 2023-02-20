@@ -37,7 +37,7 @@
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2929700C6F00F268EE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296FA1B2970018300F268EE /* ShareViewController.swift */; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
-		92BEB3A224CACF990086312F /* NoProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEB3A124CACF990086312F /* NoProofView.swift */; };
+		92BEB3A224CACF990086312F /* GenerateProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEB3A124CACF990086312F /* GenerateProofView.swift */; };
 		92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEB3A724CAF15B0086312F /* ShareProofView.swift */; };
 		92E1E322297AEECD007C0BF9 /* CameraItemPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */; };
 		92E42B5324C1954B007332E4 /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
@@ -142,7 +142,7 @@
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		9296FA202970018300F268EE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		92BEB3A124CACF990086312F /* NoProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoProofView.swift; sourceTree = "<group>"; };
+		92BEB3A124CACF990086312F /* GenerateProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerateProofView.swift; sourceTree = "<group>"; };
 		92BEB3A724CAF15B0086312F /* ShareProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareProofView.swift; sourceTree = "<group>"; };
 		92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItemPicker.swift; sourceTree = "<group>"; };
 		92E42B5224C1954B007332E4 /* Styles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Styles.swift; sourceTree = "<group>"; };
@@ -268,7 +268,7 @@
 				92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */,
 				92E42BA824C1F1B9007332E4 /* SettingsView.swift */,
 				92E42B5424C1A89C007332E4 /* WebView.swift */,
-				92BEB3A124CACF990086312F /* NoProofView.swift */,
+				92BEB3A124CACF990086312F /* GenerateProofView.swift */,
 				92BEB3A724CAF15B0086312F /* ShareProofView.swift */,
 				927D53B825260425000429BA /* ShareSheet.swift */,
 				9210219224BF069F006E597F /* Settings.swift */,
@@ -700,7 +700,7 @@
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
-				92BEB3A224CACF990086312F /* NoProofView.swift in Sources */,
+				92BEB3A224CACF990086312F /* GenerateProofView.swift in Sources */,
 				9210219524BF13A1006E597F /* MainView.swift in Sources */,
 				9210218324BEFA7F006E597F /* ContentView.swift in Sources */,
 			);
