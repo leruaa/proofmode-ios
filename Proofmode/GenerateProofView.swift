@@ -110,6 +110,7 @@ struct GenerateProofView: View {
             }).map({ cameraItem in
                 return cameraItem.mediaItem!
             })
+            buildProof()
         }
     }
     
