@@ -104,12 +104,16 @@ struct GenerateProofView: View {
                     buildProof()
                 }
             }
-        } else {
+        } else if self.cameraItems.cameraItems.count > 0 {
+            // All camera items processed.
             self.mediaItems.mediaItems = self.cameraItems.cameraItems.filter({ cameraItem in
                 return cameraItem.mediaItem != nil
             }).map({ cameraItem in
                 return cameraItem.mediaItem!
             })
+            buildProof()
+        } else {
+            // No camera items given, jump straight to buildProof
             buildProof()
         }
     }
