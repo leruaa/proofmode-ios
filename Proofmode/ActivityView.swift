@@ -12,18 +12,11 @@ private let assetsGutterSize = CGFloat(10)
 private let assetsCornerRadius = CGFloat(20)
 private let assetsBackground = Color.black.opacity(0.1)
 
-enum CapturedAssetRow {
-    case oneItem(items: [String])
-    case twoItems(items: [String])
-    case threeItems(items: [String])
-    case fourItems(items: [String])
-}
-
 class PreviewableAsset: ObservableObject {
-    init(loadPreview: @escaping ((UIImage?) -> Void) -> Void) {
+    init(loadPreview: @escaping ( @escaping (UIImage?) -> Void) -> Void) {
         self.loadPreview = loadPreview
     }
-    let loadPreview: ((UIImage?) -> Void) -> Void
+    let loadPreview:( @escaping (UIImage?) -> Void) -> Void
     @Published var thumbnail: UIImage?
     
     func load() {
@@ -32,6 +25,13 @@ class PreviewableAsset: ObservableObject {
             self.objectWillChange.send()
         })
     }
+}
+
+enum CapturedAssetRow {
+    case oneItem(asset: PreviewableAsset)
+    case twoItems(assets: [PreviewableAsset])
+    case threeItems(assets: [PreviewableAsset])
+    case fourItems(assets: [PreviewableAsset])
 }
 
 struct AssetView: View {
@@ -123,7 +123,7 @@ struct ThreeItemsAssetRowView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .aspectRatio(CGSize(width: 16, height: 9), contentMode: .fit)
+        .aspectRatio(CGSize(width: 16, height: 9), contentMode: .fill)
         .clipped()
     }
 }
@@ -175,10 +175,10 @@ struct MediaCapturedActivityView: View {
     
     let assetIdentifiers: [String]
     let imageManager: PHCachingImageManager
-    @State var assets: [PHAsset]
+
     @State var rows: [CapturedAssetRow]
     
-    func previewableAsset(item: String) -> PreviewableAsset {
+    func previewableAsset(asset: PHAsset) -> PreviewableAsset {
         if isPreview {
             let names = ["img_home-on", "img_home-off", "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
             let randomIndex = Int.random(in: 0..<names.count)
@@ -187,7 +187,9 @@ struct MediaCapturedActivityView: View {
             })
         } else {
             return PreviewableAsset(loadPreview: { callback in
-                callback(UIImage(named: "img_home-on"))
+                imageManager.requestImage(for: asset, targetSize: CGSize(width: 300, height: 300), contentMode: .aspectFill, options: nil) { image, result in
+                    callback(image)
+                }
             })
         }
     }
@@ -196,33 +198,47 @@ struct MediaCapturedActivityView: View {
         VStack(spacing: assetsGutterSize) {
                 ForEach((0..<rows.count), id: \.self) { index in
                     switch rows[index] {
-                    case .oneItem(let items):
-                        OneItemAssetRowView(asset: previewableAsset(item: items[0]))
-                    case .twoItems(let items):
-                        TwoItemsAssetRowView(assets: items.map({ previewableAsset(item: $0) }))
-                    case .threeItems(let items):
-                        ThreeItemsAssetRowView(assets: items.map({ previewableAsset(item: $0) }))
-                    case .fourItems(let items):
-                        FourItemsAssetRowView(assets: items.map({ previewableAsset(item: $0) }))
+                    case .oneItem(let asset):
+                        OneItemAssetRowView(asset: asset)
+                    case .twoItems(let assets):
+                        TwoItemsAssetRowView(assets: assets)
+                    case .threeItems(let assets):
+                        ThreeItemsAssetRowView(assets: assets)
+                    case .fourItems(let assets):
+                        FourItemsAssetRowView(assets: assets)
                     }
             }
         }
         .onAppear {
-            print("APPEAR")
             let results = PHAsset.fetchAssets(withLocalIdentifiers: assetIdentifiers, options: nil)
-            var array: [PHAsset] = []
-            results.enumerateObjects { asset, index, stop in
-                array.append(asset)
-            }
-            self.assets = array
             
-            // TEMP TEMP TEMP
-            self.rows = [
-                .oneItem(items: ["ett"]),
-                .fourItems(items: ["one","two","three","four"]),
-                .twoItems(items: ["ett","tva"]),
-                .threeItems(items: ["one","two","three"])
-            ]
+            var array: [PreviewableAsset] = []
+            results.enumerateObjects { asset, index, stop in
+                array.append(previewableAsset(asset: asset))
+            }
+            
+            if isPreview {
+                array = (Array(0...23).map({ _ in previewableAsset(asset: PHAsset())}))
+            }
+
+            // Layout
+            self.rows = []
+            while (array.count > 0) {
+                if array.count >= 7 {
+                    self.rows.append(.threeItems(assets: [] + array[0...2]))
+                    self.rows.append(.fourItems(assets: [] + array[3...6]))
+                    array = [] + array.dropFirst(7)
+                } else if array.count >= 3 {
+                    self.rows.append(.threeItems(assets: [] + array[0...2]))
+                     array = [] + array.dropFirst(3)
+                } else if array.count >= 2 {
+                    self.rows.append(.twoItems(assets: [] + array[0...1]))
+                     array = [] + array.dropFirst(2)
+                } else {
+                    self.rows.append(.oneItem(asset: array[0]))
+                     array = [] + array.dropFirst(1)
+                }
+            }
         }
         .onDisappear {
             print("RELEASE ALL IMAGES!!!")
@@ -239,7 +255,7 @@ struct ActivityView: View {
     var body: some View {
         switch activity.type {
         case .mediaCaptured(mediaAssetIdentifiers: let assetIdentifiers):
-            MediaCapturedActivityView(assetIdentifiers: assetIdentifiers, imageManager: imageManager, assets: [], rows: [])
+            MediaCapturedActivityView(assetIdentifiers: assetIdentifiers, imageManager: imageManager, rows: [])
         case .mediaShared(hash: let hash):
             Text("Media shared \(hash)")
         }
