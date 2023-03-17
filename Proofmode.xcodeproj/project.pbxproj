@@ -28,8 +28,10 @@
 		9245B4112970177E00F2707B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219224BF069F006E597F /* Settings.swift */; };
 		9247A0C528DE147300230C47 /* HowToVerifyProofData.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */; };
 		924EFE9B29A8ED74006BCA89 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 924EFE9929A8ED74006BCA89 /* Localizable.strings */; };
+		9251B0B429ACA33A00D936C8 /* Activities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9251B0B329ACA33A00D936C8 /* Activities.swift */; };
 		926056522992907C00604903 /* ProofmodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926056512992907C00604903 /* ProofmodeTests.swift */; };
 		9260565A299292AF00604903 /* logo_1024.png in Resources */ = {isa = PBXBuildFile; fileRef = 92605659299292AF00604903 /* logo_1024.png */; };
+		9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9264285B29A8F9C90089C7DA /* ActivityView.swift */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
 		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
@@ -131,9 +133,11 @@
 		9245B41329703DDF00F2707B /* ShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShareExtension.entitlements; sourceTree = "<group>"; };
 		9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCheckNotarizationProvider.swift; sourceTree = "<group>"; };
 		9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = HowToVerifyProofData.txt; sourceTree = "<group>"; };
+		9251B0B329ACA33A00D936C8 /* Activities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activities.swift; sourceTree = "<group>"; };
 		9260564F2992907C00604903 /* ProofmodeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProofmodeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		926056512992907C00604903 /* ProofmodeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeTests.swift; sourceTree = "<group>"; };
 		92605659299292AF00604903 /* logo_1024.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_1024.png; sourceTree = "<group>"; };
+		9264285B29A8F9C90089C7DA /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
 		927D0A93297FD316004EBB20 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
@@ -286,6 +290,8 @@
 				9210218C24BEFA87006E597F /* Info.plist */,
 				924EFE9929A8ED74006BCA89 /* Localizable.strings */,
 				9210218624BEFA87006E597F /* Preview Content */,
+				9264285B29A8F9C90089C7DA /* ActivityView.swift */,
+				9251B0B329ACA33A00D936C8 /* Activities.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -696,6 +702,7 @@
 				920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */,
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
 				920201D729715FCA003DE861 /* OpenTimestampsNotarizationProvider.swift in Sources */,
+				9251B0B429ACA33A00D936C8 /* Activities.swift in Sources */,
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
@@ -706,6 +713,7 @@
 				927D53B925260425000429BA /* ShareSheet.swift in Sources */,
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
+				9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
 				92BEB3A224CACF990086312F /* GenerateProofView.swift in Sources */,
 				9210219524BF13A1006E597F /* MainView.swift in Sources */,
