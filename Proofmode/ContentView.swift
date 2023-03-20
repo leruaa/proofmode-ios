@@ -83,7 +83,8 @@ struct ContentView: View {
     }
     @State var showSomeFailedAlert: Bool = false
     @State var showAllFailedAlert: Bool = false
-        
+    @State var selectedAssets: [String] = []
+    
     var body: some View {
         let drag = DragGesture()
             .onEnded {
@@ -115,10 +116,25 @@ struct ContentView: View {
                     ZStack(alignment: .topLeading) {
                         
                         ZStack(alignment: .topLeading) {
-                            MainView()
+                            ActivitiesView(onCameraButton: {
+                                self.showCamera = true
+                            })
                                 .disabled(self.showDrawer ? true : false)
                                 .zIndex(0)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .environment(\.onAssetTapped, { asset in
+                                    print("Tapped asset!!!")
+                                })
+                                .environment(\.onAssetLongTapped, { asset in
+                                    if self.selectedAssets.contains(asset.localIdentifier) {
+                                        self.selectedAssets.removeAll(where: {e in
+                                            e == asset.localIdentifier
+                                        })
+                                    } else {
+                                        self.selectedAssets.append(asset.localIdentifier)
+                                    }
+                                })
+                                .environment(\.selectedAssetIdentifiers, self.selectedAssets)
                         }
                         
                         if self.showDrawer {
@@ -143,6 +159,12 @@ struct ContentView: View {
                             EmptyView()
                         }
                         NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: ActivitiesView(onCameraButton: {
+                            print("Show camera")
+                            self.showCamera = true
+                        }), tag: "Activities", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                         NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
@@ -225,8 +247,8 @@ struct ContentView: View {
                             }
                         }
                     })
-                    .ignoresSafeArea()
-                    
+                    //.ignoresSafeArea()
+                
                     
                 }
                 .navigationViewStyle(.stack)
@@ -242,8 +264,15 @@ struct ContentView: View {
                     CameraView(onDone: { cameraItems in
                         showCamera = false
                         if cameraItems.count > 0 {
-                            self.cameraItems.cameraItems = cameraItems
-                            self.currentScreenObject.currentScreen = "CameraItemPicker"
+                            // Save to activity log
+                            var assetIdentifiers: [String] = []
+                            cameraItems.forEach { cameraItem in
+                                if let identifier = cameraItem.mediaItem?.asset?.localIdentifier {
+                                    assetIdentifiers.append(identifier)
+                                }
+                            }
+                            let activity = Activity(id: Date.now.description, type: .mediaCaptured(mediaAssetIdentifiers: assetIdentifiers), startTime: Date.now)
+                            Activities.shared.addActivity(activity: activity)
                         }
                     }, onCancel: {
                         showCamera = false

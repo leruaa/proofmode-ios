@@ -44,7 +44,7 @@ public struct Activity: Identifiable, Codable {
 public enum ActivityType: Codable {
     case mediaCaptured(mediaAssetIdentifiers: [String])
     case mediaShared(hash: String)
-
+    
     enum CodingKeys: String, CodingKey {
         case capture, share
     }
@@ -65,8 +65,8 @@ public enum ActivityType: Codable {
     public func encode(to encoder: Encoder) throws {
         switch (self) {
         case .mediaCaptured(mediaAssetIdentifiers: let identifiers):
-                var container = encoder.container(keyedBy: CodingKeys.self)
-                try container.encode(identifiers, forKey: CodingKeys.capture)
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(identifiers, forKey: CodingKeys.capture)
         case .mediaShared(hash: let hash):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(hash, forKey: CodingKeys.share)
@@ -81,9 +81,9 @@ public enum ActivityError: Error {
 
 class Activities: ObservableObject {
     static let shared = Activities()
-
+    
     @Published var activities: [Activity] = []
-
+    
     func getDocumentsDirectory() -> URL {
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
         return paths[0]
@@ -102,16 +102,17 @@ class Activities: ObservableObject {
                 }
             }
         } catch {}
+        self.consolidate()
         self.objectWillChange.send()
     }
-
+    
     func saveActivity(activity: Activity) {
         do {
             let encoder = JSONEncoder()
             let encoded = try encoder.encode(activity)
             if let encodedString = String(data: encoded, encoding: .utf8) {
                 let url = getDocumentsDirectory().appendingPathComponent("activities.log")
-                try (encodedString + "\n").write(to: url, atomically: true, encoding: .utf8)
+                try (encodedString + "\n").appendToFile(url: url)
             }
         } catch {
             print("Failed to log activity")
@@ -122,13 +123,70 @@ class Activities: ObservableObject {
         self.saveActivity(activity: activity)
         self.activities.append(activity)
     }
+    
+    
+    /**
+     Consolidate activities by grouping together consecutive "capture" activities that are taken on the same day.
+     */
+    func consolidate() {
+        var updatedActivities: [Activity] = []
+        
+        func isSameDay(date1: Date, date2: Date) -> Bool {
+            let diff = Calendar.current.dateComponents([.day], from: date1, to: date2)
+            if diff.day == 0 {
+                return true
+            } else {
+                return false
+            }
+        }
+        
+        self.activities.forEach { activity in
+            var updatedActivity = activity
+            switch activity.type {
+            case .mediaCaptured(let assets):
+                if let previous = updatedActivities.last {
+                    switch previous.type {
+                    case .mediaCaptured(let prevAssets):
+                        if isSameDay(date1: activity.startTime, date2: previous.startTime) {
+                            // Join them!
+                            updatedActivity = Activity(id: activity.id, type: .mediaCaptured(mediaAssetIdentifiers: prevAssets + assets), startTime: activity.startTime)
+                            let _ = updatedActivities.popLast()
+                        }
+                        break
+                    default: break
+                    }
+                }
+                break
+            default: break
+            }
+            updatedActivities.append(updatedActivity)
+        }
+        self.activities = updatedActivities
+    }
+}
+
+extension String {
+    func appendToFile(url: URL) throws {
+        if let data = self.data(using: String.Encoding.utf8) {
+            if let fileHandle = FileHandle(forWritingAtPath: url.path) {
+                defer {
+                    fileHandle.closeFile()
+                }
+                fileHandle.seekToEndOfFile()
+                fileHandle.write(data)
+            }
+            else {
+                try data.write(to: url, options: .atomic)
+            }
+        }
+    }
 }
 
 
 // FROM https://gist.github.com/norsez/aa3f11c0e875526e5270e7791f3891fb
 
 /**
-Extension to save/load a JSON object by filename. (".json" extension is assumed and automatically added.)
+ Extension to save/load a JSON object by filename. (".json" extension is assumed and automatically added.)
  */
 extension JSONSerialization {
     
