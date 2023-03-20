@@ -39,49 +39,59 @@ enum CapturedAssetRow {
 }
 
 struct AssetView: View {
-    @Environment(\.onAssetTapped) var onAssetTapped: ((PHAsset) -> Void)?
-    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((PHAsset) -> Void)?
+    @Environment(\.onAssetTapped) var onAssetTapped: ((String) -> Void)?
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((String) -> Void)?
     @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
+
     @ObservedObject var asset: PreviewableAsset
     
+    @State var corners: UIRectCorner = .allCorners
+
     var body: some View {
-        if let thumbnail = asset.thumbnail {
-            GeometryReader { gr in
-                Image(uiImage: thumbnail).resizable().scaledToFill()
-                    .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
-                    .clipped()
-                    .onTapGesture {
-                        self.onAssetTapped?(self.asset.asset)
-                    }
-                    .onLongPressGesture {
-                        self.onAssetLongTapped?(self.asset.asset)
-                    }
-            }
-        } else {
-            ProgressView()
-                .onAppear {
-                    asset.load()
+        GeometryReader { gr in
+            ZStack(alignment: .center) {
+                if let thumbnail = asset.thumbnail {
+                    Image(uiImage: thumbnail).resizable().scaledToFill()
+                        .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                        .clipped()
+                        .cornerRadius(assetsCornerRadius, corners: self.corners)
+                    
+                } else {
+                    ProgressView()
+                        .onAppear {
+                            asset.load()
+                        }
+                        .cornerRadius(assetsCornerRadius, corners: self.corners)
+                        .clipped()
                 }
+                
+                //Text(asset.asset.localIdentifier).foregroundColor(.white).disabled(true)
+            }
+            .clipped()
+            .contentShape(Path(CGRect(x: 0, y: 0, width: gr.size.width, height: gr.size.height))) // See https://stackoverflow.com/questions/69979219/swiftui-tap-gesture-selecting-wrong-item
+            .onTapGesture {
+                onAssetTapped?(asset.asset.localIdentifier)
+            }
+            .onLongPressGesture {
+                onAssetLongTapped?(asset.asset.localIdentifier)
+            }
+            .overlay(alignment: .center) {
+                RoundedCorner(radius: assetsCornerRadius - 4, corners: self.corners)
+                    .stroke(selectedAssetIdenfitiers.contains(self.asset.asset.localIdentifier) ? .blue : .clear, lineWidth: 4)
+                    .frame(width: gr.size.width - 4, height: gr.size.height - 4)
+            }
         }
     }
 }
 
 
 struct OneItemAssetRowView: View {
-    let asset: PreviewableAsset
+    @State var asset: PreviewableAsset
+    var proxy:GeometryProxy
     
     var body: some View {
-        HStack (spacing: 0) {
-            ZStack(alignment: .center) {
-                AssetView(asset: asset)
-            }
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .background(assetsBackground)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .aspectRatio(CGSize(width: 16, height: 9), contentMode: .fit)
-        .clipped()
-        .cornerRadius(assetsCornerRadius)
+        AssetView(asset: asset)
+            .frame(width: proxy.size.width, height: (9 * proxy.size.width) / 16)
     }
 }
 
@@ -117,8 +127,6 @@ struct TwoItemsAssetRowView: View {
     }}
 
 struct ThreeItemsAssetRowView: View {
-    @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
-    
     let assets: [PreviewableAsset]
     var proxy:GeometryProxy
     
@@ -128,26 +136,18 @@ struct ThreeItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            GeometryReader { gr in
                 AssetView(asset: assets[0])
-            }
             .frame(width: column1, height: column2Height)
-            .cornerRadius(assetsCornerRadius)
-            .clipped()
+
             
             VStack() {
                 AssetView(asset: assets[1])
                     .frame(height: column2Width)
-                    .cornerRadius(assetsCornerRadius)
-                    .clipped()
                 
                 AssetView(asset: assets[2])
                     .frame(height: column2Width)
-                    .cornerRadius(assetsCornerRadius)
-                    .clipped()
             }
             .frame(width: column2Width)
-            .clipped()
         }
         .frame(width: proxy.size.width, height: column2Height)
         .onAppear {
@@ -159,43 +159,28 @@ struct ThreeItemsAssetRowView: View {
 }
 
 struct FourItemsAssetRowView: View {
-    @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
-    
-    let assets: [PreviewableAsset]
+    @State var assets: [PreviewableAsset]
     var proxy:GeometryProxy
     
-    @State var columnWidth = CGFloat(0)
-    @State var columnHeight = CGFloat(0)
+    @State var columnWidth = CGFloat(2 * assetsGutterSize)
+    @State var columnHeight = CGFloat(2 * assetsGutterSize)
     
     var body: some View {
-        LazyHStack(spacing: assetsGutterSize) {
-            GeometryReader { gr in
-                AssetView(asset: assets[0])
-            }
-            .frame(width: columnWidth, height: columnHeight)
-            .cornerRadius(assetsCornerRadius)
-            .clipped()
+        HStack(spacing: assetsGutterSize) {
+            AssetView(asset: assets[0])
+                .frame(width: columnWidth, height: columnHeight)
             
             VStack() {
-                AssetView(asset: assets[1])
+                AssetView(asset: assets[1], corners: [.topLeft, .topRight])
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
-                    .cornerRadius(assetsCornerRadius, corners: [.topLeft, .topRight])
-                    .clipped()
                 
-                AssetView(asset: assets[2])
+                AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight])
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
-                    .cornerRadius(assetsCornerRadius, corners: [.bottomLeft, .bottomRight])
-                    .clipped()
             }
             .frame(width: columnWidth, height: columnHeight)
-            .clipped()
-
-            GeometryReader { gr in
-                AssetView(asset: assets[0])
-            }
-            .frame(width: columnWidth, height: columnHeight)
-            .cornerRadius(assetsCornerRadius)
-            .clipped()
+            
+            AssetView(asset: assets[3])
+                .frame(width: columnWidth, height: columnHeight)
         }
         .frame(width: proxy.size.width, height: columnHeight)
         .onAppear {
@@ -258,7 +243,7 @@ struct MediaCapturedActivityView: View {
                 ForEach((0..<rows.count), id: \.self) { index in
                     switch rows[index] {
                     case .oneItem(let asset):
-                        OneItemAssetRowView(asset: asset)
+                        OneItemAssetRowView(asset: asset, proxy: proxy)
                     case .twoItems(let assets):
                         TwoItemsAssetRowView(assets: assets, proxy: proxy)
                     case .threeItems(let assets):
@@ -291,7 +276,7 @@ struct MediaCapturedActivityView: View {
             
             if isPreview {
                 dateString = Date.now.formatted(.dateTime.day().month().year())
-                array = (Array(0...18).map({ _ in previewableAsset(asset: PHAsset())}))
+                array = (Array(0...3).map({ _ in previewableAsset(asset: PHAsset())}))
             }
             
             // Layout
@@ -338,14 +323,6 @@ struct ActivityView: View {
 
 struct ActivitiesView_Previews: PreviewProvider {
     static var previews: some View {
-        let imageManager = PHCachingImageManager()
-        
-//        Group {
-//            GeometryReader { proxy in
-//                ActivityView(activity: Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: ["12","23"]), startTime: Date.now), imageManager: imageManager, proxy: proxy)
-//                ActivityView(activity: Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now), imageManager: imageManager, proxy: proxy)
-//            }
-//        }
         ActivitiesView()
         .previewLayout(.sizeThatFits)
     }
@@ -378,7 +355,6 @@ struct ActivitiesView: View {
                     .foregroundColor(Color("colorDarkGray"))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                //.padding(EdgeInsets(top: getSafeAreaTop(), leading: 0, bottom: 8, trailing: 0))
                 
                 Button(action: {
                     self.onCameraButton?()
@@ -403,42 +379,12 @@ struct ActivitiesView: View {
         }
         .padding()
             .onAppear(perform: {
-                
                 if isPreview {
-                    Activities.shared.activities.append(Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: ["12","23"]), startTime: Date.now))
+                    Activities.shared.activities.append(Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: []), startTime: Date.now))
                     Activities.shared.activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
                 }
-                //        Group {
-                //            GeometryReader { proxy in
-                //                ActivityView(activity: , imageManager: imageManager, proxy: proxy)
-                //                ActivityView(activity: Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now), imageManager: imageManager, proxy: proxy)
-                //            }
-                //        }
-                
-                //                var activities: [Activity] = []
-                //
-                //                let allPhotosOptions = PHFetchOptions()
-                //                allPhotosOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
-                //                let allPhotos = PHAsset.fetchAssets(with: allPhotosOptions)
-                //                if allPhotos.count > 0 {
-                //                    var array: [PHAsset] = []
-                //                    allPhotos.enumerateObjects { asset, index, stop in
-                //                        if index > 15 {
-                //                            stop.pointee = true
-                //                            return
-                //                        }
-                //                        array.append(asset)
-                //                        if index == 4 || index == 8 || index == 10 || index == 15 {
-                //                            activities.append(Activity(id: array[0].localIdentifier, type: .mediaCaptured(mediaAssetIdentifiers: array.map({$0.localIdentifier})), startTime: array[0].creationDate!))
-                //                            activities.append(Activity(id: ("share123" + array.last!.localIdentifier), type: .mediaShared(hash: "123"), startTime: array.last!.creationDate! + 1))
-                //                            array = []
-                //                        }
-                //                    }
-                //                }
-                //                self.activities.activities = activities
                 self.activities.load()
                 print("Loaded \(self.activities.activities.count) activities")
-                //                self.activities.objectWillChange.send()
             })
     }
 }
@@ -473,11 +419,11 @@ struct RoundedCorner: Shape {
 ///
 ///
 private struct OnAssetTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((PHAsset) -> Void)? = nil
+    static let defaultValue: ((String) -> Void)? = nil
 }
 
 private struct OnAssetLongTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((PHAsset) -> Void)? = nil
+    static let defaultValue: ((String) -> Void)? = nil
 }
 
 private struct SelectedAssetIdentifiersEnvironmentKey: EnvironmentKey {
@@ -490,12 +436,12 @@ extension EnvironmentValues {
         set { self[SelectedAssetIdentifiersEnvironmentKey.self] = newValue }
     }
     
-    var onAssetTapped: ((PHAsset) -> Void)? {
+    var onAssetTapped: ((String) -> Void)? {
         get { self[OnAssetTappedEnvironmentKey.self] }
         set { self[OnAssetTappedEnvironmentKey.self] = newValue }
     }
     
-    var onAssetLongTapped: ((PHAsset) -> Void)? {
+    var onAssetLongTapped: ((String) -> Void)? {
         get { self[OnAssetLongTappedEnvironmentKey.self] }
         set { self[OnAssetLongTappedEnvironmentKey.self] = newValue }
     }

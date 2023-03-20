@@ -123,15 +123,16 @@ struct ContentView: View {
                                 .zIndex(0)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .environment(\.onAssetTapped, { asset in
-                                    print("Tapped asset!!!")
+                                    print("Tapped asset!!! \(asset)")
                                 })
                                 .environment(\.onAssetLongTapped, { asset in
-                                    if self.selectedAssets.contains(asset.localIdentifier) {
+                                    print("Long tap: \(asset)")
+                                    if self.selectedAssets.contains(asset) {
                                         self.selectedAssets.removeAll(where: {e in
-                                            e == asset.localIdentifier
+                                            e == asset
                                         })
                                     } else {
-                                        self.selectedAssets.append(asset.localIdentifier)
+                                        self.selectedAssets.append(asset)
                                     }
                                 })
                                 .environment(\.selectedAssetIdentifiers, self.selectedAssets)
