@@ -46,14 +46,17 @@ struct AssetView: View {
     
     var body: some View {
         if let thumbnail = asset.thumbnail {
-            Image(uiImage: thumbnail).resizable().scaledToFill()
-                .clipped()
-                .onTapGesture {
-                    self.onAssetTapped?(self.asset.asset)
-                }
-                .onLongPressGesture {
-                    self.onAssetLongTapped?(self.asset.asset)
-                }
+            GeometryReader { gr in
+                Image(uiImage: thumbnail).resizable().scaledToFill()
+                    .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                    .clipped()
+                    .onTapGesture {
+                        self.onAssetTapped?(self.asset.asset)
+                    }
+                    .onLongPressGesture {
+                        self.onAssetLongTapped?(self.asset.asset)
+                    }
+            }
         } else {
             ProgressView()
                 .onAppear {
@@ -115,108 +118,90 @@ struct TwoItemsAssetRowView: View {
 
 struct ThreeItemsAssetRowView: View {
     @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
-
+    
     let assets: [PreviewableAsset]
     var proxy:GeometryProxy
+    
+    @State var column1 = CGFloat(0)
+    @State var column2Width = CGFloat(0)
+    @State var column2Height = CGFloat(0)
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
             GeometryReader { gr in
-                ZStack(alignment: .center) {
-                    AssetView(asset: assets[0])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                AssetView(asset: assets[0])
             }
-            .frame(width: proxy.size.width * 0.66)
+            .frame(width: column1, height: column2Height)
             .cornerRadius(assetsCornerRadius)
             .clipped()
-
+            
             VStack() {
-                GeometryReader { gr in
-                    ZStack(alignment: .center) {
-                        AssetView(asset: assets[1])
-                    }
-                    .frame(height: gr.size.width)
-                    .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
-                }
-                .aspectRatio(1, contentMode: .fit)
-                .cornerRadius(assetsCornerRadius)
-                .clipped()
-
-                GeometryReader { gr in
-                    ZStack(alignment: .center) {
-                        AssetView(asset: assets[2])
-                    }
-                    .frame(height: gr.size.width)
-                    .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
-                }
-                .aspectRatio(1, contentMode: .fit)
-                .cornerRadius(assetsCornerRadius)
-                .clipped()
+                AssetView(asset: assets[1])
+                    .frame(height: column2Width)
+                    .cornerRadius(assetsCornerRadius)
+                    .clipped()
+                
+                AssetView(asset: assets[2])
+                    .frame(height: column2Width)
+                    .cornerRadius(assetsCornerRadius)
+                    .clipped()
             }
+            .frame(width: column2Width)
+            .clipped()
         }
-        .frame(width: proxy.size.width, height: 0.34 * proxy.size.width * 2)
+        .frame(width: proxy.size.width, height: column2Height)
+        .onAppear {
+            column2Width = (proxy.size.width - 2 * assetsGutterSize) / 3
+            column1 = proxy.size.width - column2Width - assetsGutterSize
+            column2Height = 2 * column2Width + assetsGutterSize
+        }
     }
 }
 
 struct FourItemsAssetRowView: View {
-    let assets: [PreviewableAsset]
+    @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
     
-    private let threeColumnGrid = [
-        GridItem(.flexible(minimum: 40)),
-        GridItem(.flexible(minimum: 40)),
-        GridItem(.flexible(minimum: 40)),
-    ]
+    let assets: [PreviewableAsset]
+    var proxy:GeometryProxy
+    
+    @State var columnWidth = CGFloat(0)
+    @State var columnHeight = CGFloat(0)
     
     var body: some View {
-        LazyVGrid(columns: threeColumnGrid, alignment: .center) {
+        LazyHStack(spacing: assetsGutterSize) {
             GeometryReader { gr in
-                ZStack(alignment: .center) {
-                    AssetView(asset: assets[0])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                AssetView(asset: assets[0])
             }
+            .frame(width: columnWidth, height: columnHeight)
             .cornerRadius(assetsCornerRadius)
             .clipped()
-            .aspectRatio(1, contentMode: .fit)
             
-            GeometryReader { gr in
-                VStack(spacing: assetsGutterSize / 2) {
-                    ZStack(alignment: .center) {
-                        AssetView(asset: assets[1])
-                    }
-                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                    .background(assetsBackground)
+            VStack() {
+                AssetView(asset: assets[1])
+                    .frame(height: (columnHeight - assetsGutterSize) / 2)
                     .cornerRadius(assetsCornerRadius, corners: [.topLeft, .topRight])
-                    ZStack(alignment: .center) {
-                        AssetView(asset: assets[2])
-                    }
-                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                    .background(assetsBackground)
+                    .clipped()
+                
+                AssetView(asset: assets[2])
+                    .frame(height: (columnHeight - assetsGutterSize) / 2)
                     .cornerRadius(assetsCornerRadius, corners: [.bottomLeft, .bottomRight])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                    .clipped()
             }
+            .frame(width: columnWidth, height: columnHeight)
             .clipped()
-            .aspectRatio(1, contentMode: .fit)
-            
-            
+
             GeometryReader { gr in
-                ZStack(alignment: .center) {
-                    AssetView(asset: assets[3])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                AssetView(asset: assets[0])
             }
+            .frame(width: columnWidth, height: columnHeight)
             .cornerRadius(assetsCornerRadius)
             .clipped()
-            .aspectRatio(1, contentMode: .fit)
         }
-        .aspectRatio(1 / 3, contentMode: .fit)
-        .clipped()
+        .frame(width: proxy.size.width, height: columnHeight)
+        .onAppear {
+            columnWidth = (proxy.size.width - 2 * assetsGutterSize) / 3
+            columnHeight = columnWidth
+        }
     }
 }
 
@@ -234,7 +219,7 @@ struct MediaCapturedActivityView: View {
     
     func previewableAsset(asset: PHAsset) -> PreviewableAsset {
         if isPreview {
-            let names = ["img_home-on", "img_home-off", "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
+            let names = ["img_home-on", "img_home-off"] //, "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
             let randomIndex = Int.random(in: 0..<names.count)
             return PreviewableAsset(asset: asset, loadPreview: { callback in
                 callback(UIImage(named: names[randomIndex]))
@@ -279,7 +264,7 @@ struct MediaCapturedActivityView: View {
                     case .threeItems(let assets):
                         ThreeItemsAssetRowView(assets: assets, proxy: proxy)
                     case .fourItems(let assets):
-                        FourItemsAssetRowView(assets: assets)
+                        FourItemsAssetRowView(assets: assets, proxy: proxy)
                     }
                 }
             }
