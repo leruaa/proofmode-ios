@@ -130,11 +130,10 @@ struct ContentView: View {
                                 .environment(\.onAssetLongTapped, { asset in
                                     print("Long tap: \(asset)")
                                     if self.selectedAssets.contains(where: { a in
-                                        a.asset.localIdentifier == asset.asset.localIdentifier
-                                        
+                                        a.uniqueIdentifier == asset.uniqueIdentifier
                                     }) {
                                         self.selectedAssets.removeAll(where: { a in
-                                            a.asset.localIdentifier == asset.asset.localIdentifier
+                                            a.uniqueIdentifier == asset.uniqueIdentifier
                                         })
                                     } else {
                                         self.selectedAssets.append(asset)
@@ -276,7 +275,7 @@ struct ContentView: View {
                             // Save to activity log
                             var assetIdentifiers: [String] = []
                             cameraItems.forEach { cameraItem in
-                                if let identifier = cameraItem.mediaItem?.asset?.localIdentifier {
+                                if let identifier = cameraItem.asset?.localIdentifier {
                                     assetIdentifiers.append(identifier)
                                 }
                             }
@@ -371,7 +370,7 @@ struct ContentView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        let cameraItems = CameraItems(cameraItems: [CameraItem(data: nil, url: nil)])
+        let cameraItems = CameraItems(cameraItems: [])
         return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
             .environmentObject(cameraItems)
     }

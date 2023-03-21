@@ -8,7 +8,8 @@
 import SwiftUI
 import Foundation
 
-public struct Activity: Identifiable, Codable {
+public struct Activity: Identifiable, Codable, Equatable {
+    
     public var id: String
     
     var type: ActivityType
@@ -18,7 +19,11 @@ public struct Activity: Identifiable, Codable {
     enum CodingKeys: String, CodingKey {
         case id, type, startTime, endTime
     }
-    
+
+    public static func == (lhs: Activity, rhs: Activity) -> Bool {
+        return lhs.id == rhs.id
+    }
+
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: CodingKeys.id)
@@ -82,8 +87,17 @@ public enum ActivityError: Error {
 class Activities: ObservableObject {
     static let shared = Activities()
     
-    private var loaded = false
+    @Published var loaded = false
     @Published var activities: [Activity] = []
+   
+    init() {
+        if EnvironmentValues.gIsPreview {
+            Activities.shared.activities.append(Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: []), startTime: Date.now))
+            Activities.shared.activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
+        }
+        self.load()
+        print("Loaded \(self.activities.count) activities")
+    }
     
     func getDocumentsDirectory() -> URL {
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)

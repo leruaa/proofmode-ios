@@ -38,6 +38,6 @@ struct SingleAssetView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .navigationTitle(selectedAsset?.asset.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
+        .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
     }
 }

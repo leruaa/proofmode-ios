@@ -7,29 +7,11 @@
 
 import SwiftUI
 import Photos
+import LibProofMode
 
 private let assetsGutterSize = CGFloat(10)
 private let assetsCornerRadius = CGFloat(20)
 private let assetsBackground = Color.black.opacity(0.1)
-
-class PreviewableAsset: ObservableObject {
-    let asset: PHAsset
-    let loadPreview:( @escaping (UIImage?) -> Void) -> Void
-
-    @Published var thumbnail: UIImage?
-
-    init(asset: PHAsset, loadPreview: @escaping ( @escaping (UIImage?) -> Void) -> Void) {
-        self.asset = asset
-        self.loadPreview = loadPreview
-    }
-    
-    func load() {
-        loadPreview({ image in
-            self.thumbnail = image
-            self.objectWillChange.send()
-        })
-    }
-}
 
 enum CapturedAssetRow {
     case oneItem(asset: PreviewableAsset)
@@ -42,11 +24,11 @@ struct AssetView: View {
     @Environment(\.onAssetTapped) var onAssetTapped: ((PreviewableAsset) -> Void)?
     @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((PreviewableAsset) -> Void)?
     @Environment(\.selectedAssets) var selectedAssets: [PreviewableAsset]
-
-    @ObservedObject var asset: PreviewableAsset
+    
+    @StateObject var asset: PreviewableAsset
     
     @State var corners: UIRectCorner = .allCorners
-
+    
     var body: some View {
         GeometryReader { gr in
             ZStack(alignment: .center) {
@@ -64,7 +46,7 @@ struct AssetView: View {
                         .cornerRadius(assetsCornerRadius, corners: self.corners)
                         .clipped()
                 }
-                if asset.asset.mediaType == .video {
+                if asset.asset?.mediaType == .video {
                     Text("Video").foregroundColor(.white).disabled(true)
                 }
                 //Text(asset.asset.localIdentifier).foregroundColor(.white).disabled(true)
@@ -80,7 +62,7 @@ struct AssetView: View {
             .overlay(alignment: .center) {
                 RoundedCorner(radius: assetsCornerRadius - 4, corners: self.corners)
                     .stroke(selectedAssets.contains(where: { a in
-                        a.asset.localIdentifier == self.asset.asset.localIdentifier
+                        a.uniqueIdentifier == self.asset.uniqueIdentifier
                     }) ? .blue : .clear, lineWidth: 4)
                     .frame(width: gr.size.width - 4, height: gr.size.height - 4)
             }
@@ -140,9 +122,9 @@ struct ThreeItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-                AssetView(asset: assets[0])
-            .frame(width: column1, height: column2Height)
-
+            AssetView(asset: assets[0])
+                .frame(width: column1, height: column2Height)
+            
             
             VStack() {
                 AssetView(asset: assets[1])
@@ -196,10 +178,10 @@ struct FourItemsAssetRowView: View {
 
 struct MediaCapturedActivityView: View {
     @Environment(\.isPreview) var isPreview
-
+    
     var proxy:GeometryProxy
     let imageManager: PHCachingImageManager
-
+    
     @State var assetIdentifiers: [String]
     @State var dateString: String = ""
     @State var deletedItemsString: String = ""
@@ -230,7 +212,7 @@ struct MediaCapturedActivityView: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
-
+            
             if deletedItemsString != "" {
                 Text(deletedItemsString)
                     .font(.custom(Font.bodyFont, size: 18))
@@ -259,7 +241,7 @@ struct MediaCapturedActivityView: View {
         }
         .onAppear {
             let results = PHAsset.fetchAssets(withLocalIdentifiers: assetIdentifiers, options: nil)
-
+            
             
             // Set the title date string
             if let firstAsset = results.firstObject, let date = firstAsset.creationDate {
@@ -325,7 +307,7 @@ struct ActivityView: View {
 struct ActivitiesView_Previews: PreviewProvider {
     static var previews: some View {
         ActivitiesView()
-        .previewLayout(.sizeThatFits)
+            .previewLayout(.sizeThatFits)
     }
 }
 
@@ -333,6 +315,7 @@ struct ActivitiesView: View {
     @Environment(\.isPreview) var isPreview
     @ObservedObject private var activities: Activities = Activities.shared
     
+    @State var scrollToBottom: Bool = false
     var onCameraButton: (() -> Void)?
     
     let imageManager = PHCachingImageManager()
@@ -359,24 +342,33 @@ struct ActivitiesView: View {
             }
             
             GeometryReader { geometry in
-            ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(activities.activities) { item in
-                            ActivityView(activity: item, imageManager: imageManager, proxy: geometry)
+                ScrollViewReader { scrollView in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(activities.activities, id: \.id) { item in
+                                ActivityView(activity: item, imageManager: imageManager, proxy: geometry).id("act" + item.id)
+                            }
+                            Spacer().id("bottomMarker")
+                        }
+                    }
+                    .onChange(of: scrollToBottom) { newValue in
+                        if newValue {
+                            self.scrollToBottom = false
+                            withAnimation(Animation.linear(duration: 0.0)) {
+                                scrollView.scrollTo("bottomMarker", anchor: .bottom)
+                            }
                         }
                     }
                 }
             }
         }
         .padding()
-            .onAppear(perform: {
-                if isPreview {
-                    Activities.shared.activities.append(Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: []), startTime: Date.now))
-                    Activities.shared.activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
-                }
-                self.activities.load()
-                print("Loaded \(self.activities.activities.count) activities")
-            })
+        .onAppear(perform: {
+            self.scrollToBottom = true
+        })
+        .onChange(of: activities.activities) { newValue in
+            self.scrollToBottom = true
+        }
     }
 }
 
@@ -406,7 +398,7 @@ struct RoundedCorner: Shape {
         return Path(path.cgPath)
     }
 }
- 
+
 ///
 ///
 private struct OnAssetTappedEnvironmentKey: EnvironmentKey {
