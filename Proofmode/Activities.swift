@@ -46,8 +46,8 @@ public struct Activity: Identifiable, Codable, Equatable {
     }
 }
 
-public enum ActivityType: Codable {
-    case mediaCaptured(mediaAssetIdentifiers: [String])
+enum ActivityType: Codable {
+    case mediaCaptured(assets: [PreviewableAsset])
     case mediaShared(hash: String)
     
     enum CodingKeys: String, CodingKey {
@@ -57,7 +57,7 @@ public enum ActivityType: Codable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let identifiers = try? container.decode([String].self, forKey: CodingKeys.capture) {
-            self = .mediaCaptured(mediaAssetIdentifiers: identifiers)
+            self = .mediaCaptured(assets: identifiers.map(Pre))
             return
         }
         if let hash = try? container.decode(String.self, forKey: CodingKeys.share) {

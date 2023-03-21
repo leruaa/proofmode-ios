@@ -85,32 +85,25 @@ struct TwoItemsAssetRowView: View {
     let assets: [PreviewableAsset]
     var proxy:GeometryProxy
     
+    @State var columnWidth = CGFloat(0)
+    @State var columnHeight = CGFloat(0)
+    
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            GeometryReader { gr in
-                ZStack(alignment: .center) {
-                    AssetView(asset: assets[0])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
-            }
-            .frame(width: proxy.size.width * 0.5)
-            .cornerRadius(assetsCornerRadius)
-            .clipped()
+            AssetView(asset: assets[0])
+                .frame(width: columnWidth, height: columnHeight)
             
-            GeometryReader { gr in
-                ZStack(alignment: .center) {
-                    AssetView(asset: assets[1])
-                }
-                .frame(height: gr.size.width)
-                .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
-            }
-            .frame(width: proxy.size.width * 0.5)
-            .cornerRadius(assetsCornerRadius)
-            .clipped()
+            AssetView(asset: assets[1])
+                .frame(width: columnWidth, height: columnHeight)
+            
         }
-        .frame(width: proxy.size.width, height: 0.5 * proxy.size.width)
-    }}
+        .frame(width: proxy.size.width, height: columnHeight)
+        .onAppear {
+            columnWidth = (proxy.size.width - assetsGutterSize) / 2
+            columnHeight = columnWidth
+        }
+    }
+}
 
 struct ThreeItemsAssetRowView: View {
     let assets: [PreviewableAsset]

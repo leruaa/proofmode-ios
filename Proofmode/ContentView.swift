@@ -275,8 +275,10 @@ struct ContentView: View {
                             // Save to activity log
                             var assetIdentifiers: [String] = []
                             cameraItems.forEach { cameraItem in
-                                if let identifier = cameraItem.asset?.localIdentifier {
+                                if let identifier = cameraItem.localAssetIdentifier {
                                     assetIdentifiers.append(identifier)
+                                } else {
+                                    print("Ignore, no identifier yet")
                                 }
                             }
                             let activity = Activity(id: Date.now.description, type: .mediaCaptured(mediaAssetIdentifiers: assetIdentifiers), startTime: Date.now)
