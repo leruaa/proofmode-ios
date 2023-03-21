@@ -82,6 +82,7 @@ public enum ActivityError: Error {
 class Activities: ObservableObject {
     static let shared = Activities()
     
+    private var loaded = false
     @Published var activities: [Activity] = []
     
     func getDocumentsDirectory() -> URL {
@@ -90,6 +91,7 @@ class Activities: ObservableObject {
     }
     
     func load() {
+        guard !loaded else { return }
         do {
             let url = getDocumentsDirectory().appendingPathComponent("activities.log")
             let data = try String(contentsOf: url, encoding: .utf8)
@@ -101,6 +103,7 @@ class Activities: ObservableObject {
                     self.activities.append(activity)
                 }
             }
+            self.loaded = true
         } catch {}
         self.consolidate()
         self.objectWillChange.send()

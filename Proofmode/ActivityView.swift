@@ -39,9 +39,9 @@ enum CapturedAssetRow {
 }
 
 struct AssetView: View {
-    @Environment(\.onAssetTapped) var onAssetTapped: ((String) -> Void)?
-    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((String) -> Void)?
-    @Environment(\.selectedAssetIdentifiers) var selectedAssetIdenfitiers: [String]
+    @Environment(\.onAssetTapped) var onAssetTapped: ((PreviewableAsset) -> Void)?
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((PreviewableAsset) -> Void)?
+    @Environment(\.selectedAssets) var selectedAssets: [PreviewableAsset]
 
     @ObservedObject var asset: PreviewableAsset
     
@@ -64,20 +64,24 @@ struct AssetView: View {
                         .cornerRadius(assetsCornerRadius, corners: self.corners)
                         .clipped()
                 }
-                
+                if asset.asset.mediaType == .video {
+                    Text("Video").foregroundColor(.white).disabled(true)
+                }
                 //Text(asset.asset.localIdentifier).foregroundColor(.white).disabled(true)
             }
             .clipped()
             .contentShape(Path(CGRect(x: 0, y: 0, width: gr.size.width, height: gr.size.height))) // See https://stackoverflow.com/questions/69979219/swiftui-tap-gesture-selecting-wrong-item
             .onTapGesture {
-                onAssetTapped?(asset.asset.localIdentifier)
+                onAssetTapped?(asset)
             }
             .onLongPressGesture {
-                onAssetLongTapped?(asset.asset.localIdentifier)
+                onAssetLongTapped?(asset)
             }
             .overlay(alignment: .center) {
                 RoundedCorner(radius: assetsCornerRadius - 4, corners: self.corners)
-                    .stroke(selectedAssetIdenfitiers.contains(self.asset.asset.localIdentifier) ? .blue : .clear, lineWidth: 4)
+                    .stroke(selectedAssets.contains(where: { a in
+                        a.asset.localIdentifier == self.asset.asset.localIdentifier
+                    }) ? .blue : .clear, lineWidth: 4)
                     .frame(width: gr.size.width - 4, height: gr.size.height - 4)
             }
         }
@@ -194,10 +198,9 @@ struct MediaCapturedActivityView: View {
     @Environment(\.isPreview) var isPreview
 
     var proxy:GeometryProxy
-
-    let assetIdentifiers: [String]
     let imageManager: PHCachingImageManager
 
+    @State var assetIdentifiers: [String]
     @State var dateString: String = ""
     @State var deletedItemsString: String = ""
     @State var rows: [CapturedAssetRow]
@@ -267,7 +270,6 @@ struct MediaCapturedActivityView: View {
             if results.count != assetIdentifiers.count {
                 deletedItemsString = "\(assetIdentifiers.count - results.count) items were deleted"
             }
-
             
             var array: [PreviewableAsset] = []
             results.enumerateObjects { asset, index, stop in
@@ -309,12 +311,11 @@ struct ActivityView: View {
     let activity: Activity
     let imageManager: PHCachingImageManager
     var proxy:GeometryProxy
-    @State var thumbnail: UIImage?
     
     var body: some View {
         switch activity.type {
         case .mediaCaptured(mediaAssetIdentifiers: let assetIdentifiers):
-            MediaCapturedActivityView(proxy: proxy, assetIdentifiers: assetIdentifiers, imageManager: imageManager, rows: [])
+            MediaCapturedActivityView(proxy: proxy, imageManager: imageManager, assetIdentifiers: assetIdentifiers, rows: [])
         case .mediaShared(hash: let hash):
             Text("Media shared \(hash)")
         }
@@ -335,16 +336,6 @@ struct ActivitiesView: View {
     var onCameraButton: (() -> Void)?
     
     let imageManager = PHCachingImageManager()
-    
-    func getSafeAreaTop()->CGFloat{
-            let keyWindow = UIApplication.shared.connectedScenes
-                .filter({$0.activationState == .foregroundActive})
-                .map({$0 as? UIWindowScene})
-                .compactMap({$0})
-                .first?.windows
-                .filter({$0.isKeyWindow}).first
-            return keyWindow?.safeAreaInsets.top ?? 0
-        }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -419,29 +410,29 @@ struct RoundedCorner: Shape {
 ///
 ///
 private struct OnAssetTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((String) -> Void)? = nil
+    static let defaultValue: ((PreviewableAsset) -> Void)? = nil
 }
 
 private struct OnAssetLongTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((String) -> Void)? = nil
+    static let defaultValue: ((PreviewableAsset) -> Void)? = nil
 }
 
-private struct SelectedAssetIdentifiersEnvironmentKey: EnvironmentKey {
-    static let defaultValue: [String] = []
+private struct SelectedAssetsEnvironmentKey: EnvironmentKey {
+    static let defaultValue: [PreviewableAsset] = []
 }
 
 extension EnvironmentValues {
-    var selectedAssetIdentifiers: [String] {
-        get { self[SelectedAssetIdentifiersEnvironmentKey.self] }
-        set { self[SelectedAssetIdentifiersEnvironmentKey.self] = newValue }
+    var selectedAssets: [PreviewableAsset] {
+        get { self[SelectedAssetsEnvironmentKey.self] }
+        set { self[SelectedAssetsEnvironmentKey.self] = newValue }
     }
     
-    var onAssetTapped: ((String) -> Void)? {
+    var onAssetTapped: ((PreviewableAsset) -> Void)? {
         get { self[OnAssetTappedEnvironmentKey.self] }
         set { self[OnAssetTappedEnvironmentKey.self] = newValue }
     }
     
-    var onAssetLongTapped: ((String) -> Void)? {
+    var onAssetLongTapped: ((PreviewableAsset) -> Void)? {
         get { self[OnAssetLongTappedEnvironmentKey.self] }
         set { self[OnAssetLongTappedEnvironmentKey.self] = newValue }
     }

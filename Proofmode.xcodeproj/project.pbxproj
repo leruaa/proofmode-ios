@@ -36,6 +36,7 @@
 		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
 		927D53B925260425000429BA /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53B825260425000429BA /* ShareSheet.swift */; };
+		9296885F29C8C340004F04FD /* SingleAssetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296885E29C8C340004F04FD /* SingleAssetView.swift */; };
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2929700C6F00F268EE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296FA1B2970018300F268EE /* ShareViewController.swift */; };
@@ -145,6 +146,7 @@
 		927D53B825260425000429BA /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
 		92838AD229A8F29F00C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		92838AD329A8F2A000C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/MainInterface.strings; sourceTree = "<group>"; };
+		9296885E29C8C340004F04FD /* SingleAssetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleAssetView.swift; sourceTree = "<group>"; };
 		9296FA192970018300F268EE /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 				9210218624BEFA87006E597F /* Preview Content */,
 				9264285B29A8F9C90089C7DA /* ActivityView.swift */,
 				9251B0B329ACA33A00D936C8 /* Activities.swift */,
+				9296885E29C8C340004F04FD /* SingleAssetView.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -715,6 +718,7 @@
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
 				9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
+				9296885F29C8C340004F04FD /* SingleAssetView.swift in Sources */,
 				92BEB3A224CACF990086312F /* GenerateProofView.swift in Sources */,
 				9210219524BF13A1006E597F /* MainView.swift in Sources */,
 				9210218324BEFA7F006E597F /* ContentView.swift in Sources */,

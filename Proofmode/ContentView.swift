@@ -83,7 +83,8 @@ struct ContentView: View {
     }
     @State var showSomeFailedAlert: Bool = false
     @State var showAllFailedAlert: Bool = false
-    @State var selectedAssets: [String] = []
+    @State var selectedAsset: PreviewableAsset? = nil
+    @State var selectedAssets: [PreviewableAsset] = []
     
     var body: some View {
         let drag = DragGesture()
@@ -123,19 +124,23 @@ struct ContentView: View {
                                 .zIndex(0)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .environment(\.onAssetTapped, { asset in
-                                    print("Tapped asset!!! \(asset)")
+                                    self.selectedAsset = asset
+                                    self.currentScreenObject.setScreen(screen: "SingleAssetView")
                                 })
                                 .environment(\.onAssetLongTapped, { asset in
                                     print("Long tap: \(asset)")
-                                    if self.selectedAssets.contains(asset) {
-                                        self.selectedAssets.removeAll(where: {e in
-                                            e == asset
+                                    if self.selectedAssets.contains(where: { a in
+                                        a.asset.localIdentifier == asset.asset.localIdentifier
+                                        
+                                    }) {
+                                        self.selectedAssets.removeAll(where: { a in
+                                            a.asset.localIdentifier == asset.asset.localIdentifier
                                         })
                                     } else {
                                         self.selectedAssets.append(asset)
                                     }
                                 })
-                                .environment(\.selectedAssetIdentifiers, self.selectedAssets)
+                                .environment(\.selectedAssets, self.selectedAssets)
                         }
                         
                         if self.showDrawer {
@@ -162,6 +167,9 @@ struct ContentView: View {
                         NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
+                        NavigationLink(destination: SingleAssetView(selectedAsset: self.selectedAsset), tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
+                            EmptyView()
+                        }
                         NavigationLink(destination: ActivitiesView(onCameraButton: {
                             print("Show camera")
                             self.showCamera = true
@@ -174,9 +182,9 @@ struct ContentView: View {
                         NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-                        NavigationLink(destination: GenerateProofView().environmentObject(self.mediaItems).environmentObject(self.cameraItems), tag: "GenerateProofView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
+//                        NavigationLink(destination: GenerateProofView().environmentObject(self.mediaItems).environmentObject(self.cameraItems), tag: "GenerateProofView", selection: self.$currentScreenObject.currentScreen) {
+//                            EmptyView()
+//                        }
                         NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
