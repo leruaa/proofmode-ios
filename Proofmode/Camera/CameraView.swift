@@ -8,6 +8,7 @@
 import SwiftUI
 import CameraManager
 import Photos
+import LibProofMode
 
 struct CameraView: View {
     var onDone: (([CameraItem]) -> Void)
@@ -22,6 +23,7 @@ struct CameraView: View {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager)
                 CameraOverlayView(onItemCaptured: { cameraItem in
+                    print("On item captured \(cameraItems.cameraItems.count)")
                     cameraItems.cameraItems.append(cameraItem)
                 }, cameraManager: cameraManager)
             } else {
@@ -65,6 +67,7 @@ struct CameraView: View {
                     }
                     Spacer()
                     Button(action: {
+                        print("Closing camera")
                         onDone(self.cameraItems.cameraItems)
                     }) {
                         Text("Done")
@@ -292,11 +295,13 @@ struct CameraOverlayView: View {
                                     self.cameraManager.isProcessing = true
                                     self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                         if let url = videoURL, error == nil {
-                                            let cameraItem = CameraItem(data: nil, url: url)
-                                            onItemCaptured(cameraItem)
+                                            let cameraItem = CameraItem(mediaUrl: url)
+                                                DispatchQueue.main.async {
+                                                    self.onItemCaptured(cameraItem)
+                                                    self.cameraManager.isProcessing = false
+                                                    self.cameraManager.update()
+                                            }
                                         }
-                                        self.cameraManager.isProcessing = false
-                                        self.cameraManager.update()
                                     }
                                     self.cameraManager.isRecording = false
                                     self.cameraManager.update()
@@ -336,15 +341,23 @@ struct CameraOverlayView: View {
                                 self.cameraManager.cameraManager.capturePictureDataWithCompletion { (result:CaptureResult) in
                                     switch result {
                                     case let .success(content):
+                                        print("Captured image")
                                         if let data = content.asData {
-                                            let cameraItem = CameraItem(data: data, url: nil)
-                                            onItemCaptured(cameraItem)
+                                            let cameraItem = CameraItem(mediaData: data)
+                                            
+                                                DispatchQueue.main.async {
+                                                    self.onItemCaptured(cameraItem)
+                                                    self.cameraManager.isProcessing = false
+                                                    self.cameraManager.update()
+                                                
+                                            }
                                         }
                                         
-                                    case .failure: break
+                                    case .failure:
+                                        self.cameraManager.isProcessing = false
+                                        self.cameraManager.update()
+                                        break
                                     }
-                                    self.cameraManager.isProcessing = false
-                                    self.cameraManager.update()
                                 }
                                 self.cameraManager.update()
                             }) {
@@ -357,7 +370,9 @@ struct CameraOverlayView: View {
                                         .background(.white).cornerRadius(20)
                                         .frame(width: 40, height: 40)
                                 }
-                            }.frame(maxWidth: .infinity)
+                            }
+                            .disabled(cameraManager.isProcessing)
+                            .frame(maxWidth: .infinity)
                         }
                         Spacer()
                         Button(action: {

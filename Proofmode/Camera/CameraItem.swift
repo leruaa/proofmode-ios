@@ -9,86 +9,95 @@ import SwiftUI
 import Photos
 import LibProofMode
 
-class CameraItem: ObservableObject, Identifiable {
-    @Published var selected: Bool = true
-    @Published var thumbnailImage: UIImage?
+enum CameraItemState {
+    case initial
+    case saving
+    case savedToLibrary(String)
+    case failed(String)
+    case deleted(String)
+}
 
-    let data: Data?
-    let url: URL?
-    
-    // Saving and converting to mediaItem can take some time, so use a semaphore to indicate completeness.
-    var mediaItem: MediaItem?
-    var mediaItemFailed: Bool
-    var mediaItemSemaphore: DispatchSemaphore = DispatchSemaphore(value: 0)
-    
-    init(data: Data?, url: URL?) {
-        self.data = data
-        self.url = url
-        self.mediaItemFailed = false
-        toMediaItem { mediaItem in
-            self.mediaItem = mediaItem
-            self.mediaItemFailed = (mediaItem == nil)
-            self.mediaItemSemaphore.signal()
+class CameraItem: MediaItem, ObservableObject, Identifiable {
+    var state: CameraItemState = .initial {
+        didSet(value) {
+            switch value {
+            case .savedToLibrary(_):
+                // Saved, now generate proof!
+                Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions())
+            default: break
+            }
         }
     }
 
-    func asMediaItem() -> MediaItem? {
-        let result = mediaItemSemaphore.wait(timeout: .now().advanced(by: .seconds(30)))
-        if result == .timedOut {
-            return nil
+    var localAssetIdentifier: String? = nil
+    
+    init(assetIdentifier: String) {
+        let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
+        if let first = results.firstObject {
+            super.init(asset: first)
+        } else {
+            state = .deleted(assetIdentifier)
+            super.init(mediaData: Data())
         }
-        return self.mediaItem
     }
+    
+    override init(asset: PHAsset) {
+        self.localAssetIdentifier = asset.localIdentifier
+        super.init(asset: asset)
+    }
+    
+    override init(mediaData: Data, mediaType: UTType? = nil, modifiedDate: Date? = nil) {
+        super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
+        self.save()
+    }
+
+    override init(mediaUrl: URL, mediaType: UTType? = nil) {
+        super.init(mediaUrl: mediaUrl, mediaType: mediaType)
+        self.save()
+    }
+    
     /**
-        If we have write access to the photo library, save there and return a media item pointing to the asset.
-        Otherwise, just use the data captured from the camera.
+        If we have write access to the photo library, save there.
      */
-    private func toMediaItem(completion:@escaping (MediaItem?) -> Void) {
+    func save() {
+        self.state = .saving
         if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized {
-            self.toMediaItemViaLibrary(completion: completion)
+            self.saveToLibrary()
         } else if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .notDetermined {
             // Ask the user
             PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
                 if status == .authorized {
-                    self.toMediaItemViaLibrary(completion: completion)
+                    self.saveToLibrary()
                 } else {
-                    self.toMediaItemViaCapturedData(completion: completion)
+                    self.state = .failed("No photo library access")
                 }
             }
         } else {
-            self.toMediaItemViaCapturedData(completion: completion)
+            self.state = .failed("No photo library access")
         }
     }
     
-    private func toMediaItemViaCapturedData(completion:@escaping (MediaItem?) -> Void) {
-        if let data = self.data {
-            completion(MediaItem(mediaData: data, mediaType: UTType.image, modifiedDate: Date.now))
-        } else if let url = self.url {
-            completion(MediaItem(mediaUrl: url, mediaType: UTType.movie))
-        } else {
-            completion(nil)
-        }
-    }
-    
-    private func toMediaItemViaLibrary(completion:@escaping (MediaItem?) -> Void) {
+    private func saveToLibrary() {
         if let data = self.data, let image = UIImage(data: data) {
             storeImage(image: image) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
-                    completion(MediaItem(asset: asset))
+                    self.asset = asset
+                    self.state = .savedToLibrary(assetIdentifier)
                 } else {
-                    self.toMediaItemViaCapturedData(completion: completion) // Default to data
+                    self.state = .failed("Failed to save")
                 }
             }
-        } else if let url = self.url {
+        } else if let url = self.mediaUrl {
             storeVideo(video: url) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
-                    completion(MediaItem(asset: asset))
+                    self.asset = asset
+                    self.state = .savedToLibrary(assetIdentifier)
                 } else {
-                    self.toMediaItemViaCapturedData(completion: completion) // Default to data
-                }
+                    self.state = .failed("Failed to save")
+               }
             }
         } else {
-            toMediaItemViaCapturedData(completion: completion) // Default to data
+            self.state = .failed("No input data")
         }
     }
     
@@ -98,6 +107,7 @@ class CameraItem: ObservableObject, Identifiable {
         PHPhotoLibrary.shared().performChanges({
             let request = PHAssetChangeRequest.creationRequestForAsset(from: image)
             createdObject = request.placeholderForCreatedAsset
+            self.localAssetIdentifier = createdObject?.localIdentifier
         }) { saved, error in
             completion(saved ? createdObject?.localIdentifier : nil)
         }
@@ -109,6 +119,7 @@ class CameraItem: ObservableObject, Identifiable {
         PHPhotoLibrary.shared().performChanges({
             let request = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: video)
             createdObject = request?.placeholderForCreatedAsset
+            self.localAssetIdentifier = createdObject?.localIdentifier
         }) { saved, error in
             completion(saved ? createdObject?.localIdentifier : nil)
         }

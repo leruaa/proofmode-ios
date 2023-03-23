@@ -64,58 +64,58 @@ struct GenerateProofView: View {
     }
     
     func saveCameraItems() {
-        // Start by saving the camera items
-        self.statusText = ""
-        let unsavedCameraItems = self.cameraItems.cameraItems.filter({ cameraItem in
-            return cameraItem.mediaItem == nil && !cameraItem.mediaItemFailed
-        })
-        if unsavedCameraItems.count > 0 {
-            operationText = "Saving media"
-            
-            // Start by saving
-            var items:[MediaItem] = []
-            DispatchQueue.global().async {
-                let operationQueue = OperationQueue()
-                operationQueue.maxConcurrentOperationCount = 1 // Serial, important since we use a semaphore
-                var countDone = 0
-                var countFailed = 0
-                let operations = unsavedCameraItems.map { cameraItem in
-                    return BlockOperation {
-                        if let item = cameraItem.asMediaItem() {
-                            items.append(item)
-                            countDone += 1
-                        } else {
-                            countFailed += 1
-                        }
-                        if countFailed > 0 {
-                            self.statusText = "\(countDone + countFailed) of \(self.cameraItems.cameraItems.count) (\(countFailed) failed)"
-                        } else {
-                            self.statusText = "\(countDone) of \(cameraItems.cameraItems.count)"
-                        }
-                    }
-                }
-                operationQueue.addOperations(operations, waitUntilFinished: true)
-                DispatchQueue.main.async {
-                    self.mediaItems.mediaItems = self.cameraItems.cameraItems.filter({ cameraItem in
-                        return cameraItem.mediaItem != nil
-                    }).map({ cameraItem in
-                        return cameraItem.mediaItem!
-                    })
-                    buildProof()
-                }
-            }
-        } else if self.cameraItems.cameraItems.count > 0 {
-            // All camera items processed.
-            self.mediaItems.mediaItems = self.cameraItems.cameraItems.filter({ cameraItem in
-                return cameraItem.mediaItem != nil
-            }).map({ cameraItem in
-                return cameraItem.mediaItem!
-            })
-            buildProof()
-        } else {
-            // No camera items given, jump straight to buildProof
-            buildProof()
-        }
+//        // Start by saving the camera items
+//        self.statusText = ""
+//        let unsavedCameraItems = self.cameraItems.cameraItems.filter({ cameraItem in
+//            return cameraItem.mediaItem == nil //&& !cameraItem.mediaItemFailed
+//        })
+//        if unsavedCameraItems.count > 0 {
+//            operationText = "Saving media"
+//
+//            // Start by saving
+//            var items:[MediaItem] = []
+//            DispatchQueue.global().async {
+//                let operationQueue = OperationQueue()
+//                operationQueue.maxConcurrentOperationCount = 1 // Serial, important since we use a semaphore
+//                var countDone = 0
+//                var countFailed = 0
+//                let operations = unsavedCameraItems.map { cameraItem in
+//                    return BlockOperation {
+////                        if let item = cameraItem.asMediaItem() {
+////                            items.append(item)
+////                            countDone += 1
+////                        } else {
+////                            countFailed += 1
+////                        }
+////                        if countFailed > 0 {
+////                            self.statusText = "\(countDone + countFailed) of \(self.cameraItems.cameraItems.count) (\(countFailed) failed)"
+////                        } else {
+////                            self.statusText = "\(countDone) of \(cameraItems.cameraItems.count)"
+////                        }
+//                    }
+//                }
+//                operationQueue.addOperations(operations, waitUntilFinished: true)
+//                DispatchQueue.main.async {
+//                    self.mediaItems.mediaItems = self.cameraItems.cameraItems.filter({ cameraItem in
+//                        return cameraItem.mediaItem != nil
+//                    }).map({ cameraItem in
+//                        return cameraItem.mediaItem!
+//                    })
+//                    buildProof()
+//                }
+//            }
+//        } else if self.cameraItems.cameraItems.count > 0 {
+//            // All camera items processed.
+////            self.mediaItems.mediaItems = self.cameraItems.cameraItems.filter({ cameraItem in
+////                return cameraItem.mediaItem != nil
+////            }).map({ cameraItem in
+////                return cameraItem.mediaItem!
+////            })
+//            buildProof()
+//        } else {
+//            // No camera items given, jump straight to buildProof
+//            buildProof()
+//        }
     }
     
     func buildProof() {
