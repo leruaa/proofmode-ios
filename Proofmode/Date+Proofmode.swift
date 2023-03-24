@@ -18,4 +18,13 @@ extension Date {
     func isFromLatestDay() -> Bool {
         return self.timeIntervalSinceNow <= 60 * 60 * 24
     }
+    
+    func displayFormatted() -> String {
+        if self.isToday() {
+            return "Today \(self.formatted(.dateTime.hour().minute()))"
+        } else if self.isFromLatestDay() {
+            return "Yesterday \(self.formatted(.dateTime.hour().minute()))"
+        }
+        return self.formatted(.dateTime.day().month().year())
+    }
 }
