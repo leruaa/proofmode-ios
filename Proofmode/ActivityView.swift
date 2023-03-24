@@ -13,38 +13,56 @@ private let assetsGutterSize = CGFloat(10)
 private let assetsCornerRadius = CGFloat(20)
 private let assetsBackground = Color.black.opacity(0.1)
 
+class ThumbnailManager {
+    let imageManager = PHCachingImageManager()
+    
+    func load(item: CameraItem) -> UIImage? {
+        return UIImage(named: "img_home-on")
+    }
+    
+    func unload(item: CameraItem) -> Void {
+        
+    }
+}
+
 enum CapturedAssetRow {
-    case oneItem(asset: PreviewableAsset)
-    case twoItems(assets: [PreviewableAsset])
-    case threeItems(assets: [PreviewableAsset])
-    case fourItems(assets: [PreviewableAsset])
+    case oneItem(asset: CameraItem)
+    case twoItems(assets: [CameraItem])
+    case threeItems(assets: [CameraItem])
+    case fourItems(assets: [CameraItem])
 }
 
 struct AssetView: View {
-    @Environment(\.onAssetTapped) var onAssetTapped: ((PreviewableAsset) -> Void)?
-    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((PreviewableAsset) -> Void)?
-    @Environment(\.selectedAssets) var selectedAssets: [PreviewableAsset]
+    @Environment(\.onAssetTapped) var onAssetTapped: ((CameraItem) -> Void)?
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?
+    @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
+    @Environment(\.thumbnailManager) var thumbnailManager: ThumbnailManager
     
-    @StateObject var asset: PreviewableAsset
-    
+    @StateObject var asset: CameraItem
+
+    @State var thumbnail: UIImage? = nil
     @State var corners: UIRectCorner = .allCorners
     
     var body: some View {
         GeometryReader { gr in
             ZStack(alignment: .center) {
-                if let thumbnail = asset.thumbnail {
+                if let thumbnail = thumbnail {
                     Image(uiImage: thumbnail).resizable().scaledToFill()
                         .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
                         .clipped()
                         .cornerRadius(assetsCornerRadius, corners: self.corners)
                     
                 } else {
-                    ProgressView()
-                        .onAppear {
-                            asset.load()
-                        }
-                        .cornerRadius(assetsCornerRadius, corners: self.corners)
-                        .clipped()
+                    ZStack(alignment: .center) {
+                        ProgressView()
+                            .onAppear {
+                                //                            thumbnail = thumbnailManager.load(item: asset)
+                            }
+                    }
+                    .frame(width: gr.size.width, height: gr.size.height)
+                    .background(.gray)
+                    .cornerRadius(assetsCornerRadius, corners: self.corners)
+                    .clipped()
                 }
                 if asset.asset?.mediaType == .video {
                     Text("Video").foregroundColor(.white).disabled(true)
@@ -64,7 +82,7 @@ struct AssetView: View {
                     .stroke(selectedAssets.contains(where: { a in
                         a.uniqueIdentifier == self.asset.uniqueIdentifier
                     }) ? .blue : .clear, lineWidth: 4)
-                    .frame(width: gr.size.width - 4, height: gr.size.height - 4)
+                    .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
             }
         }
     }
@@ -72,7 +90,7 @@ struct AssetView: View {
 
 
 struct OneItemAssetRowView: View {
-    @State var asset: PreviewableAsset
+    @State var asset: CameraItem
     var proxy:GeometryProxy
     
     var body: some View {
@@ -82,11 +100,18 @@ struct OneItemAssetRowView: View {
 }
 
 struct TwoItemsAssetRowView: View {
-    let assets: [PreviewableAsset]
+    let assets: [CameraItem]
     var proxy:GeometryProxy
-    
-    @State var columnWidth = CGFloat(0)
-    @State var columnHeight = CGFloat(0)
+    var columnWidth: CGFloat {
+        get {
+            return (proxy.size.width - assetsGutterSize) / 2
+        }
+    }
+    var columnHeight: CGFloat {
+        get {
+            return columnWidth
+        }
+    }
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
@@ -98,20 +123,28 @@ struct TwoItemsAssetRowView: View {
             
         }
         .frame(width: proxy.size.width, height: columnHeight)
-        .onAppear {
-            columnWidth = (proxy.size.width - assetsGutterSize) / 2
-            columnHeight = columnWidth
-        }
     }
 }
 
 struct ThreeItemsAssetRowView: View {
-    let assets: [PreviewableAsset]
-    var proxy:GeometryProxy
+    let assets: [CameraItem]
     
-    @State var column1 = CGFloat(0)
-    @State var column2Width = CGFloat(0)
-    @State var column2Height = CGFloat(0)
+    var proxy:GeometryProxy
+    var column1: CGFloat {
+        get {
+            return proxy.size.width - column2Width - assetsGutterSize
+        }
+    }
+    var column2Width: CGFloat {
+        get {
+            return (proxy.size.width - 2 * assetsGutterSize) / 3
+        }
+    }
+    var column2Height: CGFloat {
+        get {
+            return 2 * column2Width + assetsGutterSize
+        }
+    }
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
@@ -129,21 +162,23 @@ struct ThreeItemsAssetRowView: View {
             .frame(width: column2Width)
         }
         .frame(width: proxy.size.width, height: column2Height)
-        .onAppear {
-            column2Width = (proxy.size.width - 2 * assetsGutterSize) / 3
-            column1 = proxy.size.width - column2Width - assetsGutterSize
-            column2Height = 2 * column2Width + assetsGutterSize
-        }
     }
 }
 
 struct FourItemsAssetRowView: View {
-    @State var assets: [PreviewableAsset]
+    @State var assets: [CameraItem]
     var proxy:GeometryProxy
-    
-    @State var columnWidth = CGFloat(2 * assetsGutterSize)
-    @State var columnHeight = CGFloat(2 * assetsGutterSize)
-    
+    var columnWidth: CGFloat {
+        get {
+            return (proxy.size.width - 2 * assetsGutterSize) / 3
+        }
+    }
+    var columnHeight: CGFloat {
+        get {
+            return columnWidth
+        }
+    }
+
     var body: some View {
         HStack(spacing: assetsGutterSize) {
             AssetView(asset: assets[0])
@@ -162,40 +197,21 @@ struct FourItemsAssetRowView: View {
                 .frame(width: columnWidth, height: columnHeight)
         }
         .frame(width: proxy.size.width, height: columnHeight)
-        .onAppear {
-            columnWidth = (proxy.size.width - 2 * assetsGutterSize) / 3
-            columnHeight = columnWidth
-        }
     }
 }
 
 struct MediaCapturedActivityView: View {
     @Environment(\.isPreview) var isPreview
     
-    var proxy:GeometryProxy
+    @State var proxy:GeometryProxy
     let imageManager: PHCachingImageManager
     
-    @State var assetIdentifiers: [String]
+    @State var startDate: Date?
+    @State var items: [CameraItem]
     @State var dateString: String = ""
     @State var deletedItemsString: String = ""
-    @State var rows: [CapturedAssetRow]
-    
-    func previewableAsset(asset: PHAsset) -> PreviewableAsset {
-        if isPreview {
-            let names = ["img_home-on", "img_home-off"] //, "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
-            let randomIndex = Int.random(in: 0..<names.count)
-            return PreviewableAsset(asset: asset, loadPreview: { callback in
-                callback(UIImage(named: names[randomIndex]))
-            })
-        } else {
-            return PreviewableAsset(asset: asset, loadPreview: { callback in
-                imageManager.requestImage(for: asset, targetSize: CGSize(width: 300, height: 300), contentMode: .aspectFill, options: nil) { image, result in
-                    callback(image)
-                }
-            })
-        }
-    }
-    
+    @State var rows: [CapturedAssetRow] = []
+     
     var body: some View {
         VStack(spacing: 0) {
             Text(dateString)
@@ -216,7 +232,7 @@ struct MediaCapturedActivityView: View {
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             }
             
-            LazyVStack(spacing: assetsGutterSize) {
+            VStack(spacing: assetsGutterSize) {
                 
                 ForEach((0..<rows.count), id: \.self) { index in
                     switch rows[index] {
@@ -232,53 +248,61 @@ struct MediaCapturedActivityView: View {
                 }
             }
         }
+        .onChange(of: self.items, perform: { _ in
+            print("CHANGE ITEMS")
+            layoutRows()
+        })
         .onAppear {
-            let results = PHAsset.fetchAssets(withLocalIdentifiers: assetIdentifiers, options: nil)
-            
-            
-            // Set the title date string
-            if let firstAsset = results.firstObject, let date = firstAsset.creationDate {
-                dateString = date.formatted(.dateTime.day().month().year())
-            }
-            
-            // Check if items were removed from library
-            if results.count != assetIdentifiers.count {
-                deletedItemsString = "\(assetIdentifiers.count - results.count) items were deleted"
-            }
-            
-            var array: [PreviewableAsset] = []
-            results.enumerateObjects { asset, index, stop in
-                array.append(previewableAsset(asset: asset))
-            }
-            
-            if isPreview {
-                dateString = Date.now.formatted(.dateTime.day().month().year())
-                array = (Array(0...3).map({ _ in previewableAsset(asset: PHAsset())}))
-            }
-            
-            // Layout
-            self.rows = []
-            while (array.count > 0) {
-                if array.count >= 7 {
-                    self.rows.append(.threeItems(assets: [] + array[0...2]))
-                    self.rows.append(.fourItems(assets: [] + array[3...6]))
-                    array = [] + array.dropFirst(7)
-                } else if array.count >= 3 {
-                    self.rows.append(.threeItems(assets: [] + array[0...2]))
-                    array = [] + array.dropFirst(3)
-                } else if array.count >= 2 {
-                    self.rows.append(.twoItems(assets: [] + array[0...1]))
-                    array = [] + array.dropFirst(2)
-                } else {
-                    self.rows.append(.oneItem(asset: array[0]))
-                    array = [] + array.dropFirst(1)
-                }
-            }
+            print("APPEAR")
+            layoutRows()
         }
         .onDisappear {
             print("RELEASE ALL IMAGES!!!")
         }
         
+    }
+    
+    func layoutRows() {
+        if let date = startDate {
+            // Set the title date string
+            if date.isToday() {
+                dateString = "Today \(date.formatted(.dateTime.hour().minute()))"
+            } else if date.isFromLatestDay() {
+                dateString = "Yesterday \(date.formatted(.dateTime.hour().minute()))"
+            } else {
+                dateString = date.formatted(.dateTime.day().month().year())
+            }
+        }
+        
+        // Check if items were removed from library
+        let countDeleted = self.items.reduce(0) { partialResult, item in
+            if case .deleted = item.state {
+                return partialResult + 1
+            }
+            return partialResult
+        }
+        if countDeleted > 0 {
+            deletedItemsString = "\(countDeleted) items were deleted"
+        }
+        
+        var array = Array(self.items)
+        self.rows = []
+        while (array.count > 0) {
+            if array.count >= 7 {
+                self.rows.append(.threeItems(assets: [] + array[0...2]))
+                self.rows.append(.fourItems(assets: [] + array[3...6]))
+                array = [] + array.dropFirst(7)
+            } else if array.count >= 3 {
+                self.rows.append(.threeItems(assets: [] + array[0...2]))
+                array = [] + array.dropFirst(3)
+            } else if array.count >= 2 {
+                self.rows.append(.twoItems(assets: [] + array[0...1]))
+                array = [] + array.dropFirst(2)
+            } else {
+                self.rows.append(.oneItem(asset: array[0]))
+                array = [] + array.dropFirst(1)
+            }
+        }
     }
 }
 
@@ -289,8 +313,8 @@ struct ActivityView: View {
     
     var body: some View {
         switch activity.type {
-        case .mediaCaptured(mediaAssetIdentifiers: let assetIdentifiers):
-            MediaCapturedActivityView(proxy: proxy, imageManager: imageManager, assetIdentifiers: assetIdentifiers, rows: [])
+        case .mediaCaptured(items: let items):
+            MediaCapturedActivityView(proxy: proxy, imageManager: imageManager, startDate: activity.startTime, items: items)
         case .mediaShared(hash: let hash):
             Text("Media shared \(hash)")
         }
@@ -304,7 +328,8 @@ struct ActivitiesView_Previews: PreviewProvider {
     }
 }
 
-struct ActivitiesView: View {
+struct ActivitiesView
+: View {
     @Environment(\.isPreview) var isPreview
     @ObservedObject private var activities: Activities = Activities.shared
     
@@ -346,10 +371,8 @@ struct ActivitiesView: View {
                     }
                     .onChange(of: scrollToBottom) { newValue in
                         if newValue {
+                            scrollView.scrollTo("bottomMarker", anchor: .bottom)
                             self.scrollToBottom = false
-                            withAnimation(Animation.linear(duration: 0.0)) {
-                                scrollView.scrollTo("bottomMarker", anchor: .bottom)
-                            }
                         }
                     }
                 }
@@ -357,10 +380,10 @@ struct ActivitiesView: View {
         }
         .padding()
         .onAppear(perform: {
-            self.scrollToBottom = true
+            scrollToBottom = true
         })
-        .onChange(of: activities.activities) { newValue in
-            self.scrollToBottom = true
+        .onChange(of: activities.activities) { _ in
+            scrollToBottom = true
         }
     }
 }
@@ -395,30 +418,39 @@ struct RoundedCorner: Shape {
 ///
 ///
 private struct OnAssetTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((PreviewableAsset) -> Void)? = nil
+    static let defaultValue: ((CameraItem) -> Void)? = nil
 }
 
 private struct OnAssetLongTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((PreviewableAsset) -> Void)? = nil
+    static let defaultValue: ((CameraItem) -> Void)? = nil
 }
 
 private struct SelectedAssetsEnvironmentKey: EnvironmentKey {
-    static let defaultValue: [PreviewableAsset] = []
+    static let defaultValue: [CameraItem] = []
+}
+
+private struct ThumbnailManagerEnvironmentKey: EnvironmentKey {
+    static let defaultValue: ThumbnailManager = ThumbnailManager()
 }
 
 extension EnvironmentValues {
-    var selectedAssets: [PreviewableAsset] {
+    var selectedAssets: [CameraItem] {
         get { self[SelectedAssetsEnvironmentKey.self] }
         set { self[SelectedAssetsEnvironmentKey.self] = newValue }
     }
     
-    var onAssetTapped: ((PreviewableAsset) -> Void)? {
+    var onAssetTapped: ((CameraItem) -> Void)? {
         get { self[OnAssetTappedEnvironmentKey.self] }
         set { self[OnAssetTappedEnvironmentKey.self] = newValue }
     }
     
-    var onAssetLongTapped: ((PreviewableAsset) -> Void)? {
+    var onAssetLongTapped: ((CameraItem) -> Void)? {
         get { self[OnAssetLongTappedEnvironmentKey.self] }
         set { self[OnAssetLongTappedEnvironmentKey.self] = newValue }
+    }
+    
+    var thumbnailManager: ThumbnailManager {
+        get { self[ThumbnailManagerEnvironmentKey.self] }
+        set { self[ThumbnailManagerEnvironmentKey.self] = newValue }
     }
 }

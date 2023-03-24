@@ -8,7 +8,7 @@
 import SwiftUI
 import Foundation
 
-public struct Activity: Identifiable, Codable, Equatable {
+struct Activity: Identifiable, Codable, Equatable {
     
     public var id: String
     
@@ -24,20 +24,20 @@ public struct Activity: Identifiable, Codable, Equatable {
         return lhs.id == rhs.id
     }
 
-    public func encode(to encoder: Encoder) throws {
+    func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: CodingKeys.id)
         try container.encode(type, forKey: CodingKeys.type)
         try container.encode(startTime, forKey: CodingKeys.startTime)
     }
     
-    public init(id: String, type: ActivityType, startTime: Date) {
+    init(id: String, type: ActivityType, startTime: Date) {
         self.id = id
         self.type = type
         self.startTime = startTime
     }
     
-    public init(from decoder: Decoder) throws {
+    init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: CodingKeys.id)
         self.type = try container.decode(ActivityType.self, forKey: CodingKeys.type)
@@ -47,7 +47,7 @@ public struct Activity: Identifiable, Codable, Equatable {
 }
 
 enum ActivityType: Codable {
-    case mediaCaptured(assets: [PreviewableAsset])
+    case mediaCaptured(items: [CameraItem])
     case mediaShared(hash: String)
     
     enum CodingKeys: String, CodingKey {
@@ -57,7 +57,7 @@ enum ActivityType: Codable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let identifiers = try? container.decode([String].self, forKey: CodingKeys.capture) {
-            self = .mediaCaptured(assets: identifiers.map(Pre))
+            self = .mediaCaptured(items: identifiers.map({CameraItem(assetIdentifier: $0) }))
             return
         }
         if let hash = try? container.decode(String.self, forKey: CodingKeys.share) {
@@ -69,9 +69,9 @@ enum ActivityType: Codable {
     
     public func encode(to encoder: Encoder) throws {
         switch (self) {
-        case .mediaCaptured(mediaAssetIdentifiers: let identifiers):
+        case .mediaCaptured(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(identifiers, forKey: CodingKeys.capture)
+            try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.capture)
         case .mediaShared(hash: let hash):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(hash, forKey: CodingKeys.share)
@@ -92,10 +92,12 @@ class Activities: ObservableObject {
    
     init() {
         if EnvironmentValues.gIsPreview {
-            Activities.shared.activities.append(Activity(id: "1", type: .mediaCaptured(mediaAssetIdentifiers: []), startTime: Date.now))
-            Activities.shared.activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
+            activities.append(Activity(id: "1", type: .mediaCaptured(items: Array(0...20).map({CameraItem(assetIdentifier: "\($0)")})
+), startTime: Date.now))
+            //activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
+        } else {
+            self.load()
         }
-        self.load()
         print("Loaded \(self.activities.count) activities")
     }
     
@@ -160,14 +162,16 @@ class Activities: ObservableObject {
         self.activities.forEach { activity in
             var updatedActivity = activity
             switch activity.type {
-            case .mediaCaptured(let assets):
+            case .mediaCaptured(let items):
                 if let previous = updatedActivities.last {
                     switch previous.type {
-                    case .mediaCaptured(let prevAssets):
+                    case .mediaCaptured(let prevItems):
                         if isSameDay(date1: activity.startTime, date2: previous.startTime) {
-                            // Join them!
-                            updatedActivity = Activity(id: activity.id, type: .mediaCaptured(mediaAssetIdentifiers: prevAssets + assets), startTime: activity.startTime)
-                            let _ = updatedActivities.popLast()
+                            // Join them, but only if not from today (for today we keep items separated so you can easily find "photos you just captured".
+                            if !activity.startTime.isFromLatestDay() {
+                                updatedActivity = Activity(id: activity.id, type: .mediaCaptured(items: prevItems + items), startTime: activity.startTime)
+                                let _ = updatedActivities.popLast()
+                            }
                         }
                         break
                     default: break

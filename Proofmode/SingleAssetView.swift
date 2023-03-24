@@ -19,7 +19,7 @@ struct SingleAssetView_Previews: PreviewProvider {
 struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
     
-    @State var selectedAsset: PreviewableAsset? = nil
+    @State var selectedAsset: CameraItem? = nil
     
     var body: some View {
         GeometryReader { geo in

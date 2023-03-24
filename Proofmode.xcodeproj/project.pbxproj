@@ -37,7 +37,6 @@
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
 		927D53B925260425000429BA /* ShareSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D53B825260425000429BA /* ShareSheet.swift */; };
 		9296885F29C8C340004F04FD /* SingleAssetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296885E29C8C340004F04FD /* SingleAssetView.swift */; };
-		9296886129C9A437004F04FD /* PreviewableAsset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296886029C9A437004F04FD /* PreviewableAsset.swift */; };
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2929700C6F00F268EE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296FA1B2970018300F268EE /* ShareViewController.swift */; };
@@ -67,6 +66,7 @@
 		92E42BA524C1C442007332E4 /* verdana.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 92E42BA324C1C442007332E4 /* verdana.ttf */; };
 		92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */; };
 		92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42BA824C1F1B9007332E4 /* SettingsView.swift */; };
+		92E51B5429CC9C4D004C522E /* Date+Proofmode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E51B5329CC9C4D004C522E /* Date+Proofmode.swift */; };
 		92FED8F1299250F3000D3969 /* ProofmodeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */; };
 		92FED8F3299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FED8F2299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift */; };
 		EBAD47CE0752850F5C4B4696 /* Pods_ShareExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B605F0E51693F7BB9FD8D9B2 /* Pods_ShareExtension.framework */; };
@@ -148,7 +148,6 @@
 		92838AD229A8F29F00C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		92838AD329A8F2A000C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/MainInterface.strings; sourceTree = "<group>"; };
 		9296885E29C8C340004F04FD /* SingleAssetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleAssetView.swift; sourceTree = "<group>"; };
-		9296886029C9A437004F04FD /* PreviewableAsset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewableAsset.swift; sourceTree = "<group>"; };
 		9296FA192970018300F268EE /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
@@ -179,6 +178,7 @@
 		92E42BA324C1C442007332E4 /* verdana.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = verdana.ttf; sourceTree = "<group>"; };
 		92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalSignaturesView.swift; sourceTree = "<group>"; };
 		92E42BA824C1F1B9007332E4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		92E51B5329CC9C4D004C522E /* Date+Proofmode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Proofmode.swift"; sourceTree = "<group>"; };
 		92FED8EE299250F3000D3969 /* ProofmodeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProofmodeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeUITests.swift; sourceTree = "<group>"; };
 		92FED8F2299250F3000D3969 /* ProofmodeUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeUITestsLaunchTests.swift; sourceTree = "<group>"; };
@@ -297,7 +297,7 @@
 				9264285B29A8F9C90089C7DA /* ActivityView.swift */,
 				9251B0B329ACA33A00D936C8 /* Activities.swift */,
 				9296885E29C8C340004F04FD /* SingleAssetView.swift */,
-				9296886029C9A437004F04FD /* PreviewableAsset.swift */,
+				92E51B5329CC9C4D004C522E /* Date+Proofmode.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -715,7 +715,6 @@
 				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
 				927D0A94297FD316004EBB20 /* CameraView.swift in Sources */,
-				9296886129C9A437004F04FD /* PreviewableAsset.swift in Sources */,
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
 				927D53B925260425000429BA /* ShareSheet.swift in Sources */,
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
@@ -726,6 +725,7 @@
 				92BEB3A224CACF990086312F /* GenerateProofView.swift in Sources */,
 				9210219524BF13A1006E597F /* MainView.swift in Sources */,
 				9210218324BEFA7F006E597F /* ContentView.swift in Sources */,
+				92E51B5429CC9C4D004C522E /* Date+Proofmode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

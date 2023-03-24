@@ -8,6 +8,7 @@
 import SwiftUI
 import Photos
 import LibProofMode
+import LegacyUTType
 
 enum CameraItemState {
     case initial
@@ -46,13 +47,13 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
         super.init(asset: asset)
     }
     
-    override init(mediaData: Data, mediaType: UTType? = nil, modifiedDate: Date? = nil) {
-        super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
+    override init(mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, fileName: String? = nil) {
+        super.init(mediaUrl: mediaUrl, mediaType: mediaType)
         self.save()
     }
-
-    override init(mediaUrl: URL, mediaType: UTType? = nil) {
-        super.init(mediaUrl: mediaUrl, mediaType: mediaType)
+    
+    override init(mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, modifiedDate: Date? = nil, fileName: String? = nil) {
+        super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
         self.save()
     }
     

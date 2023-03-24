@@ -32,7 +32,7 @@ class Settings: ObservableObject {
                 let authStatus = cll.authorizationStatus
                 if authStatus == .notDetermined {
                     self.optionLocation = false
-                    LocationManager.getPermission { status in
+                    LocationManager.shared.getPermission { status in
                         if cll.authorizationStatus == .authorizedWhenInUse || status == .authorizedAlways {
                             self.optionLocation = true
                         }

@@ -83,8 +83,8 @@ struct ContentView: View {
     }
     @State var showSomeFailedAlert: Bool = false
     @State var showAllFailedAlert: Bool = false
-    @State var selectedAsset: PreviewableAsset? = nil
-    @State var selectedAssets: [PreviewableAsset] = []
+    @State var selectedAsset: CameraItem? = nil
+    @State var selectedAssets: [CameraItem] = []
     
     var body: some View {
         let drag = DragGesture()
@@ -209,7 +209,7 @@ struct ContentView: View {
                                 }) {
                                     Image(systemName: "line.horizontal.3")
                                         .frame(width: 24, height: 24)
-                                        .foregroundColor(settings.isOn ? Color.black : Color.white)
+                                        .foregroundColor(Color.black)
                                 }
                             }
                         }
@@ -251,7 +251,7 @@ struct ContentView: View {
                             } label: {
                                 Image(systemName: "chevron.down.circle")
                                     .frame(width: 24, height: 24)
-                                    .foregroundColor(settings.isOn ? Color.black : Color.white)
+                                    .foregroundColor(Color.black)
                             }
                         }
                     })
@@ -273,15 +273,7 @@ struct ContentView: View {
                         showCamera = false
                         if cameraItems.count > 0 {
                             // Save to activity log
-                            var assetIdentifiers: [String] = []
-                            cameraItems.forEach { cameraItem in
-                                if let identifier = cameraItem.localAssetIdentifier {
-                                    assetIdentifiers.append(identifier)
-                                } else {
-                                    print("Ignore, no identifier yet")
-                                }
-                            }
-                            let activity = Activity(id: Date.now.description, type: .mediaCaptured(mediaAssetIdentifiers: assetIdentifiers), startTime: Date.now)
+                            let activity = Activity(id: Date.now.description, type: .mediaCaptured(items: cameraItems), startTime: Date.now)
                             Activities.shared.addActivity(activity: activity)
                         }
                     }, onCancel: {
