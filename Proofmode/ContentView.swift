@@ -57,7 +57,7 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
-    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
+    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "SingleAssetView")
     @State var showDrawer = false
     @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
     
@@ -166,7 +166,7 @@ struct ContentView: View {
                         NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-                        NavigationLink(destination: SingleAssetView(selectedAsset: self.selectedAsset), tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
+                        NavigationLink(destination: self.singleAssetView, tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                         NavigationLink(destination: ActivitiesView(onCameraButton: {
@@ -322,6 +322,17 @@ struct ContentView: View {
             .environmentObject(cameraItems)
     }
     
+    private var singleAssetView: some View {
+        get {
+            let assets = Activities.shared.getAllCapturedItems()
+            var index = 0
+            if let asset = self.selectedAsset {
+                index = assets.firstIndex(of: asset) ?? 0
+            }
+            return SingleAssetView(allAssets: assets, selectedIndex: index)
+        }
+    }
+                                       
     private func sharePublicKey() {
         if let publicKeyString = Proof.shared.getPublicKeyString() {
             self.itemsToShare = [ publicKeyString ]

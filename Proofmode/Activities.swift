@@ -184,6 +184,17 @@ class Activities: ObservableObject {
         }
         self.activities = updatedActivities
     }
+    
+    func getAllCapturedItems() -> [CameraItem] {
+        // TODO - cache
+        self.activities.reduce([]) { partialResult, a in
+            switch a.type {
+            case .mediaCaptured(let items):
+                return partialResult + items
+            default: return partialResult
+            }
+        }
+    }
 }
 
 extension String {

@@ -11,7 +11,7 @@ import Photos
 
 struct SingleAssetView_Previews: PreviewProvider {
     static var previews: some View {
-        SingleAssetView()
+        SingleAssetView(allAssets: Activities.shared.getAllCapturedItems(), selectedIndex: 1)
         .previewLayout(.sizeThatFits)
     }
 }
@@ -19,19 +19,82 @@ struct SingleAssetView_Previews: PreviewProvider {
 struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
     
-    @State var selectedAsset: CameraItem? = nil
+    @State var allAssets: [CameraItem] = []
+    @State var selectedIndex: Int = 0
+    
+    /**
+     If set, this is the item we are animating to. When animation ends, set to this.
+     */
+    @State var nextIndex: Int = 0
+
+    @State private var dragOffset: CGFloat = 0
+        
+    var selectedAsset: CameraItem? {
+        get {
+            if selectedIndex >= 0 && selectedIndex < allAssets.count {
+                return allAssets[selectedIndex]
+            }
+            return nil
+        }
+    }
     
     var body: some View {
         GeometryReader { geo in
             VStack() {
                 Spacer()
                 ZStack(alignment: .center) {
-                    ZStack(alignment: .center) {
-                        if let asset = self.selectedAsset {
-                            AssetView(asset: asset, corners: [])
+                    ScrollViewReader { reader in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 20) {
+                                if selectedIndex > 0 {
+                                    let item = allAssets[selectedIndex - 1]
+                                    AssetView(asset: item)
+                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                                        .id(item.uniqueIdentifier)
+                                }
+                                if selectedIndex < allAssets.count {
+                                    let item = allAssets[selectedIndex]
+                                    AssetView(asset: item)
+                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                                        .id(item.uniqueIdentifier)
+                                }
+                                if selectedIndex < (allAssets.count + 1) {
+                                    let item = allAssets[selectedIndex + 1]
+                                    AssetView(asset: item)
+                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                                        .id(item.uniqueIdentifier)
+                                }
+                            }
+                            .offset(x: dragOffset - 20 - geo.size.width)
                         }
-                    }
                         .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                    }
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { val in
+                                if nextIndex != selectedIndex {
+                                    selectedIndex = nextIndex
+                                }
+                                dragOffset = val.location.x - val.startLocation.x
+                            }
+                            .onEnded { _ in
+                                withAnimation(.spring()) {
+                                    if dragOffset > 50 && selectedIndex > 0 {
+                                        nextIndex = selectedIndex - 1
+                                        dragOffset = geo.size.width + 20
+                                    } else if dragOffset < -50 && selectedIndex < (allAssets.count + 1) {
+                                        nextIndex = selectedIndex + 1
+                                        dragOffset = -geo.size.width - 20
+                                    } else {
+                                        dragOffset = 0
+                                    }
+                                }
+                            }
+                    )
+                    .onAnimationCompleted(for: dragOffset) {
+                        selectedIndex = nextIndex
+                        dragOffset = 0
+                    }
                 }
                 Spacer()
                 Text("Toolbar Here")
@@ -39,5 +102,69 @@ struct SingleAssetView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
+        .onAppear {
+            nextIndex = selectedIndex
+        }
+        .onChange(of: selectedIndex) { newValue in
+            nextIndex = newValue
+        }
+    }
+}
+
+//
+// From https://www.avanderlee.com/swiftui/withanimation-completion-callback/
+//
+
+/// An animatable modifier that is used for observing animations for a given animatable value.
+struct AnimationCompletionObserverModifier<Value>: AnimatableModifier where Value: VectorArithmetic {
+
+    /// While animating, SwiftUI changes the old input value to the new target value using this property. This value is set to the old value until the animation completes.
+    var animatableData: Value {
+        didSet {
+            print("Set to \(self.animatableData)")
+            notifyCompletionIfFinished()
+        }
+    }
+
+    /// The target value for which we're observing. This value is directly set once the animation starts. During animation, `animatableData` will hold the oldValue and is only updated to the target value once the animation completes.
+    private var targetValue: Value
+
+    /// The completion callback which is called once the animation completes.
+    private var completion: () -> Void
+
+    init(observedValue: Value, completion: @escaping () -> Void) {
+        self.completion = completion
+        self.animatableData = observedValue
+        targetValue = observedValue
+    }
+
+    /// Verifies whether the current animation is finished and calls the completion callback if true.
+    private func notifyCompletionIfFinished() {
+        guard animatableData == targetValue else { return }
+
+        print("Completed")
+        
+        /// Dispatching is needed to take the next runloop for the completion callback.
+        /// This prevents errors like "Modifying state during view update, this will cause undefined behavior."
+        DispatchQueue.main.async {
+            self.completion()
+        }
+    }
+
+    func body(content: Content) -> some View {
+        /// We're not really modifying the view so we can directly return the original input value.
+        return content
+    }
+}
+
+extension View {
+
+    /// Calls the completion handler whenever an animation on the given value completes.
+    /// - Parameters:
+    ///   - value: The value to observe for animations.
+    ///   - completion: The completion callback to call once the animation completes.
+    /// - Returns: A modified `View` instance with the observer attached.
+    func onAnimationCompleted<Value: VectorArithmetic>(for value: Value, completion: @escaping () -> Void) -> ModifiedContent<Self, AnimationCompletionObserverModifier<Value>> {
+        return modifier(AnimationCompletionObserverModifier(observedValue: value, completion: completion))
     }
 }
