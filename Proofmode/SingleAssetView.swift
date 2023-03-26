@@ -38,45 +38,56 @@ struct SingleAssetView: View {
         }
     }
     
+//    func itemView(index: Int, idxSelected: Int, geo: GeometryProxy) -> some View {
+////        let delta = idxSelected - index
+////        let idxThis = selectedIndex - delta
+////        if idxThis >= 0 && idxThis < allAssets.count {
+////            let item = allAssets[idxThis]
+////            return AssetView(asset: item, corners: [])
+////                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+////                .id(item.uniqueIdentifier)
+////        } else {
+////            // An empty placeholder to avoid special offset calculations etc
+////            //
+////            return Color.clear
+////                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+////        }
+//    }
+    
     var body: some View {
         GeometryReader { geo in
             VStack() {
                 Spacer()
                 ZStack(alignment: .center) {
+                    
+                    let itemWidth = 0.7 * min(geo.size.width, geo.size.height)
+                    let numItems: Int = 5
+                    let idxSelected = Int((numItems - 1) / 2)
+                    let items = Array(0..<numItems).map { e in
+                        return (e, e + selectedIndex - idxSelected)
+                    }
+
                     ScrollViewReader { reader in
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 20) {
-                                // Previous item
-                                if selectedIndex > 0 {
-                                    let item = allAssets[selectedIndex - 1]
-                                    AssetView(asset: item, corners: [])
-                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
-                                        .id(item.uniqueIdentifier)
-                                }
-                                else {
-                                    // An empty placeholder to avoid special offset calculations etc
-                                    //
-                                    Color.clear
-                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
-                                }
-                                
-                                // Current item
-                                if selectedIndex < allAssets.count {
-                                    let item = allAssets[selectedIndex]
-                                    AssetView(asset: item, corners: [])
-                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
-                                        .id(item.uniqueIdentifier)
-                                }
-                                
-                                // Next item
-                                if selectedIndex < (allAssets.count - 1) {
-                                    let item = allAssets[selectedIndex + 1]
-                                    AssetView(asset: item, corners: [])
-                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
-                                        .id(item.uniqueIdentifier)
-                                }
+                                ForEach(items, id: \.1) { tuple in
+                                    let delta = idxSelected - tuple.0
+                                    let idxThis = selectedIndex - delta
+                                    if idxThis >= 0 && idxThis < allAssets.count {
+                                        let item = allAssets[idxThis]
+                                        AssetView(asset: item, corners: [])
+//                                            .animation(.easeInOut)
+//                                            .transition(.opacity)
+                                            .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+                                            .id(item.uniqueIdentifier)
+                                    } else {
+                                        // An empty placeholder to avoid special offset calculations etc
+                                        //
+                                        Color.clear
+                                            .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+                                    }                                }
                             }
-                            .offset(x: dragOffset - 20 - geo.size.width)
+                            .offset(x: dragOffset - 20 - itemWidth + (geo.size.width - itemWidth) / 2)
                         }
                         .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
                     }
@@ -90,12 +101,12 @@ struct SingleAssetView: View {
                             }
                             .onEnded { _ in
                                 withAnimation(.spring()) {
-                                    if dragOffset > 50 && selectedIndex > 0 {
-                                        nextIndex = selectedIndex - 1
-                                        dragOffset = geo.size.width + 20
-                                    } else if dragOffset < -50 && selectedIndex < (allAssets.count + 1) {
-                                        nextIndex = selectedIndex + 1
-                                        dragOffset = -geo.size.width - 20
+                                    if dragOffset > 50 && nextIndex > 0 {
+                                        nextIndex = nextIndex - 1
+                                        dragOffset = itemWidth + 20
+                                    } else if dragOffset < -50 && nextIndex < (allAssets.count + 1) {
+                                        nextIndex = nextIndex + 1
+                                        dragOffset = -itemWidth - 20
                                     } else {
                                         dragOffset = 0
                                     }
