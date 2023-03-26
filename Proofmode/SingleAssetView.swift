@@ -46,21 +46,32 @@ struct SingleAssetView: View {
                     ScrollViewReader { reader in
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 20) {
+                                // Previous item
                                 if selectedIndex > 0 {
                                     let item = allAssets[selectedIndex - 1]
-                                    AssetView(asset: item)
+                                    AssetView(asset: item, corners: [])
                                         .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
                                         .id(item.uniqueIdentifier)
                                 }
+                                else {
+                                    // An empty placeholder to avoid special offset calculations etc
+                                    //
+                                    Color.clear
+                                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                                }
+                                
+                                // Current item
                                 if selectedIndex < allAssets.count {
                                     let item = allAssets[selectedIndex]
-                                    AssetView(asset: item)
+                                    AssetView(asset: item, corners: [])
                                         .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
                                         .id(item.uniqueIdentifier)
                                 }
-                                if selectedIndex < (allAssets.count + 1) {
+                                
+                                // Next item
+                                if selectedIndex < (allAssets.count - 1) {
                                     let item = allAssets[selectedIndex + 1]
-                                    AssetView(asset: item)
+                                    AssetView(asset: item, corners: [])
                                         .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
                                         .id(item.uniqueIdentifier)
                                 }
@@ -75,7 +86,7 @@ struct SingleAssetView: View {
                                 if nextIndex != selectedIndex {
                                     selectedIndex = nextIndex
                                 }
-                                dragOffset = val.location.x - val.startLocation.x
+                                dragOffset = max(min(selectedIndex == 0 ? 20 : CGFloat.infinity,  val.location.x - val.startLocation.x), selectedIndex >= (allAssets.count - 1) ? -20 : -CGFloat.infinity)
                             }
                             .onEnded { _ in
                                 withAnimation(.spring()) {
@@ -97,6 +108,33 @@ struct SingleAssetView: View {
                     }
                 }
                 Spacer()
+                
+                ScrollViewReader { scrollView in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(spacing: 0) {
+                            ForEach(Array(allAssets.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                                if index == nextIndex {
+                                    Color.white.frame(width: 8)
+                                }
+                                AssetView(asset: item, corners: [])
+                                    .frame(width: 40, height: 64)
+                                    .id(item.uniqueIdentifier)
+//                                    .padding(EdgeInsets(top: 0, leading: index == nextIndex ? 20 : 0, bottom: 0, trailing: index == nextIndex ? 20 : 0))
+                                if index == nextIndex {
+                                    Color.white.frame(width: 8)
+                                }
+                            }
+                        }
+                    }
+                    .frame(height: 64)
+                    .onChange(of: nextIndex) { newValue in
+                        // Scroll to current (=next) item
+                        if newValue >= 0 && newValue < allAssets.count {
+                            scrollView.scrollTo(allAssets[newValue].uniqueIdentifier, anchor: .center)
+                        }
+                    }
+                }
+                
                 Text("Toolbar Here")
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -121,7 +159,6 @@ struct AnimationCompletionObserverModifier<Value>: AnimatableModifier where Valu
     /// While animating, SwiftUI changes the old input value to the new target value using this property. This value is set to the old value until the animation completes.
     var animatableData: Value {
         didSet {
-            print("Set to \(self.animatableData)")
             notifyCompletionIfFinished()
         }
     }

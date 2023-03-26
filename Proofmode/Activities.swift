@@ -187,13 +187,18 @@ class Activities: ObservableObject {
     
     func getAllCapturedItems() -> [CameraItem] {
         // TODO - cache
-        self.activities.reduce([]) { partialResult, a in
+        self.activities.reduce([], { partialResult, a in
             switch a.type {
             case .mediaCaptured(let items):
                 return partialResult + items
             default: return partialResult
             }
-        }
+        })
+        // Remove deleted
+        .filter({ item in
+            if case .deleted(_) = item.state { return false }
+            else { return true }
+        })
     }
 }
 

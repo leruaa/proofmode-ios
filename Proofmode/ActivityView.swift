@@ -134,7 +134,7 @@ struct AssetView: View {
                             .foregroundColor(.white)
                     }
                 }
-                //Text(asset.asset.localIdentifier).foregroundColor(.white).disabled(true)
+                //Text(asset.uniqueIdentifier).foregroundColor(.white).disabled(true)
             }
             .clipped()
             .contentShape(Path(CGRect(x: 0, y: 0, width: gr.size.width, height: gr.size.height))) // See https://stackoverflow.com/questions/69979219/swiftui-tap-gesture-selecting-wrong-item
@@ -325,6 +325,12 @@ struct MediaCapturedActivityView: View {
     
     func layoutRows() -> [CapturedAssetRow] {
         var array = Array(self.items)
+            // Remove deleted
+            .filter({ item in
+                if case .deleted(_) = item.state { return false }
+                else { return true }
+            })
+
         var rows: [CapturedAssetRow] = []
         while (array.count > 0) {
             if array.count >= 7 {
