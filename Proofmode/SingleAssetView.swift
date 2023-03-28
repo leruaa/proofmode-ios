@@ -25,6 +25,7 @@ struct SingleAssetView: View {
     @State var dragOffset: CGFloat = 0
     @State var selectionMode: Bool = false
     @State var itemSizeMultiplier: CGFloat = 1.0
+    @State var showShareSheet: Bool = false
     
     var selectedAsset: CameraItem? {
         get {
@@ -145,11 +146,12 @@ struct SingleAssetView: View {
                 HStack {
                     Button(action: {
                         withAnimation {
-                            selectionMode = true
+                            showShareSheet = true
                         }
                     }) {
                         Text("Share")
                     }
+                    .disabled(selectedAssets.count == 0)
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -161,18 +163,25 @@ struct SingleAssetView: View {
             .onChange(of: selectedAssets) { val in
                 selectionMode = val.count > 0
             }
-//            .adaptiveSheet(isPresented: $selectionMode, detents: [.medium()], largestUndimmedDetentIdentifier: .medium,  disableSwipeToDismiss: false) {
-//                ShareSheetPopup()
-//            }
+            .sheet(isPresented: $showShareSheet) {
+                ShareSheetPopup(selectedAssets: self.selectedAssets)
+            }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
     }
 }
 
 struct ShareSheetPopup: View {
+    @State var selectedAssets: [CameraItem]
+    
     var body: some View {
         if #available(iOS 16.0, *) {
             ShareSheet(sharedItems: ["text"]) { success in
+                if success {
+                    // Store the share activity to the log
+                    let activity = Activity(type: .mediaShared(items: selectedAssets), startTime: Date.now)
+                    Activities.shared.addActivity(activity: activity)
+                }
             }.presentationDetents([.medium, .fraction(0.4)])
         } else {
             ShareSheet(sharedItems: ["text"]) { success in

@@ -33,6 +33,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
     var localAssetIdentifier: String? = nil
     
     init(assetIdentifier: String) {
+        localAssetIdentifier = assetIdentifier
         let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
         if let first = results.firstObject {
             super.init(asset: first)

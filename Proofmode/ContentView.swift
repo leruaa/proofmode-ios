@@ -273,7 +273,7 @@ struct ContentView: View {
                         showCamera = false
                         if cameraItems.count > 0 {
                             // Save to activity log
-                            let activity = Activity(id: Date.now.description, type: .mediaCaptured(items: cameraItems), startTime: Date.now)
+                            let activity = Activity(type: .mediaCaptured(items: cameraItems), startTime: Date.now)
                             Activities.shared.addActivity(activity: activity)
                         }
                     }, onCancel: {

@@ -16,7 +16,7 @@ extension Date {
      Return true if date is from the last 24-hour period
      */
     func isFromLatestDay() -> Bool {
-        return self.timeIntervalSinceNow <= 60 * 60 * 24
+        return self.timeIntervalSinceNow >= -(60 * 60 * 24)
     }
     
     func displayFormatted() -> String {

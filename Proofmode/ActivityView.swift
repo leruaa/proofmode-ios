@@ -360,8 +360,8 @@ struct ActivityView: View {
         switch activity.type {
         case .mediaCaptured(items: let items):
             MediaCapturedActivityView(proxy: proxy, items: items)
-        case .mediaShared(hash: let hash):
-            Text("Media shared \(hash)")
+        case .mediaShared(items: let items):
+            Text("Media shared \(items.debugDescription)")
         }
     }
 }
