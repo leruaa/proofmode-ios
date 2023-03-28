@@ -10,8 +10,7 @@ import SwiftUI
 typealias ShareSheetDoneHandler = ((Bool) -> Void)
 
 struct ShareSheet: UIViewControllerRepresentable {
-    @EnvironmentObject var currentScreen: CurrentScreen
-    @Binding var sharedItems: [Any]?
+    @State var sharedItems: [Any]?
     let onDone: ShareSheetDoneHandler
 
     func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {

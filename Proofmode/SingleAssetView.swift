@@ -20,15 +20,12 @@ struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
     
     @State var allAssets: [CameraItem] = []
+    @State var selectedAssets: [CameraItem] = []
     @State var selectedIndex: Int = 0
+    @State var dragOffset: CGFloat = 0
+    @State var selectionMode: Bool = false
+    @State var itemSizeMultiplier: CGFloat = 1.0
     
-    /**
-     If set, this is the item we are animating to. When animation ends, set to this.
-     */
-    @State var nextIndex: Int = 0
-
-    @State private var dragOffset: CGFloat = 0
-        
     var selectedAsset: CameraItem? {
         get {
             if selectedIndex >= 0 && selectedIndex < allAssets.count {
@@ -38,36 +35,21 @@ struct SingleAssetView: View {
         }
     }
     
-//    func itemView(index: Int, idxSelected: Int, geo: GeometryProxy) -> some View {
-////        let delta = idxSelected - index
-////        let idxThis = selectedIndex - delta
-////        if idxThis >= 0 && idxThis < allAssets.count {
-////            let item = allAssets[idxThis]
-////            return AssetView(asset: item, corners: [])
-////                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
-////                .id(item.uniqueIdentifier)
-////        } else {
-////            // An empty placeholder to avoid special offset calculations etc
-////            //
-////            return Color.clear
-////                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
-////        }
-//    }
-    
     var body: some View {
         GeometryReader { geo in
             VStack() {
                 Spacer()
+                
                 ZStack(alignment: .center) {
                     
-                    let itemWidth = 0.7 * min(geo.size.width, geo.size.height)
+                    let itemWidth: CGFloat = itemSizeMultiplier * min(geo.size.width, geo.size.height)
                     let numItems: Int = 5
-                    let idxSelected = Int((numItems - 1) / 2)
+                    let idxSelected: Int = Int((numItems - 1) / 2)
                     let items = Array(0..<numItems).map { e in
                         return (e, e + selectedIndex - idxSelected)
                     }
-
-                    ScrollViewReader { reader in
+                    let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * (20 + itemWidth)) - (geo.size.width - itemWidth) / 2
+                    
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 20) {
                                 ForEach(items, id: \.1) { tuple in
@@ -75,144 +57,126 @@ struct SingleAssetView: View {
                                     let idxThis = selectedIndex - delta
                                     if idxThis >= 0 && idxThis < allAssets.count {
                                         let item = allAssets[idxThis]
-                                        AssetView(asset: item, corners: [])
-//                                            .animation(.easeInOut)
-//                                            .transition(.opacity)
-                                            .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
-                                            .id(item.uniqueIdentifier)
+                                        
+                                        let longPress = LongPressGesture().onEnded { _ in
+                                            if selectedAssets.count == 0 {
+                                                selectedAssets.append(item)
+                                            }
+                                        }
+                                        let tap = TapGesture().onEnded { _ in
+                                            if let index = selectedAssets.firstIndex(of: item) {
+                                                selectedAssets.remove(at: index)
+                                            } else if selectedAssets.count > 0 {
+                                                selectedAssets.append(item)
+                                            }
+                                        }
+                                        
+                                        ZStack(alignment: .bottomTrailing) {
+                                            AssetView(asset: item, corners: [])
+                                                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+                                                .id(item.uniqueIdentifier)
+                                                .highPriorityGesture(tap.simultaneously(with: longPress))
+                                            if selectedAssets.contains(item) {
+                                                Image("ic_selected_blue")
+                                                    .padding(8)
+                                            }
+                                        }
                                     } else {
                                         // An empty placeholder to avoid special offset calculations etc
                                         //
                                         Color.clear
                                             .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
-                                    }                                }
-                            }
-                            .offset(x: dragOffset - 20 - itemWidth + (geo.size.width - itemWidth) / 2)
-                        }
-                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
-                    }
-                    .highPriorityGesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { val in
-                                if nextIndex != selectedIndex {
-                                    selectedIndex = nextIndex
-                                }
-                                dragOffset = max(min(selectedIndex == 0 ? 20 : CGFloat.infinity,  val.location.x - val.startLocation.x), selectedIndex >= (allAssets.count - 1) ? -20 : -CGFloat.infinity)
-                            }
-                            .onEnded { _ in
-                                withAnimation(.spring()) {
-                                    if dragOffset > 50 && nextIndex > 0 {
-                                        nextIndex = nextIndex - 1
-                                        dragOffset = itemWidth + 20
-                                    } else if dragOffset < -50 && nextIndex < (allAssets.count + 1) {
-                                        nextIndex = nextIndex + 1
-                                        dragOffset = -itemWidth - 20
-                                    } else {
-                                        dragOffset = 0
                                     }
                                 }
                             }
-                    )
-                    .onAnimationCompleted(for: dragOffset) {
-                        selectedIndex = nextIndex
-                        dragOffset = 0
-                    }
+                            .offset(x: dragOffset - selectedItemOffset)
+                        }
+                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                    
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { val in
+                                dragOffset = max(min(selectedIndex == 0 ? 20 : CGFloat.infinity,  val.location.x - val.startLocation.x), selectedIndex >= (allAssets.count - 1) ? -20 : -CGFloat.infinity)
+                            }
+                            .onEnded { _ in
+                                if dragOffset > 50 && selectedIndex > 0 {
+                                    selectedIndex = selectedIndex - 1
+                                    dragOffset -= itemWidth
+                                } else if dragOffset < -50 && selectedIndex < (allAssets.count + 1) {
+                                    selectedIndex = selectedIndex + 1
+                                    dragOffset += itemWidth
+                                }
+                                withAnimation(.spring()) {
+                                    dragOffset = 0
+                                }
+                            })
+                    .highPriorityGesture(TapGesture(), including: .subviews)
                 }
+                
                 Spacer()
                 
                 ScrollViewReader { scrollView in
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 0) {
                             ForEach(Array(allAssets.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                                if index == nextIndex {
-                                    Color.white.frame(width: 8)
-                                }
-                                AssetView(asset: item, corners: [])
-                                    .frame(width: 40, height: 64)
-                                    .id(item.uniqueIdentifier)
-//                                    .padding(EdgeInsets(top: 0, leading: index == nextIndex ? 20 : 0, bottom: 0, trailing: index == nextIndex ? 20 : 0))
-                                if index == nextIndex {
-                                    Color.white.frame(width: 8)
+                                HStack(spacing: 0) {
+                                    if index == selectedIndex {
+                                        Color.white.frame(width: 8)
+                                    }
+                                    AssetView(asset: item, corners: [])
+                                        .frame(width: 40, height: 64)
+                                        .id(item.uniqueIdentifier)
+                                    if index == selectedIndex {
+                                        Color.white.frame(width: 8)
+                                    }
                                 }
                             }
                         }
                     }
                     .frame(height: 64)
-                    .onChange(of: nextIndex) { newValue in
-                        // Scroll to current (=next) item
+                    .onChange(of: selectedIndex) { newValue in
+                        // Scroll to current item
                         if newValue >= 0 && newValue < allAssets.count {
                             scrollView.scrollTo(allAssets[newValue].uniqueIdentifier, anchor: .center)
                         }
                     }
                 }
                 
-                Text("Toolbar Here")
+                HStack {
+                    Button(action: {
+                        withAnimation {
+                            selectionMode = true
+                        }
+                    }) {
+                        Text("Share")
+                    }
+                }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .onChange(of: selectionMode) { val in
+                withAnimation {
+                    itemSizeMultiplier = val ? 0.7 : 1.0
+                }
+            }
+            .onChange(of: selectedAssets) { val in
+                selectionMode = val.count > 0
+            }
+//            .adaptiveSheet(isPresented: $selectionMode, detents: [.medium()], largestUndimmedDetentIdentifier: .medium,  disableSwipeToDismiss: false) {
+//                ShareSheetPopup()
+//            }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
-        .onAppear {
-            nextIndex = selectedIndex
-        }
-        .onChange(of: selectedIndex) { newValue in
-            nextIndex = newValue
-        }
     }
 }
 
-//
-// From https://www.avanderlee.com/swiftui/withanimation-completion-callback/
-//
-
-/// An animatable modifier that is used for observing animations for a given animatable value.
-struct AnimationCompletionObserverModifier<Value>: AnimatableModifier where Value: VectorArithmetic {
-
-    /// While animating, SwiftUI changes the old input value to the new target value using this property. This value is set to the old value until the animation completes.
-    var animatableData: Value {
-        didSet {
-            notifyCompletionIfFinished()
+struct ShareSheetPopup: View {
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ShareSheet(sharedItems: ["text"]) { success in
+            }.presentationDetents([.medium, .fraction(0.4)])
+        } else {
+            ShareSheet(sharedItems: ["text"]) { success in
+            }
         }
-    }
-
-    /// The target value for which we're observing. This value is directly set once the animation starts. During animation, `animatableData` will hold the oldValue and is only updated to the target value once the animation completes.
-    private var targetValue: Value
-
-    /// The completion callback which is called once the animation completes.
-    private var completion: () -> Void
-
-    init(observedValue: Value, completion: @escaping () -> Void) {
-        self.completion = completion
-        self.animatableData = observedValue
-        targetValue = observedValue
-    }
-
-    /// Verifies whether the current animation is finished and calls the completion callback if true.
-    private func notifyCompletionIfFinished() {
-        guard animatableData == targetValue else { return }
-
-        print("Completed")
-        
-        /// Dispatching is needed to take the next runloop for the completion callback.
-        /// This prevents errors like "Modifying state during view update, this will cause undefined behavior."
-        DispatchQueue.main.async {
-            self.completion()
-        }
-    }
-
-    func body(content: Content) -> some View {
-        /// We're not really modifying the view so we can directly return the original input value.
-        return content
-    }
-}
-
-extension View {
-
-    /// Calls the completion handler whenever an animation on the given value completes.
-    /// - Parameters:
-    ///   - value: The value to observe for animations.
-    ///   - completion: The completion callback to call once the animation completes.
-    /// - Returns: A modified `View` instance with the observer attached.
-    func onAnimationCompleted<Value: VectorArithmetic>(for value: Value, completion: @escaping () -> Void) -> ModifiedContent<Self, AnimationCompletionObserverModifier<Value>> {
-        return modifier(AnimationCompletionObserverModifier(observedValue: value, completion: completion))
     }
 }

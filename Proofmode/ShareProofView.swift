@@ -233,7 +233,7 @@ struct ShareProofView: View {
             
         }
         .sheet(isPresented: $showShareSheet) {
-            ShareSheet(sharedItems: $itemsToShare) { success in
+            ShareSheet(sharedItems: itemsToShare) { success in
                 //TODO - dismiss view here? self.mode.wrappedValue.dismiss()
                 itemsToShare = nil
             }

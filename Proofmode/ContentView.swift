@@ -283,7 +283,7 @@ struct ContentView: View {
                 .sheet(isPresented: self.$showShareSheet, onDismiss: {
                     showShareSheet = false
                 }) {
-                    ShareSheet(sharedItems: self.$itemsToShare) { success in
+                    ShareSheet(sharedItems: self.itemsToShare) { success in
                         print("Done")
                     }
                 }
