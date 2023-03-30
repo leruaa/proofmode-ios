@@ -7,9 +7,14 @@
 
 import SwiftUI
 import AppTrackingTransparency
+import CoreLocation
 
 struct SettingsView: View {
     @EnvironmentObject var settings: Settings
+    
+    @State private var showSettingsDeniedAlert: Bool = false
+    
+    @State private var optionLocation: Bool = UserDefaults.PREF_OPTION_LOCATION_DEFAULT
     
     var body: some View {
         GeometryReader { geometry in
@@ -34,7 +39,7 @@ struct SettingsView: View {
                     HStack {
                         SettingsTileView(imageName: "ic_notary", title: "Notary", content: "Registration with a third party that your media exists", isSelected: self.$settings.optionNotary)
                             .frame(width: geometry.size.width / 2, height: 200)
-                        SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$settings.optionLocation)
+                        SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$optionLocation)
                             .frame(width: geometry.size.width / 2, height: 200)
                     }
                     
@@ -50,8 +55,43 @@ struct SettingsView: View {
             .content
             .frame(height: geometry.size.height, alignment: .top)
         }
-            
+        .onAppear {
+            self.optionLocation = settings.optionLocation
+        }
+        .onChange(of: optionLocation) { newValue in
+            if newValue {
+                let cll = CLLocationManager()
+                let authStatus = cll.authorizationStatus
+                if authStatus == .denied {
+                    showSettingsDeniedAlert = true
+                    self.optionLocation = false
+                    return
+                }
+            }
+            if newValue != settings.optionLocation {
+                settings.optionLocation = newValue
+            }
+        }
         .navigationBarTitle("Choose your settings", displayMode: .inline)
+        .alert(
+            "Location access needed",
+            isPresented: self.$showSettingsDeniedAlert
+        ) {
+            Button("Cancel") {
+                self.optionLocation = false
+            }
+            Button("Open settings") {
+                // Open privacy settings
+                guard let url = URL(string: UIApplication.openSettingsURLString),
+                      UIApplication.shared.canOpenURL(url) else {
+                    assertionFailure("Not able to open App privacy settings")
+                    return
+                }
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        } message: {
+            Text("To enable this feature you need to allow location access to the app in system settings.")
+        }
     }
 }
 
