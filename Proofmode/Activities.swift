@@ -160,7 +160,7 @@ class Activities: ObservableObject {
         
         guard !loaded else { return }
         do {
-            let url = getDocumentsDirectory().appendingPathComponent("activities2.log")
+            let url = getDocumentsDirectory().appendingPathComponent("activities.log")
             let data = try String(contentsOf: url, encoding: .utf8)
             let jsonObjects = data.components(separatedBy: .newlines)
             let decoder = JSONDecoder()
@@ -182,7 +182,7 @@ class Activities: ObservableObject {
             let encoder = JSONEncoder()
             let encoded = try encoder.encode(activity)
             if let encodedString = String(data: encoded, encoding: .utf8) {
-                let url = getDocumentsDirectory().appendingPathComponent("activities2.log")
+                let url = getDocumentsDirectory().appendingPathComponent("activities.log")
                 try (encodedString + "\n").appendToFile(url: url)
             }
         } catch {
