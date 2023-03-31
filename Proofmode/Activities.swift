@@ -75,24 +75,30 @@ struct SharedItemInfo: Codable {
 
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
-    case mediaShared(items: [CameraItem])
+    case mediaShared(items: [CameraItem], url: URL)
     
     enum CodingKeys: String, CodingKey {
         case capture, share
     }
-    
+
+    enum ShareCodingKeys: String, CodingKey {
+        case shareItems, shareUrl
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let identifiers = try? container.decode([String].self, forKey: CodingKeys.capture) {
             self = .mediaCaptured(items: identifiers.map({CameraItem(assetIdentifier: $0) }))
             return
         }
-        if let identifierTuples = try? container.decode([SharedItemInfo].self, forKey: CodingKeys.share) {
+        if let shareContainer = try? container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share) {
+            let identifierTuples = try shareContainer.decode([SharedItemInfo].self, forKey: ShareCodingKeys.shareItems)
+            let url = try shareContainer.decode(URL.self, forKey: ShareCodingKeys.shareUrl)
             self = .mediaShared(items: identifierTuples.map({
                 let item = CameraItem(assetIdentifier: $0.localAssetIdentifier ?? "")
                 item.mediaItemHash = $0.hash
                 return item
-            }))
+            }), url: url)
             return
         }
         throw ActivityError.failedToDecodeActivity
@@ -103,9 +109,11 @@ enum ActivityType: Codable {
         case .mediaCaptured(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.capture)
-        case .mediaShared(items: let items):
+        case .mediaShared(items: let items, url: let url):
             var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: CodingKeys.share)
+            var shareContainer = container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share)
+            try shareContainer.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: ShareCodingKeys.shareItems)
+            try shareContainer.encode(url, forKey: ShareCodingKeys.shareUrl)
         }
     }
 }
@@ -144,10 +152,11 @@ class Activities: ObservableObject {
             let data = try String(contentsOf: url, encoding: .utf8)
             let jsonObjects = data.components(separatedBy: .newlines)
             let decoder = JSONDecoder()
-            try jsonObjects.forEach { s in
+            jsonObjects.forEach { s in
                 if let data = s.data(using: .utf8) {
-                    let activity = try decoder.decode(Activity.self, from: data)
-                    self.activities.append(activity)
+                    if let activity = try? decoder.decode(Activity.self, from: data) {
+                        self.activities.append(activity)
+                    }
                 }
             }
             self.loaded = true

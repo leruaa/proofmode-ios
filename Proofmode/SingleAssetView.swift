@@ -165,6 +165,9 @@ struct SingleAssetView: View {
             }
             .sheet(isPresented: $showShareSheet) {
                 ShareSheetPopup(selectedAssets: self.selectedAssets)
+                    .onDisappear {
+                        self.selectedAssets = []
+                    }
             }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
@@ -173,19 +176,35 @@ struct SingleAssetView: View {
 
 struct ShareSheetPopup: View {
     @State var selectedAssets: [CameraItem]
+    @State var itemToShare: Any? = nil
     
     var body: some View {
-        if #available(iOS 16.0, *) {
-            ShareSheet(sharedItems: ["text"]) { success in
-                if success {
+        if let itemToShare = itemToShare {
+            ShareSheet(sharedItems: [itemToShare]) { success in
+                if success, let url = itemToShare as? URL {
                     // Store the share activity to the log
-                    let activity = Activity(type: .mediaShared(items: selectedAssets), startTime: Date.now)
+                    let activity = Activity(type: .mediaShared(items: selectedAssets, url: url), startTime: Date.now)
                     Activities.shared.addActivity(activity: activity)
                 }
-            }.presentationDetents([.medium, .fraction(0.4)])
-        } else {
-            ShareSheet(sharedItems: ["text"]) { success in
             }
+                .withDetents()
+        } else {
+            BundleItemsView(onBundlingDone: { item in
+                self.itemToShare = item
+            })
+                .withDetents()
+                .environment(\.selectedAssets, self.selectedAssets)
+        }
+    }
+}
+
+fileprivate extension View {
+    @ViewBuilder
+    func withDetents() -> some View {
+        if #available(iOS 16.0, *) {
+            self.presentationDetents([.medium, .fraction(0.4)])
+        } else {
+            self
         }
     }
 }

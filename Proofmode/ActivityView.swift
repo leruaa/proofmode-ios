@@ -360,8 +360,8 @@ struct ActivityView: View {
         switch activity.type {
         case .mediaCaptured(items: let items):
             MediaCapturedActivityView(proxy: proxy, items: items)
-        case .mediaShared(items: let items):
-            Text("Media shared \(items.debugDescription)")
+        case .mediaShared(items: let items, url: let url):
+            Text("Media shared \(items.debugDescription) \(url)")
         }
     }
 }
@@ -375,16 +375,23 @@ struct ActivitiesView_Previews: PreviewProvider {
 
 struct ActivityDateView: View {
     var date: Date?
+    var menu: AnyView?
     
     var body: some View {
-        Text(date?.displayFormatted() ?? "")
-            .font(.custom(Font.titleFont, size: 21))
-            .fontWeight(.bold)
-            .foregroundColor(Color("colorDarkGray"))
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
-            .background(Color.primary.colorInvert().opacity(0.6))
+        HStack {
+            Text(date?.displayFormatted() ?? "")
+                .font(.custom(Font.titleFont, size: 21))
+                .fontWeight(.bold)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
+                .background(Color.primary.colorInvert().opacity(0.6))
+            Spacer()
+            if (menu != nil) {
+                menu
+            }
+        }
     }
 }
 
@@ -424,7 +431,10 @@ struct ActivitiesView
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                             ForEach(activities.activities, id: \.id) { item in
-                                Section(header: ActivityDateView(date: item.startTime)) {                                ActivityView(activity: item, proxy: geometry)
+                                Section(header: ActivityDateView(date: item.startTime,
+                                                                 menu: activityMenu(activity: item)))
+                                {
+                                    ActivityView(activity: item, proxy: geometry)
                                 }
                             }
                         }
@@ -450,6 +460,23 @@ struct ActivitiesView
         .onChange(of: activities.activities) { _ in
             scrollToBottom = true
         }
+    }
+    
+    private func activityMenu(activity: Activity) -> AnyView? {
+        switch activity.type {
+        case .mediaShared(items: _, url: let url):
+            if FileManager.default.fileExists(atPath: url.absoluteString) {
+                return AnyView(Menu {
+                    Button("Re-share", action: {
+                        let shareItem = [url]
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly)
+                })
+            }
+        default: break
+        }
+        return nil
     }
 }
 
