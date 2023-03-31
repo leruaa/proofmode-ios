@@ -489,24 +489,29 @@ struct ActivitiesView : View {
             }
             
             GeometryReader { geometry in
-                ScrollViewReader { scrollView in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                            ForEach(activities.activities, id: \.id) { item in
-                                Section(header: ActivityDateView(date: item.startTime,
-                                                                 menu: activityMenu(activity: item)))
-                                {
-                                    ActivityView(activity: item, proxy: geometry)
+                if activities.activities.count == 0 {
+                    // Nothing yet, show intro view!
+                    self.emptyActivitiesView(proxy: geometry)
+                } else {
+                    ScrollViewReader { scrollView in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                                ForEach(activities.activities, id: \.id) { item in
+                                    Section(header: ActivityDateView(date: item.startTime,
+                                                                     menu: activityMenu(activity: item)))
+                                    {
+                                        ActivityView(activity: item, proxy: geometry)
+                                    }
                                 }
                             }
+                            Spacer().id("bottomMarker")
                         }
-                        Spacer().id("bottomMarker")
-                    }
-                    .onChange(of: scrollToBottom) { newValue in
-                        if newValue {
-                            print("Scroll to bottom")
-                            scrollView.scrollTo("bottomMarker", anchor: .bottom)
-                            self.scrollToBottom = false
+                        .onChange(of: scrollToBottom) { newValue in
+                            if newValue {
+                                print("Scroll to bottom")
+                                scrollView.scrollTo("bottomMarker", anchor: .bottom)
+                                self.scrollToBottom = false
+                            }
                         }
                     }
                 }
@@ -525,6 +530,12 @@ struct ActivitiesView : View {
         .onChange(of: selectedAssets) { selection in
             self.selectionMode = (selection.count > 0)
         }
+    }
+    
+    private func emptyActivitiesView(proxy: GeometryProxy) -> some View {
+        return ZStack(alignment: .center) {
+            Text("Nothing here yet. Start capturing photos and videos!")
+        }.frame(width: proxy.size.width, height: proxy.size.height)
     }
     
     private func activityMenu(activity: Activity) -> AnyView? {
