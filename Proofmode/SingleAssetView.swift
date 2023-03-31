@@ -127,6 +127,11 @@ struct SingleAssetView: View {
                                     AssetView(asset: item, corners: [])
                                         .frame(width: 40, height: 64)
                                         .id(item.uniqueIdentifier)
+                                        .highPriorityGesture(TapGesture()
+                                            .onEnded {
+                                                self.selectedIndex = index
+                                            }
+                                        )
                                     if index == selectedIndex {
                                         Color.white.frame(width: 8)
                                     }
@@ -146,13 +151,18 @@ struct SingleAssetView: View {
                 HStack {
                     Button(action: {
                         withAnimation {
-                            showShareSheet = true
+                            if selectedAssets.count == 0, let selectedAsset = selectedAsset {
+                                selectedAssets = [selectedAsset]
+                            }
+                            if selectedAssets.count > 0 {
+                                showShareSheet = true
+                            }
                         }
                     }) {
-                        Text("Share")
+                        Image(systemName: "square.and.arrow.up")
                     }
-                    .disabled(selectedAssets.count == 0)
                 }
+                .padding(20)
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .onChange(of: selectionMode) { val in
@@ -177,20 +187,24 @@ struct SingleAssetView: View {
 struct ShareSheetPopup: View {
     @State var selectedAssets: [CameraItem]
     @State var itemToShare: Any? = nil
+    @State var itemFilename: String = ""
     
     var body: some View {
         if let itemToShare = itemToShare {
             ShareSheet(sharedItems: [itemToShare]) { success in
-                if success, let url = itemToShare as? URL {
+                if success {
                     // Store the share activity to the log
-                    let activity = Activity(type: .mediaShared(items: selectedAssets, url: url), startTime: Date.now)
+                    let activity = Activity(type: .mediaShared(items: selectedAssets, fileName: itemFilename), startTime: Date.now)
                     Activities.shared.addActivity(activity: activity)
                 }
             }
                 .withDetents()
         } else {
-            BundleItemsView(onBundlingDone: { item in
+            BundleItemsView(onBundlingDone: { item, fileName in
+                self.itemFilename = fileName
                 self.itemToShare = item
+            }, onBundlingFailed: {
+                // TODO - Close popup?
             })
                 .withDetents()
                 .environment(\.selectedAssets, self.selectedAssets)

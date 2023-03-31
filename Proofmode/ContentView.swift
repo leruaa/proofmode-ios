@@ -57,7 +57,7 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
-    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "SingleAssetView")
+    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
     @State var showDrawer = false
     @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
     
@@ -74,6 +74,15 @@ struct ContentView: View {
         }
     }
     @State var showPhotoPicker: Bool = false
+    @State var itemToShare:Any? = nil {
+        didSet {
+            if itemToShare != nil {
+                showShareSheet = true
+            }
+        }
+    }
+
+    // TODO remove!
     @State var itemsToShare:[Any]? = nil {
         didSet {
             if itemsToShare?.count ?? 0 > 0 {
@@ -280,12 +289,19 @@ struct ContentView: View {
                         showCamera = false
                     })
                 }
-                .sheet(isPresented: self.$showShareSheet, onDismiss: {
+//                .sheet(isPresented: self.$showShareSheet, onDismiss: {
+//                    showShareSheet = false
+//                }) {
+//                    ShareSheet(sharedItems: self.itemsToShare) { success in
+//                        print("Done")
+//                    }
+//                }
+                
+                .sheet(isPresented: $showShareSheet, onDismiss: {
                     showShareSheet = false
+                    selectedAssets = []
                 }) {
-                    ShareSheet(sharedItems: self.itemsToShare) { success in
-                        print("Done")
-                    }
+                    ShareSheetPopup(selectedAssets: self.selectedAssets, itemToShare: self.itemToShare)
                 }
                 
                 // Failed to pick ALL items alert
@@ -320,6 +336,19 @@ struct ContentView: View {
                 print("Screen changing to \(val ?? "")")
             }
             .environmentObject(cameraItems)
+            .environment(\.onShareItem, onShareItem)
+            .environment(\.onBundleItems, onBundleItems)
+        
+    }
+    
+    private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {
+        self.selectedAssets = assets
+        self.itemToShare = item
+    }
+
+    private func onBundleItems(_ items: [CameraItem]) {
+        self.selectedAssets = items
+        self.showShareSheet = true
     }
     
     private var singleAssetView: some View {

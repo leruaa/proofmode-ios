@@ -75,14 +75,14 @@ struct SharedItemInfo: Codable {
 
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
-    case mediaShared(items: [CameraItem], url: URL)
+    case mediaShared(items: [CameraItem], fileName: String)
     
     enum CodingKeys: String, CodingKey {
         case capture, share
     }
 
     enum ShareCodingKeys: String, CodingKey {
-        case shareItems, shareUrl
+        case shareItems, shareFilename
     }
 
     public init(from decoder: Decoder) throws {
@@ -93,12 +93,12 @@ enum ActivityType: Codable {
         }
         if let shareContainer = try? container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share) {
             let identifierTuples = try shareContainer.decode([SharedItemInfo].self, forKey: ShareCodingKeys.shareItems)
-            let url = try shareContainer.decode(URL.self, forKey: ShareCodingKeys.shareUrl)
+            let fileName = try shareContainer.decode(String.self, forKey: ShareCodingKeys.shareFilename)
             self = .mediaShared(items: identifierTuples.map({
                 let item = CameraItem(assetIdentifier: $0.localAssetIdentifier ?? "")
                 item.mediaItemHash = $0.hash
                 return item
-            }), url: url)
+            }), fileName: fileName)
             return
         }
         throw ActivityError.failedToDecodeActivity
@@ -109,11 +109,11 @@ enum ActivityType: Codable {
         case .mediaCaptured(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.capture)
-        case .mediaShared(items: let items, url: let url):
+        case .mediaShared(items: let items, fileName: let fileName):
             var container = encoder.container(keyedBy: CodingKeys.self)
             var shareContainer = container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share)
             try shareContainer.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: ShareCodingKeys.shareItems)
-            try shareContainer.encode(url, forKey: ShareCodingKeys.shareUrl)
+            try shareContainer.encode(fileName, forKey: ShareCodingKeys.shareFilename)
         }
     }
 }
@@ -146,6 +146,18 @@ class Activities: ObservableObject {
     }
     
     func load() {
+        
+        let fileManager = FileManager.default
+        let documentsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        do {
+            let fileURLs = try fileManager.contentsOfDirectory(at: documentsURL, includingPropertiesForKeys: nil)
+            print("Files \(fileURLs)")
+            // process files
+        } catch {
+            print("Error while enumerating files \(documentsURL.path): \(error.localizedDescription)")
+        }
+        
+        
         guard !loaded else { return }
         do {
             let url = getDocumentsDirectory().appendingPathComponent("activities.log")

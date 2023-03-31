@@ -20,7 +20,8 @@ struct BundleItemsView: View {
     @State var statusText: String = ""
 
     @State var sendMedia: Bool = true
-    var onBundlingDone: ((Any) -> Void)
+    var onBundlingDone: ((Any, String) -> Void)
+    var onBundlingFailed: (() -> Void)
 
     var body: some View {
         VStack(alignment: .center, spacing: 15) {
@@ -61,31 +62,35 @@ struct BundleItemsView: View {
     func processItems() {
         operationText = "Generating Proof"
         statusText = ""
-        let unprocessedItems = self.selectedAssets.filter({ item in
-            return !item.hasProof && !item.isGeneratingProof
-        })
+        let unprocessedItems = self.selectedAssets.filter({ !$0.hasProof })
         if unprocessedItems.count > 0 {
             // If deviceID setting is "on" but we have no permission, ask!
-            if Settings.shared.optionPhone, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                ATTrackingManager.requestTrackingAuthorization { status in
-                    DispatchQueue.main.async {
-                        if status != .authorized {
-                            Settings.shared.optionPhone = false
-                        }
-                        processItems() // Iterate back, without option phone
-                    }
-                }
-                return
-            }
+            // TODO -  Move this!
+//            if Settings.shared.optionPhone, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+//                ATTrackingManager.requestTrackingAuthorization { status in
+//                    DispatchQueue.main.async {
+//                        if status != .authorized {
+//                            Settings.shared.optionPhone = false
+//                        }
+//                        processItems() // Iterate back, without option phone
+//                    }
+//                }
+//                return
+//            }
             var countDone = 0
             for item in unprocessedItems {
-                 item.forceGenerateProof = false
-                Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions()) { _ in
-                    countDone += 1
-                    statusText = "\(countDone) of \(self.selectedAssets.count)"
+                if !item.isGeneratingProof {
+                    // If not already generating proof
+                    item.forceGenerateProof = false
+                    Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions()) { _ in
+                        countDone += 1
+                        statusText = "\(countDone) of \(self.selectedAssets.count)"
+                    }
                 }
             }
             Proof.shared.whenDone {
+                // When done means the proof generation quque is empty = all newly processed and those that
+                // were already in "isGeneratingProof" are done now.
                 proofBuilt()
             }
         } else {
@@ -99,32 +104,35 @@ struct BundleItemsView: View {
         operationText = "Bundling files"
         statusText = ""
         DispatchQueue.global(qos: .userInitiated).async {
-            let item = self.robustShareItems()
-            DispatchQueue.main.async {
-                self.onBundlingDone(item)
+            if let item = self.robustShareItems() {
+                DispatchQueue.main.async {
+                    self.onBundlingDone(item.0, item.1)
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.onBundlingFailed()
+                }
             }
         }
     }
     
-    func robustShareItems() -> URL {
-        var toShare:URL
-        
+    func robustShareItems() -> (URL, String)? {
         let fileManager = FileManager.default
-        let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
-        let cachesDirectoryUrl = urls[0]
+        let urls = fileManager.urls(for: .documentDirectory, in: .userDomainMask)
+        let directoryUrl = urls[0]
         
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
         let fingerprint = Proof.shared.publicKeyFingerprint()
-        let destinationURL = cachesDirectoryUrl.appendingPathComponent("proofmode-\(fingerprint ?? "")-\(dateFormatter.string(from: Date())).zip")
+        let fileName = "proofmode-\(fingerprint ?? "")-\(dateFormatter.string(from: Date())).zip"
+        let destinationURL = directoryUrl.appendingPathComponent(fileName)
         if fileManager.fileExists(atPath: destinationURL.path) {
             // Zip exists
             print("Zip already exists, use that so we get same hash!")
-            toShare = destinationURL
+            return (destinationURL, fileName)
         } else {
             do {
                 let archive = Archive(url: destinationURL, accessMode: .create)
-                toShare = destinationURL
                 
                 var batchProof:[String] = []
                 
@@ -184,11 +192,12 @@ struct BundleItemsView: View {
                         return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                     })
                 }
+                return (destinationURL, fileName)
             } catch {
                 print("Failed to create zip:\(error)")
             }
         }
-        return toShare
+        return nil
     }
 }
 

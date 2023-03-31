@@ -57,27 +57,6 @@ enum CapturedAssetRow {
     case fourItems(assets: [CameraItem])
 }
 
-//extension HorizontalAlignment {
-//    enum Custom: AlignmentID {
-//        static func defaultValue(in d: ViewDimensions) -> CGFloat {
-//            d[HorizontalAlignment.center]
-//        }
-//    }
-//    static let custom = HorizontalAlignment(Custom.self)
-//}
-//extension VerticalAlignment {
-//    enum Custom: AlignmentID {
-//        static func defaultValue(in d: ViewDimensions) -> CGFloat {
-//            d[VerticalAlignment.center]
-//        }
-//    }
-//    static let custom = VerticalAlignment(Custom.self)
-//}
-//extension Alignment {
-//    static let custom = Alignment(horizontal: .custom,
-//                                  vertical: .custom)
-//}
-
 struct AssetView: View {
     @Environment(\.onAssetTapped) var onAssetTapped: ((CameraItem) -> Void)?
     @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?
@@ -88,6 +67,7 @@ struct AssetView: View {
     
     @State var thumbnail: UIImage? = nil
     @State var corners: UIRectCorner = .allCorners
+    @State var cornerRadius: CGFloat = assetsCornerRadius
     
     func isSaving() -> Bool {
         switch asset.state {
@@ -278,16 +258,24 @@ struct MediaCapturedActivityView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            if let deletedItemsString = deletedItemsString() {
+            Text("You captured \(items.count) items")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            
+            if let deletedItemsString = items.deletedItemsString() {
                 Text(deletedItemsString)
-                    .font(.custom(Font.bodyFont, size: 18))
-                    .fontWeight(.bold)
+                    .font(.custom(Font.bodyFont, size: 12))
+                    .fontWeight(.regular)
                     .foregroundColor(Color("colorDarkGray"))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             }
-            
+
             VStack(spacing: assetsGutterSize) {
                 let rows = layoutRows()
                 ForEach((0..<rows.count), id: \.self) { index in
@@ -310,26 +298,8 @@ struct MediaCapturedActivityView: View {
         
     }
     
-    func deletedItemsString() -> String? {
-        let countDeleted = self.items.reduce(0) { partialResult, item in
-            if case .deleted = item.state {
-                return partialResult + 1
-            }
-            return partialResult
-        }
-        if countDeleted > 0 {
-            return "\(countDeleted) items were deleted"
-        }
-        return nil
-    }
-    
     func layoutRows() -> [CapturedAssetRow] {
-        var array = Array(self.items)
-            // Remove deleted
-            .filter({ item in
-                if case .deleted(_) = item.state { return false }
-                else { return true }
-            })
+        var array = Array(self.items).withDeletedItemsRemoved()
 
         var rows: [CapturedAssetRow] = []
         while (array.count > 0) {
@@ -352,6 +322,59 @@ struct MediaCapturedActivityView: View {
     }
 }
 
+struct MediaSharedActivityView: View {
+    @Environment(\.isPreview) var isPreview
+    
+    @State var proxy:GeometryProxy
+    @State var items: [CameraItem]
+    @State var fileName: String
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("You shared \(items.count) items")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            
+            if let deletedItemsString = items.deletedItemsString() {
+                Text(deletedItemsString)
+                    .font(.custom(Font.bodyFont, size: 12))
+                    .fontWeight(.regular)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            }
+            
+            let itemSize = CGFloat(60)
+            let gutterSize = CGFloat(8)
+            let nColumns = floor(proxy.size.width / (itemSize + gutterSize))
+            let columns = Array(repeating: GridItem(.fixed(itemSize)), count: Int(nColumns))
+            LazyVGrid(columns: columns, spacing: gutterSize) {
+                ForEach(items.withDeletedItemsRemoved()) { item in
+                    AssetView(asset: item, cornerRadius: itemSize / 2)
+                        .frame(width: itemSize, height: itemSize)
+                }
+            }.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+//            Text("File: \(fileName)")
+//                .font(.custom(Font.bodyFont, size: 12))
+//                .fontWeight(.regular)
+//                .foregroundColor(Color("colorDarkGray"))
+//                .multilineTextAlignment(.leading)
+//                .frame(maxWidth: .infinity, alignment: .leading)
+//                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+
+        }
+        .onDisappear {
+            print("RELEASE ALL SHARED IMAGES!!!")
+        }
+        
+    }
+}
+
 struct ActivityView: View {
     let activity: Activity
     var proxy:GeometryProxy
@@ -360,8 +383,8 @@ struct ActivityView: View {
         switch activity.type {
         case .mediaCaptured(items: let items):
             MediaCapturedActivityView(proxy: proxy, items: items)
-        case .mediaShared(items: let items, url: let url):
-            Text("Media shared \(items.debugDescription) \(url)")
+        case .mediaShared(items: let items, fileName: let fileName):
+            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName)
         }
     }
 }
@@ -378,26 +401,28 @@ struct ActivityDateView: View {
     var menu: AnyView?
     
     var body: some View {
-        HStack {
+        HStack(alignment: .center) {
             Text(date?.displayFormatted() ?? "")
                 .font(.custom(Font.titleFont, size: 21))
                 .fontWeight(.bold)
                 .foregroundColor(Color("colorDarkGray"))
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
-                .background(Color.primary.colorInvert().opacity(0.6))
             Spacer()
             if (menu != nil) {
                 menu
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
+        .background(Color.primary.colorInvert().opacity(0.6))
     }
 }
 
-struct ActivitiesView
-: View {
+struct ActivitiesView : View {
     @Environment(\.isPreview) var isPreview
+    @Environment(\.onShareItem) var onShareItem
+    @Environment(\.onBundleItems) var onBundleItems
+    
     @ObservedObject private var activities: Activities = Activities.shared
     
     @State var scrollToBottom: Bool = false
@@ -464,19 +489,38 @@ struct ActivitiesView
     
     private func activityMenu(activity: Activity) -> AnyView? {
         switch activity.type {
-        case .mediaShared(items: _, url: let url):
-            if FileManager.default.fileExists(atPath: url.absoluteString) {
+            
+        case .mediaCaptured(items: let items):
+            let itemCount = items.withDeletedItemsRemoved().count
+            if itemCount > 0 {
                 return AnyView(Menu {
-                    Button("Re-share", action: {
-                        let shareItem = [url]
+                    Button("Share these \(itemCount) items", action: {
+                        self.onBundleItems?(items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly)
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
                 })
             }
-        default: break
+
+        case .mediaShared(items: let items, fileName: let fileName):
+            let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
+            if url.exists {
+                return AnyView(Menu {
+                    Button("Re-share", action: {
+                        self.onShareItem?(url, items)
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
+                })
+            }
         }
         return nil
+    }
+}
+
+extension URL {
+    var exists: Bool {
+        (try? checkResourceIsReachable()) ?? false
     }
 }
 
@@ -507,42 +551,24 @@ struct RoundedCorner: Shape {
     }
 }
 
-///
-///
-private struct OnAssetTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((CameraItem) -> Void)? = nil
-}
-
-private struct OnAssetLongTappedEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ((CameraItem) -> Void)? = nil
-}
-
-private struct SelectedAssetsEnvironmentKey: EnvironmentKey {
-    static let defaultValue: [CameraItem] = []
-}
-
-private struct ThumbnailManagerEnvironmentKey: EnvironmentKey {
-    static let defaultValue: ThumbnailManager = ThumbnailManager()
-}
-
-extension EnvironmentValues {
-    var selectedAssets: [CameraItem] {
-        get { self[SelectedAssetsEnvironmentKey.self] }
-        set { self[SelectedAssetsEnvironmentKey.self] = newValue }
+extension [CameraItem] {
+    func deletedItemsString() -> String? {
+        let countDeleted = self.reduce(0) { partialResult, item in
+            if case .deleted = item.state {
+                return partialResult + 1
+            }
+            return partialResult
+        }
+        if countDeleted > 0 {
+            return String(localized: "\(countDeleted) items have been deleted")
+        }
+        return nil
     }
     
-    var onAssetTapped: ((CameraItem) -> Void)? {
-        get { self[OnAssetTappedEnvironmentKey.self] }
-        set { self[OnAssetTappedEnvironmentKey.self] = newValue }
-    }
-    
-    var onAssetLongTapped: ((CameraItem) -> Void)? {
-        get { self[OnAssetLongTappedEnvironmentKey.self] }
-        set { self[OnAssetLongTappedEnvironmentKey.self] = newValue }
-    }
-    
-    var thumbnailManager: ThumbnailManager {
-        get { self[ThumbnailManagerEnvironmentKey.self] }
-        set { self[ThumbnailManagerEnvironmentKey.self] = newValue }
+    func withDeletedItemsRemoved() -> [CameraItem] {
+        return self.filter({ item in
+            if case .deleted(_) = item.state { return false }
+            else { return true }
+        })
     }
 }

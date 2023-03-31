@@ -20,8 +20,8 @@ enum CameraItemState {
 
 class CameraItem: MediaItem, ObservableObject, Identifiable {
     var state: CameraItemState = .initial {
-        didSet(value) {
-            switch value {
+        didSet {
+            switch self.state {
             case .savedToLibrary(_):
                 // Saved, now generate proof!
                 Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions())
@@ -58,11 +58,20 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
         self.save()
     }
     
+    private func setState(_ state: CameraItemState) {
+        if Thread.current.isMainThread {
+            self.state = state
+        } else {
+            DispatchQueue.main.async {
+                self.state = state
+            }
+        }
+    }
     /**
         If we have write access to the photo library, save there.
      */
     func save() {
-        self.state = .saving
+        self.setState(.saving)
         if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized {
             self.saveToLibrary()
         } else if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .notDetermined {
@@ -71,11 +80,11 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
                 if status == .authorized {
                     self.saveToLibrary()
                 } else {
-                    self.state = .failed("No photo library access")
+                    self.setState(.failed("No photo library access"))
                 }
             }
         } else {
-            self.state = .failed("No photo library access")
+            self.setState(.failed("No photo library access"))
         }
     }
     
@@ -84,22 +93,22 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
             storeImage(image: image) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
-                    self.state = .savedToLibrary(assetIdentifier)
+                    self.setState(.savedToLibrary(assetIdentifier))
                 } else {
-                    self.state = .failed("Failed to save")
+                    self.setState(.failed("Failed to save"))
                 }
             }
         } else if let url = self.mediaUrl {
             storeVideo(video: url) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
-                    self.state = .savedToLibrary(assetIdentifier)
+                    self.setState(.savedToLibrary(assetIdentifier))
                 } else {
-                    self.state = .failed("Failed to save")
+                    self.setState(.failed("Failed to save"))
                }
             }
         } else {
-            self.state = .failed("No input data")
+            self.setState(.failed("No input data"))
         }
     }
     

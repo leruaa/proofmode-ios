@@ -12,6 +12,8 @@
 		920201D629715E28003DE861 /* MediaWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9225881B24C87C16000B2B53 /* MediaWatcher.swift */; };
 		920201D729715FCA003DE861 /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */; };
+		9205589129D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */; };
+		9205589329D71BAA00DA7922 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 9205589229D71BAA00DA7922 /* Localizable.stringsdict */; };
 		9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210217E24BEFA7F006E597F /* AppDelegate.swift */; };
 		9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210218024BEFA7F006E597F /* SceneDelegate.swift */; };
 		9210218324BEFA7F006E597F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210218224BEFA7F006E597F /* ContentView.swift */; };
@@ -116,6 +118,8 @@
 		16404FBF8468A167B9F6AAAE /* Pods-ShareExtension.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ShareExtension.debug.xcconfig"; path = "Target Support Files/Pods-ShareExtension/Pods-ShareExtension.debug.xcconfig"; sourceTree = "<group>"; };
 		4D87955032BA3F32973FF947 /* Pods-Proofmode.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Proofmode.release.xcconfig"; path = "Target Support Files/Pods-Proofmode/Pods-Proofmode.release.xcconfig"; sourceTree = "<group>"; };
 		6A38CD269DAD2172DB59353F /* Pods-ProofmodeTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ProofmodeTests.release.xcconfig"; path = "Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests.release.xcconfig"; sourceTree = "<group>"; };
+		9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EnvironmentValues+Proofmode.swift"; sourceTree = "<group>"; };
+		9205589229D71BAA00DA7922 /* Localizable.stringsdict */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; path = Localizable.stringsdict; sourceTree = "<group>"; };
 		9210217B24BEFA7F006E597F /* Proofmode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Proofmode.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9210217E24BEFA7F006E597F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9210218024BEFA7F006E597F /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -295,12 +299,14 @@
 				9210218924BEFA87006E597F /* LaunchScreen.storyboard */,
 				9210218C24BEFA87006E597F /* Info.plist */,
 				924EFE9929A8ED74006BCA89 /* Localizable.strings */,
+				9205589229D71BAA00DA7922 /* Localizable.stringsdict */,
 				9210218624BEFA87006E597F /* Preview Content */,
 				9264285B29A8F9C90089C7DA /* ActivityView.swift */,
 				9251B0B329ACA33A00D936C8 /* Activities.swift */,
 				9296885E29C8C340004F04FD /* SingleAssetView.swift */,
 				92E51B5329CC9C4D004C522E /* Date+Proofmode.swift */,
 				928FF4FB29D5DA040097DA20 /* BundleItemsView.swift */,
+				9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -549,6 +555,7 @@
 				924EFE9B29A8ED74006BCA89 /* Localizable.strings in Resources */,
 				92E42B9524C1C3C9007332E4 /* ic_date-time.svg in Resources */,
 				92E42B9E24C1C3C9007332E4 /* ic_network-type.svg in Resources */,
+				9205589329D71BAA00DA7922 /* Localizable.stringsdict in Resources */,
 				9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */,
 				92E42BA524C1C442007332E4 /* verdana.ttf in Resources */,
 				92E42B9B24C1C3C9007332E4 /* ic_identity.svg in Resources */,
@@ -708,6 +715,7 @@
 				927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */,
 				9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */,
 				920201D629715E28003DE861 /* MediaWatcher.swift in Sources */,
+				9205589129D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift in Sources */,
 				920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */,
 				928FF4FC29D5DA050097DA20 /* BundleItemsView.swift in Sources */,
 				92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */,
