@@ -133,20 +133,15 @@ struct ContentView: View {
                                 .zIndex(0)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .environment(\.onAssetTapped, { asset in
-                                    self.selectedAsset = asset
-                                    self.currentScreenObject.setScreen(screen: "SingleAssetView")
+                                    if self.selectedAssets.count > 0 {
+                                        self.toggleAssetSelected(asset)
+                                    } else {
+                                        self.selectedAsset = asset
+                                        self.currentScreenObject.setScreen(screen: "SingleAssetView")
+                                    }
                                 })
                                 .environment(\.onAssetLongTapped, { asset in
-                                    print("Long tap: \(asset)")
-                                    if self.selectedAssets.contains(where: { a in
-                                        a.uniqueIdentifier == asset.uniqueIdentifier
-                                    }) {
-                                        self.selectedAssets.removeAll(where: { a in
-                                            a.uniqueIdentifier == asset.uniqueIdentifier
-                                        })
-                                    } else {
-                                        self.selectedAssets.append(asset)
-                                    }
+                                    self.toggleAssetSelected(asset)
                                 })
                                 .environment(\.selectedAssets, self.selectedAssets)
                         }
@@ -339,6 +334,18 @@ struct ContentView: View {
             .environment(\.onShareItem, onShareItem)
             .environment(\.onBundleItems, onBundleItems)
         
+    }
+    
+    private func toggleAssetSelected(_ asset: CameraItem) {
+        if self.selectedAssets.contains(where: { a in
+            a.uniqueIdentifier == asset.uniqueIdentifier
+        }) {
+            self.selectedAssets.removeAll(where: { a in
+                a.uniqueIdentifier == asset.uniqueIdentifier
+            })
+        } else {
+            self.selectedAssets.append(asset)
+        }
     }
     
     private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {

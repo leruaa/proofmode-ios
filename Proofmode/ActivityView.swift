@@ -84,7 +84,7 @@ struct AssetView: View {
                         .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
                         .frame(width: gr.size.width, height: gr.size.height)
                         .clipped()
-                        .cornerRadius(assetsCornerRadius, corners: self.corners)
+                        .cornerRadius(cornerRadius, corners: self.corners)
                 } else {
                     ZStack(alignment: .center) {
                         ProgressView()
@@ -96,7 +96,7 @@ struct AssetView: View {
                     }
                     .frame(width: gr.size.width, height: gr.size.height)
                     .background(.gray)
-                    .cornerRadius(assetsCornerRadius, corners: self.corners)
+                    .cornerRadius(cornerRadius, corners: self.corners)
                     .clipped()
                 }
                 if asset.asset?.mediaType == .video {
@@ -125,7 +125,7 @@ struct AssetView: View {
                 onAssetLongTapped?(asset)
             }
             .overlay(alignment: .center) {
-                RoundedCorner(radius: assetsCornerRadius - 4, corners: self.corners)
+                RoundedCorner(radius: cornerRadius - 4, corners: self.corners)
                     .stroke(selectedAssets.contains(where: { a in
                         a.uniqueIdentifier == self.asset.uniqueIdentifier
                     }) ? .blue : .clear, lineWidth: 4)
@@ -422,33 +422,70 @@ struct ActivitiesView : View {
     @Environment(\.isPreview) var isPreview
     @Environment(\.onShareItem) var onShareItem
     @Environment(\.onBundleItems) var onBundleItems
-    
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped
+    @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
+
     @ObservedObject private var activities: Activities = Activities.shared
     
     @State var scrollToBottom: Bool = false
     @State var initialScrollToBottomDone: Bool = false
+    @State var selectionMode: Bool = false
     
     var onCameraButton: (() -> Void)?
     
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center) {
-                Text("Activities")
-                    .font(.custom(Font.titleFont, size: 25))
-                    .fontWeight(.bold)
-                    .foregroundColor(Color("colorDarkGray"))
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                
-                Button(action: {
-                    self.onCameraButton?()
-                }) {
-                    Image("ic_cam_photo")
-                        .resizable()
-                        .frame(width: 32, height: 32)
-                        .foregroundColor(Color.black)
-                        .clipped()
-                }
+            if selectionMode {
+                HStack(alignment: .center) {
+                    Text("Selected \(selectedAssets.count) items")
+                        .font(.custom(Font.titleFont, size: 25))
+                        .fontWeight(.bold)
+                        .foregroundColor(Color("colorDarkGray"))
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer()
+                    Button(action: {
+                        self.onBundleItems?(selectedAssets)
+                    }) {
+                        Image(systemName: "square.and.arrow.up")
+                            .resizable()
+                            .frame(width: 32, height: 32)
+                            .foregroundColor(Color.black)
+                            .clipped()
+                    }
+                    Button(action: {
+                        let items = Array(self.selectedAssets)
+                        items.forEach { item in
+                            // Deselect all
+                            onAssetLongTapped?(item)
+                        }
+                    }) {
+                        Image(systemName: "arrow.uturn.backward")
+                            .resizable()
+                            .frame(width: 32, height: 32)
+                            .foregroundColor(Color.black)
+                            .clipped()
+                    }
+                }.frame(height: 50)
+            } else {
+                HStack(alignment: .center) {
+                    Text("Activities")
+                        .font(.custom(Font.titleFont, size: 25))
+                        .fontWeight(.bold)
+                        .foregroundColor(Color("colorDarkGray"))
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    
+                    Button(action: {
+                        self.onCameraButton?()
+                    }) {
+                        Image("ic_cam_photo")
+                            .resizable()
+                            .frame(width: 32, height: 32)
+                            .foregroundColor(Color.black)
+                            .clipped()
+                    }
+                }.frame(height: 50)
             }
             
             GeometryReader { geometry in
@@ -484,6 +521,9 @@ struct ActivitiesView : View {
         })
         .onChange(of: activities.activities) { _ in
             scrollToBottom = true
+        }
+        .onChange(of: selectedAssets) { selection in
+            self.selectionMode = (selection.count > 0)
         }
     }
     
