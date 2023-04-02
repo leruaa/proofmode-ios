@@ -63,13 +63,31 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>zero</key>
-			<string>no items</string>
+			<string>nothing</string>
 			<key>one</key>
 			<string>one item</string>
 			<key>other</key>
 			<string>%lld items</string>
 		</dict>
 	</dict>
+    <key>You shared %lld imported items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>You shared %#@items@</string>
+        <key>items</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>nothing</string>
+            <key>one</key>
+            <string>one imported item</string>
+            <key>other</key>
+            <string>%lld imported items</string>
+        </dict>
+    </dict>
     <key>%lld items have been deleted</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

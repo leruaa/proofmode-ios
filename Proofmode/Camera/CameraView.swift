@@ -295,7 +295,7 @@ struct CameraOverlayView: View {
                                     self.cameraManager.isProcessing = true
                                     self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                         if let url = videoURL, error == nil {
-                                            let cameraItem = CameraItem(mediaUrl: url, mediaType: UTType.video)
+                                            let cameraItem = CameraItem(mediaUrl: url, mediaType: UTType.video, save: true)
                                                 DispatchQueue.main.async {
                                                     self.onItemCaptured(cameraItem)
                                                     self.cameraManager.isProcessing = false
@@ -343,7 +343,7 @@ struct CameraOverlayView: View {
                                     case let .success(content):
                                         print("Captured image")
                                         if let data = content.asData {
-                                            let cameraItem = CameraItem(mediaData: data, mediaType: UTType.image)
+                                            let cameraItem = CameraItem(mediaData: data, mediaType: UTType.image, save: true)
                                             
                                                 DispatchQueue.main.async {
                                                     self.onItemCaptured(cameraItem)

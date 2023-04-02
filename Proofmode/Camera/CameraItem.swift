@@ -48,14 +48,18 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
         super.init(asset: asset)
     }
     
-    override init(mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, fileName: String? = nil) {
+    init(mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, fileName: String? = nil) {
         super.init(mediaUrl: mediaUrl, mediaType: mediaType)
-        self.save()
+        if save {
+            self.save()
+        }
     }
     
-    override init(mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, modifiedDate: Date? = nil, fileName: String? = nil) {
+    init(mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, modifiedDate: Date? = nil, fileName: String? = nil) {
         super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
-        self.save()
+        if save {
+            self.save()
+        }
     }
     
     private func setState(_ state: CameraItemState) {

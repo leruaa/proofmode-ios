@@ -25,7 +25,18 @@ struct SingleAssetView: View {
     @State var dragOffset: CGFloat = 0
     @State var selectionMode: Bool = false
     @State var itemSizeMultiplier: CGFloat = 1.0
-    @State var showShareSheet: Bool = false
+    
+    // TODO - Use sheet in content instead of duplicating!
+    @State var showShareSheet:Bool = false
+    @State var itemToShare: ShareItemInfo = .shareNothing {
+        didSet {
+                if case .shareNothing = itemToShare {
+                    showShareSheet = false
+                } else {
+                    showShareSheet = true
+                }
+        }
+    }
     
     var selectedAsset: CameraItem? {
         get {
@@ -155,7 +166,7 @@ struct SingleAssetView: View {
                                 selectedAssets = [selectedAsset]
                             }
                             if selectedAssets.count > 0 {
-                                showShareSheet = true
+                                itemToShare = .shareMedia(assets: selectedAssets)
                             }
                         }
                     }) {
@@ -174,51 +185,12 @@ struct SingleAssetView: View {
                 selectionMode = val.count > 0
             }
             .sheet(isPresented: $showShareSheet) {
-                ShareSheetPopup(selectedAssets: self.selectedAssets)
+                ShareSheetPopup(itemToShare: $itemToShare)
                     .onDisappear {
                         self.selectedAssets = []
                     }
             }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
-    }
-}
-
-struct ShareSheetPopup: View {
-    @State var selectedAssets: [CameraItem]
-    @State var itemToShare: Any? = nil
-    @State var itemFilename: String = ""
-    
-    var body: some View {
-        if let itemToShare = itemToShare {
-            ShareSheet(sharedItems: [itemToShare]) { success in
-                if success {
-                    // Store the share activity to the log
-                    let activity = Activity(type: .mediaShared(items: selectedAssets, fileName: itemFilename), startTime: Date.now)
-                    Activities.shared.addActivity(activity: activity)
-                }
-            }
-                .withDetents()
-        } else {
-            BundleItemsView(onBundlingDone: { item, fileName in
-                self.itemFilename = fileName
-                self.itemToShare = item
-            }, onBundlingFailed: {
-                // TODO - Close popup?
-            })
-                .withDetents()
-                .environment(\.selectedAssets, self.selectedAssets)
-        }
-    }
-}
-
-fileprivate extension View {
-    @ViewBuilder
-    func withDetents() -> some View {
-        if #available(iOS 16.0, *) {
-            self.presentationDetents([.medium, .fraction(0.4)])
-        } else {
-            self
-        }
     }
 }

@@ -328,10 +328,11 @@ struct MediaSharedActivityView: View {
     @State var proxy:GeometryProxy
     @State var items: [CameraItem]
     @State var fileName: String
+    @State var importedItems: Bool
     
     var body: some View {
         VStack(spacing: 0) {
-            Text("You shared \(items.count) items")
+            Text(importedItems ? "You shared \(items.count) imported items" : "You shared \(items.count) items")
                 .font(.custom(Font.bodyFont, size: 15))
                 .fontWeight(.regular)
                 .foregroundColor(Color("colorDarkGray"))
@@ -375,6 +376,26 @@ struct MediaSharedActivityView: View {
     }
 }
 
+struct PublicKeySharedActivityView: View {
+    @Environment(\.isPreview) var isPreview
+    
+    @State var proxy:GeometryProxy
+    @State var publicKey: String
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("You shared your public key")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+        }
+    }
+}
+
+
 struct ActivityView: View {
     let activity: Activity
     var proxy:GeometryProxy
@@ -383,8 +404,10 @@ struct ActivityView: View {
         switch activity.type {
         case .mediaCaptured(items: let items):
             MediaCapturedActivityView(proxy: proxy, items: items)
-        case .mediaShared(items: let items, fileName: let fileName):
-            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName)
+        case .mediaShared(items: let items, fileName: let fileName, let importedItems):
+            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName, importedItems: importedItems)
+        case .publicKeyShared(key: let publicKey):
+            PublicKeySharedActivityView(proxy: proxy, publicKey: publicKey)
         }
     }
 }
@@ -421,6 +444,7 @@ struct ActivityDateView: View {
 struct ActivitiesView : View {
     @Environment(\.isPreview) var isPreview
     @Environment(\.onShareItem) var onShareItem
+    @Environment(\.onSharePublicKey) var onSharePublicKey
     @Environment(\.onBundleItems) var onBundleItems
     @Environment(\.onAssetLongTapped) var onAssetLongTapped
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
@@ -475,15 +499,16 @@ struct ActivitiesView : View {
                         .foregroundColor(Color("colorDarkGray"))
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    
-                    Button(action: {
-                        self.onCameraButton?()
-                    }) {
-                        Image("ic_cam_photo")
-                            .resizable()
-                            .frame(width: 32, height: 32)
-                            .foregroundColor(Color.black)
-                            .clipped()
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button(action: {
+                            self.onCameraButton?()
+                        }) {
+                            Image("ic_cam_photo")
+                                .resizable()
+                                .frame(width: 32, height: 32)
+                                .foregroundColor(Color.black)
+                                .clipped()
+                        }
                     }
                 }.frame(height: 50)
             }
@@ -553,7 +578,7 @@ struct ActivitiesView : View {
                 })
             }
 
-        case .mediaShared(items: let items, fileName: let fileName):
+        case .mediaShared(items: let items, fileName: let fileName, importedItems: _):
             let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
             if url.exists {
                 return AnyView(Menu {
@@ -564,6 +589,15 @@ struct ActivitiesView : View {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
                 })
             }
+
+        case .publicKeyShared(key: let publicKey):
+                return AnyView(Menu {
+                    Button("Re-share", action: {
+                        self.onSharePublicKey?(publicKey)
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
+                })
         }
         return nil
     }

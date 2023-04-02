@@ -51,6 +51,14 @@ extension Binding {
     }
 }
 
+
+enum ShareItemInfo {
+    case shareNothing
+    case shareMedia(assets: [CameraItem])
+    case shareImportedMedia(assets: [CameraItem])
+    case sharePublicKey(item: String)
+}
+    
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
@@ -61,11 +69,7 @@ struct ContentView: View {
     @State var showDrawer = false
     @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
     
-    /**
-     Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
-     */
-    @State var showShareSheet:Bool = false
-    @State var showCamera:Bool = false {
+        @State var showCamera:Bool = false {
         didSet {
             if showCamera {
                 // Reset when shown
@@ -74,22 +78,23 @@ struct ContentView: View {
         }
     }
     @State var showPhotoPicker: Bool = false
-    @State var itemToShare:Any? = nil {
+    
+    /**
+     Whether or not to show share sheet. Do not set this directly, instead use "itemToShare" below. When set to something, the share sheet will be displayed. To remove, set itemToShare to .shareNothing.
+     */
+    @State var showShareSheet:Bool = false
+    @State var itemToShare: ShareItemInfo = .shareNothing {
         didSet {
-            if itemToShare != nil {
-                showShareSheet = true
+            DispatchQueue.main.async {
+                if case .shareNothing = itemToShare {
+                    showShareSheet = false
+                } else {
+                    showShareSheet = true
+                }
             }
         }
     }
 
-    // TODO remove!
-    @State var itemsToShare:[Any]? = nil {
-        didSet {
-            if itemsToShare?.count ?? 0 > 0 {
-                showShareSheet = true
-            }
-        }
-    }
     @State var showSomeFailedAlert: Bool = false
     @State var showAllFailedAlert: Bool = false
     @State var selectedAsset: CameraItem? = nil
@@ -230,19 +235,6 @@ struct ContentView: View {
                                     Text("Select media")
                                 }
                                 
-                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                                    Button(action: {
-                                        self.showDrawer = false
-                                        DispatchQueue.main.async {
-                                            withAnimation {
-                                                self.showCamera = true
-                                            }
-                                        }
-                                    }) {
-                                        Text("Open camera")
-                                    }
-                                }
-                                
                                 Button(action: {
                                     withAnimation {
                                         self.showDrawer = false
@@ -296,7 +288,7 @@ struct ContentView: View {
                     showShareSheet = false
                     selectedAssets = []
                 }) {
-                    ShareSheetPopup(selectedAssets: self.selectedAssets, itemToShare: self.itemToShare)
+                    ShareSheetPopup(itemToShare: self.$itemToShare)
                 }
                 
                 // Failed to pick ALL items alert
@@ -305,7 +297,7 @@ struct ContentView: View {
                     isPresented: self.$showAllFailedAlert
                 ) {
                     Button("Cancel") {
-                        self.mediaItems.mediaItems = []
+                        self.selectedAssets = []
                     }
                 } message: {
                     Text("Failed to load any of the picked items!")
@@ -317,10 +309,10 @@ struct ContentView: View {
                     isPresented: self.$showSomeFailedAlert
                 ) {
                     Button("Cancel") {
-                        self.mediaItems.mediaItems = []
+                        self.selectedAssets = []
                     }
                     Button("Continue") {
-                        self.processMediaItems()
+                        self.itemToShare = .shareImportedMedia(assets: self.selectedAssets)
                     }
                 } message: {
                     Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be loaded")
@@ -332,6 +324,9 @@ struct ContentView: View {
             }
             .environmentObject(cameraItems)
             .environment(\.onShareItem, onShareItem)
+            .environment(\.onSharePublicKey, { publicKey in
+                itemToShare = .sharePublicKey(item: publicKey)
+            })
             .environment(\.onBundleItems, onBundleItems)
         
     }
@@ -349,8 +344,7 @@ struct ContentView: View {
     }
     
     private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {
-        self.selectedAssets = assets
-        self.itemToShare = item
+        self.itemToShare = .shareMedia(assets: assets)
     }
 
     private func onBundleItems(_ items: [CameraItem]) {
@@ -371,17 +365,17 @@ struct ContentView: View {
                                        
     private func sharePublicKey() {
         if let publicKeyString = Proof.shared.getPublicKeyString() {
-            self.itemsToShare = [ publicKeyString ]
+            self.itemToShare = .sharePublicKey(item: publicKeyString)
         }
     }
     
-    private func printInfo() {
-        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
-    }
+//    private func printInfo() {
+//        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
+//    }
     
-    func processMediaItems() {
-        self.currentScreenObject.currentScreen = "GenerateProofView"
-    }
+//    func processMediaItems() {
+//        self.currentScreenObject.currentScreen = "GenerateProofView"
+//    }
     
     func showAllItemsFailedAlert() {
         self.showAllFailedAlert = true
@@ -389,6 +383,19 @@ struct ContentView: View {
 
     func showSomeItemsFailedAlert() {
         self.showSomeFailedAlert = true
+    }
+    
+    func handlePickedItems(items: [CameraItem], pickedItemCount: Int) {
+        self.selectedAssets = items
+        if items.count != pickedItemCount {
+            if items.count == 0 {
+                self.showAllItemsFailedAlert()
+            } else {
+                self.showSomeItemsFailedAlert()
+            }
+        } else {
+            self.itemToShare = .shareImportedMedia(assets: items)
+        }
     }
 }
 
@@ -450,15 +457,14 @@ struct PhotoPicker: UIViewControllerRepresentable {
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             let dispatchGroup = DispatchGroup()
             
-            var items: [MediaItem] = []
+            var items: [CameraItem] = []
             for pickedItem in results {
-                
                 if let localAssetIdentifier = pickedItem.assetIdentifier {
                     dispatchGroup.enter()
                     let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
                     if fetchResult.count > 0 {
                         DispatchQueue.main.async {
-                            let item = MediaItem(asset: fetchResult.object(at: 0))
+                            let item = CameraItem(asset: fetchResult.object(at: 0))
                             items.append(item)
                         }
                         dispatchGroup.leave()
@@ -475,7 +481,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
                         dispatchGroup.enter()
                         itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
                             if let url = url as? URL {
-                                let item = MediaItem(mediaUrl: url, mediaType: type)
+                                let item = CameraItem(mediaUrl: url, mediaType: type)
                                 items.append(item)
                                 dispatchGroup.leave()
                             } else {
@@ -489,17 +495,8 @@ struct PhotoPicker: UIViewControllerRepresentable {
             
             dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
-                    self.parent.parent?.mediaItems.mediaItems = items
                     picker.dismiss(animated: true, completion: nil)
-                    if items.count != results.count {
-                        if items.count == 0 {
-                            self.parent.parent?.showAllItemsFailedAlert()
-                        } else {
-                            self.parent.parent?.showSomeItemsFailedAlert()
-                        }
-                    } else {
-                        self.parent.parent?.processMediaItems()
-                    }
+                    self.parent.parent?.handlePickedItems(items: items, pickedItemCount: results.count)
                 }
             }
         }

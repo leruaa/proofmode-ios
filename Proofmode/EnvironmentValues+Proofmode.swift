@@ -28,6 +28,10 @@ private struct OnShareItemEnvironmentKey: EnvironmentKey {
     static let defaultValue: ((Any, _ forAssets: [CameraItem]) -> Void)? = nil
 }
 
+private struct OnSharePublicKeyEnvironmentKey: EnvironmentKey {
+    static let defaultValue: ((String) -> Void)? = nil
+}
+
 private struct OnBundleItemsEnvironmentKey: EnvironmentKey {
     static let defaultValue: (([CameraItem]) -> Void)? = nil
 }
@@ -57,7 +61,12 @@ extension EnvironmentValues {
         get { self[OnShareItemEnvironmentKey.self] }
         set { self[OnShareItemEnvironmentKey.self] = newValue }
     }
-    
+
+    var onSharePublicKey: ((String) -> Void)? {
+        get { self[OnSharePublicKeyEnvironmentKey.self] }
+        set { self[OnSharePublicKeyEnvironmentKey.self] = newValue }
+    }
+
     var onBundleItems: (([CameraItem]) -> Void)? {
         get { self[OnBundleItemsEnvironmentKey.self] }
         set { self[OnBundleItemsEnvironmentKey.self] = newValue }

@@ -233,7 +233,7 @@ struct HowItWorksView: View {
                             Button(action: {
                                 withAnimation {
                                     Settings.shared.onboarded = true
-                                    //self.mode.wrappedValue.dismiss()
+                                    
                                 }
                             }) {
                                 Text("Continue")

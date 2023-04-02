@@ -14,6 +14,7 @@
 		920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9245B4142970578200F2707B /* DeviceCheckNotarizationProvider.swift */; };
 		9205589129D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */; };
 		9205589329D71BAA00DA7922 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 9205589229D71BAA00DA7922 /* Localizable.stringsdict */; };
+		9205589529D7376C00DA7922 /* ShareSheetPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9205589429D7376C00DA7922 /* ShareSheetPopup.swift */; };
 		9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210217E24BEFA7F006E597F /* AppDelegate.swift */; };
 		9210218124BEFA7F006E597F /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210218024BEFA7F006E597F /* SceneDelegate.swift */; };
 		9210218324BEFA7F006E597F /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210218224BEFA7F006E597F /* ContentView.swift */; };
@@ -120,6 +121,7 @@
 		6A38CD269DAD2172DB59353F /* Pods-ProofmodeTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ProofmodeTests.release.xcconfig"; path = "Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests.release.xcconfig"; sourceTree = "<group>"; };
 		9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EnvironmentValues+Proofmode.swift"; sourceTree = "<group>"; };
 		9205589229D71BAA00DA7922 /* Localizable.stringsdict */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; path = Localizable.stringsdict; sourceTree = "<group>"; };
+		9205589429D7376C00DA7922 /* ShareSheetPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheetPopup.swift; sourceTree = "<group>"; };
 		9210217B24BEFA7F006E597F /* Proofmode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Proofmode.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9210217E24BEFA7F006E597F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9210218024BEFA7F006E597F /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -289,6 +291,7 @@
 				92BEB3A124CACF990086312F /* GenerateProofView.swift */,
 				92BEB3A724CAF15B0086312F /* ShareProofView.swift */,
 				927D53B825260425000429BA /* ShareSheet.swift */,
+				9205589429D7376C00DA7922 /* ShareSheetPopup.swift */,
 				9210219224BF069F006E597F /* Settings.swift */,
 				92E42B5224C1954B007332E4 /* Styles.swift */,
 				923D47BC289AC03700310497 /* QrCodeImage.swift */,
@@ -730,6 +733,7 @@
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
 				927D53B925260425000429BA /* ShareSheet.swift in Sources */,
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
+				9205589529D7376C00DA7922 /* ShareSheetPopup.swift in Sources */,
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
 				9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,

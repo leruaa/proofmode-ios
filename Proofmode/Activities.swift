@@ -75,14 +75,19 @@ struct SharedItemInfo: Codable {
 
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
-    case mediaShared(items: [CameraItem], fileName: String)
+    case mediaShared(items: [CameraItem], fileName: String, importedItems: Bool)
+    case publicKeyShared(key: String)
     
     enum CodingKeys: String, CodingKey {
-        case capture, share
+        case capture, mediaShare, publicKeyShare
     }
 
-    enum ShareCodingKeys: String, CodingKey {
-        case shareItems, shareFilename
+    enum MediaShareCodingKeys: String, CodingKey {
+        case items, filename, importedItems
+    }
+
+    enum KeyShareCodingKeys: String, CodingKey {
+        case publicKey
     }
 
     public init(from decoder: Decoder) throws {
@@ -91,14 +96,20 @@ enum ActivityType: Codable {
             self = .mediaCaptured(items: identifiers.map({CameraItem(assetIdentifier: $0) }))
             return
         }
-        if let shareContainer = try? container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share) {
-            let identifierTuples = try shareContainer.decode([SharedItemInfo].self, forKey: ShareCodingKeys.shareItems)
-            let fileName = try shareContainer.decode(String.self, forKey: ShareCodingKeys.shareFilename)
+        if let shareContainer = try? container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare) {
+            let identifierTuples = try shareContainer.decode([SharedItemInfo].self, forKey: MediaShareCodingKeys.items)
+            let fileName = try shareContainer.decode(String.self, forKey: MediaShareCodingKeys.filename)
+            let importedItems = try? shareContainer.decode(Bool.self, forKey: MediaShareCodingKeys.importedItems)
             self = .mediaShared(items: identifierTuples.map({
                 let item = CameraItem(assetIdentifier: $0.localAssetIdentifier ?? "")
                 item.mediaItemHash = $0.hash
                 return item
-            }), fileName: fileName)
+            }), fileName: fileName, importedItems: importedItems ?? false)
+            return
+        }
+        if let shareContainer = try? container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare) {
+            let publicKey = try shareContainer.decode(String.self, forKey: KeyShareCodingKeys.publicKey)
+            self = .publicKeyShared(key: publicKey)
             return
         }
         throw ActivityError.failedToDecodeActivity
@@ -109,11 +120,16 @@ enum ActivityType: Codable {
         case .mediaCaptured(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.capture)
-        case .mediaShared(items: let items, fileName: let fileName):
+        case .mediaShared(items: let items, fileName: let fileName, let importedItems):
             var container = encoder.container(keyedBy: CodingKeys.self)
-            var shareContainer = container.nestedContainer(keyedBy: ShareCodingKeys.self, forKey: CodingKeys.share)
-            try shareContainer.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: ShareCodingKeys.shareItems)
-            try shareContainer.encode(fileName, forKey: ShareCodingKeys.shareFilename)
+            var shareContainer = container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare)
+            try shareContainer.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: MediaShareCodingKeys.items)
+            try shareContainer.encode(fileName, forKey: MediaShareCodingKeys.filename)
+            try shareContainer.encode(importedItems, forKey: MediaShareCodingKeys.importedItems)
+        case .publicKeyShared(key: let publicKey):
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            var shareContainer = container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare)
+            try shareContainer.encode(publicKey, forKey: KeyShareCodingKeys.publicKey)
         }
     }
 }

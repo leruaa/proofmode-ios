@@ -20,7 +20,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
-                
+        Proof.shared.initializeWithDefaultKeys()
+        
         // this is not the same as manipulating the proxy directly
         let appearance = UINavigationBarAppearance()
         
