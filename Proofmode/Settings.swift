@@ -9,6 +9,7 @@ import SwiftUI
 import Photos
 import DeviceCheck
 import LibProofMode
+import AppTrackingTransparency
 
 class Settings: ObservableObject {
     static let shared = Settings()
@@ -45,7 +46,23 @@ class Settings: ObservableObject {
         }
     }
     @Published var optionPhone: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE) }
+        didSet {
+            Settings.defaults.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE)
+            if self.optionPhone {
+                let authStatus = ATTrackingManager.trackingAuthorizationStatus
+                if authStatus == .notDetermined {
+                    self.optionPhone = false
+                    ATTrackingManager.requestTrackingAuthorization { status in
+                        if status == .authorized {
+                            self.optionPhone = true
+                        }
+                    }
+                } else if authStatus != .authorized {
+                    // Reset, we don't have permission!
+                    self.optionPhone = false
+                }
+            }
+        }
     }
     @Published var optionNetwork: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT) {
         didSet { Settings.defaults.set(self.optionNetwork, forKey: UserDefaults.PREF_OPTION_NETWORK) }
