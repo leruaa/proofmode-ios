@@ -259,6 +259,12 @@ class Activities: ObservableObject {
             switch a.type {
             case .mediaCaptured(let items):
                 return partialResult + items
+            case .mediaShared(items: let items, fileName: _, importedItems: let importedItems):
+                if importedItems {
+                    return partialResult + items
+                } else {
+                    return partialResult
+                }
             default: return partialResult
             }
         })
