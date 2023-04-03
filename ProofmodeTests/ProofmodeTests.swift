@@ -77,6 +77,8 @@ final class ProofmodeTests: XCTestCase {
     func testProofFiles() throws {
         mediaItem!.forceGenerateProof = true
         
+        Proof.shared.initializeWithDefaultKeys()
+        
         let options = ProofGenerationOptions(showDeviceIds: false, showLocation: false, showMobileNetwork: false, notarizationProviders: [])
                 
         let expectProofIsGenerated = XCTestExpectation(description: "Proof is generated")

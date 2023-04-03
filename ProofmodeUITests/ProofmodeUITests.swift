@@ -20,6 +20,10 @@ final class ProofmodeUITests: XCTestCase {
         let timeout = TimeInterval(5)
         
         app.uninstall()
+        
+        XCUIApplication().launchArguments += ["-AppleLanguages", "(en)"]
+        XCUIApplication().launchArguments += ["-AppleLocale", "en_US"]
+        
         app.launch()
         
         addUIInterruptionMonitor(withDescription: "Photos Access Alert") { (alert) -> Bool in
@@ -48,7 +52,7 @@ final class ProofmodeUITests: XCTestCase {
         XCTAssertTrue(continueButton.exists)
         continueButton.tap()
         
-        let title = app.staticTexts["PROOFMODE IS OFF AND NOT CAPTURING DATA"]
+        let title = app.staticTexts["Activities"]
         XCTAssertTrue(title.exists, "Expected main app status!")
     }
     
