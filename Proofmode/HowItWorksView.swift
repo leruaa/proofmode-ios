@@ -304,7 +304,9 @@ struct HowItWorksView: View {
 
         
         // Done, we have all we need
-        Settings.shared.onboarded = true
+        DispatchQueue.main.async {
+            Settings.shared.onboarded = true
+        }
     }
 }
 

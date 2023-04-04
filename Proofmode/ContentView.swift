@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 import LibProofMode
 import AppTrackingTransparency
 
+// TODO - remove
 public class MediaItemCollection: ObservableObject {
     init(mediaItems:[MediaItem]) {
         self.mediaItems = mediaItems
@@ -36,21 +37,6 @@ class CurrentScreen: ObservableObject {
     }
 }
 
-extension Binding {
-    
-    /// When the `Binding`'s `wrappedValue` changes, the given closure is executed.
-    /// - Parameter closure: Chunk of code to execute whenever the value changes.
-    /// - Returns: New `Binding`.
-    func onUpdate(_ closure: @escaping () -> Void) -> Binding<Value> {
-        Binding(get: {
-            wrappedValue
-        }, set: { newValue in
-            wrappedValue = newValue
-            closure()
-        })
-    }
-}
-
 
 enum ShareItemInfo {
     case shareNothing
@@ -58,7 +44,7 @@ enum ShareItemInfo {
     case shareImportedMedia(assets: [CameraItem])
     case sharePublicKey(item: String)
 }
-    
+
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
@@ -67,13 +53,12 @@ struct ContentView: View {
     
     @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
     @State var showDrawer = false
-    @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
     
-        @State var showCamera:Bool = false {
+    @State var showCamera:Bool = false {
         didSet {
             if showCamera {
                 // Reset when shown
-                self.cameraItems.cameraItems = []
+                self.selectedAssets = []
             }
         }
     }
@@ -94,7 +79,7 @@ struct ContentView: View {
             }
         }
     }
-
+    
     @State var showSomeFailedAlert: Bool = false
     @State var showAllFailedAlert: Bool = false
     @State var selectedAsset: CameraItem? = nil
@@ -134,21 +119,21 @@ struct ContentView: View {
                             ActivitiesView(onCameraButton: {
                                 self.showCamera = true
                             })
-                                .disabled(self.showDrawer ? true : false)
-                                .zIndex(0)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .environment(\.onAssetTapped, { asset in
-                                    if self.selectedAssets.count > 0 {
-                                        self.toggleAssetSelected(asset)
-                                    } else {
-                                        self.selectedAsset = asset
-                                        self.currentScreenObject.setScreen(screen: "SingleAssetView")
-                                    }
-                                })
-                                .environment(\.onAssetLongTapped, { asset in
+                            .disabled(self.showDrawer ? true : false)
+                            .zIndex(0)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .environment(\.onAssetTapped, { asset in
+                                if self.selectedAssets.count > 0 {
                                     self.toggleAssetSelected(asset)
-                                })
-                                .environment(\.selectedAssets, self.selectedAssets)
+                                } else {
+                                    self.selectedAsset = asset
+                                    self.currentScreenObject.setScreen(screen: "SingleAssetView")
+                                }
+                            })
+                            .environment(\.onAssetLongTapped, { asset in
+                                self.toggleAssetSelected(asset)
+                            })
+                            .environment(\.selectedAssets, self.selectedAssets)
                         }
                         
                         if self.showDrawer {
@@ -190,19 +175,7 @@ struct ContentView: View {
                         NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
-//                        NavigationLink(destination: GenerateProofView().environmentObject(self.mediaItems).environmentObject(self.cameraItems), tag: "GenerateProofView", selection: self.$currentScreenObject.currentScreen) {
-//                            EmptyView()
-//                        }
                         NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: CameraItemPicker(onDone: { selectedItems in
-                            self.cameraItems.cameraItems = selectedItems
-                            self.currentScreenObject.currentScreen = "GenerateProofView" // Let view save camera items
-                        }, onCancel: {
-                            self.currentScreenObject.currentScreen = "Home"
-                        }
-                                                                    ).environmentObject(self.mediaItems), tag: "CameraItemPicker", selection: self.$currentScreenObject.currentScreen) {
                             EmptyView()
                         }
                     }
@@ -252,13 +225,13 @@ struct ContentView: View {
                         }
                     })
                     //.ignoresSafeArea()
-                
+                    
                     
                 }
                 .navigationViewStyle(.stack)
                 .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
                     showPhotoPicker = false
-                    cameraItems.cameraItems = []
+                    selectedAssets = []
                 }) {
                     PhotoPicker(parent: self)
                 }
@@ -276,14 +249,6 @@ struct ContentView: View {
                         showCamera = false
                     })
                 }
-//                .sheet(isPresented: self.$showShareSheet, onDismiss: {
-//                    showShareSheet = false
-//                }) {
-//                    ShareSheet(sharedItems: self.itemsToShare) { success in
-//                        print("Done")
-//                    }
-//                }
-                
                 .sheet(isPresented: $showShareSheet, onDismiss: {
                     showShareSheet = false
                     selectedAssets = []
@@ -322,7 +287,6 @@ struct ContentView: View {
             .onReceive(currentScreenObject.$currentScreen) { val in
                 print("Screen changing to \(val ?? "")")
             }
-            .environmentObject(cameraItems)
             .environment(\.onShareItem, onShareItem)
             .environment(\.onSharePublicKey, { publicKey in
                 itemToShare = .sharePublicKey(item: publicKey)
@@ -346,10 +310,9 @@ struct ContentView: View {
     private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {
         self.itemToShare = .shareMedia(assets: assets)
     }
-
+    
     private func onBundleItems(_ items: [CameraItem]) {
-        self.selectedAssets = items
-        self.showShareSheet = true
+        self.itemToShare = .shareMedia(assets: items)
     }
     
     private var singleAssetView: some View {
@@ -362,25 +325,25 @@ struct ContentView: View {
             return SingleAssetView(allAssets: assets, selectedIndex: index)
         }
     }
-                                       
+    
     private func sharePublicKey() {
         if let publicKeyString = Proof.shared.getPublicKeyString() {
             self.itemToShare = .sharePublicKey(item: publicKeyString)
         }
     }
     
-//    private func printInfo() {
-//        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
-//    }
+    //    private func printInfo() {
+    //        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
+    //    }
     
-//    func processMediaItems() {
-//        self.currentScreenObject.currentScreen = "GenerateProofView"
-//    }
+    //    func processMediaItems() {
+    //        self.currentScreenObject.currentScreen = "GenerateProofView"
+    //    }
     
     func showAllItemsFailedAlert() {
         self.showAllFailedAlert = true
     }
-
+    
     func showSomeItemsFailedAlert() {
         self.showSomeFailedAlert = true
     }

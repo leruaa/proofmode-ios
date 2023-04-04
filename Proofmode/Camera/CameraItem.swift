@@ -24,7 +24,10 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
             switch self.state {
             case .savedToLibrary(_):
                 // Saved, now generate proof!
-                Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions())
+                Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions()) { _ in
+                    // Send change event, so UI can stop showing spinner etc.
+                    self.objectWillChange.send()
+                }
             default: break
             }
         }

@@ -473,9 +473,11 @@ struct ActivitiesView : View {
                     }) {
                         Image(systemName: "square.and.arrow.up")
                             .resizable()
-                            .frame(width: 32, height: 32)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 24, height: 24)
                             .foregroundColor(Color.black)
                             .clipped()
+                            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
                     }
                     Button(action: {
                         let items = Array(self.selectedAssets)
@@ -486,7 +488,8 @@ struct ActivitiesView : View {
                     }) {
                         Image(systemName: "arrow.uturn.backward")
                             .resizable()
-                            .frame(width: 32, height: 32)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 24, height: 24)
                             .foregroundColor(Color.black)
                             .clipped()
                     }
