@@ -426,7 +426,7 @@ struct ActivityDateView: View {
     var body: some View {
         HStack(alignment: .center) {
             Text(date?.displayFormatted() ?? "")
-                .font(.custom(Font.titleFont, size: 21))
+                .font(Font.body)
                 .fontWeight(.bold)
                 .foregroundColor(Color("colorDarkGray"))
                 .multilineTextAlignment(.leading)
@@ -437,7 +437,7 @@ struct ActivityDateView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
-        .background(Color.primary.colorInvert().opacity(0.6))
+        .background(.white.opacity(0.6))
     }
 }
 
@@ -462,7 +462,7 @@ struct ActivitiesView : View {
             if selectionMode {
                 HStack(alignment: .center) {
                     Text("Selected \(selectedAssets.count) items")
-                        .font(.custom(Font.titleFont, size: 25))
+                        .font(Font.largeTitle)
                         .fontWeight(.bold)
                         .foregroundColor(Color("colorDarkGray"))
                         .multilineTextAlignment(.leading)
@@ -496,8 +496,8 @@ struct ActivitiesView : View {
                 }.frame(height: 50)
             } else {
                 HStack(alignment: .center) {
-                    Text("Activities")
-                        .font(.custom(Font.titleFont, size: 25))
+                    Text("Activity")
+                        .font(Font.largeTitle)
                         .fontWeight(.bold)
                         .foregroundColor(Color("colorDarkGray"))
                         .multilineTextAlignment(.leading)

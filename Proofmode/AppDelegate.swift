@@ -27,33 +27,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         // this overrides everything you have set up earlier.
         appearance.configureWithTransparentBackground()
-        
-        let titleFont = UIFont(name: Font.titleFont, size: 15) ?? UIFont.systemFont(ofSize: 15)
-        let smallCapsDesc = titleFont.fontDescriptor.addingAttributes([.featureSettings:
-           [
-                [
-                    UIFontDescriptor.FeatureKey.featureIdentifier: kUpperCaseType,
-                    UIFontDescriptor.FeatureKey.typeIdentifier: kUpperCaseType
-                ],
-                [
-                    UIFontDescriptor.FeatureKey.featureIdentifier: kLowerCaseType,
-                    UIFontDescriptor.FeatureKey.typeIdentifier: kLowerCaseSmallCapsSelector
-                ]
-            ]
-        ])
-        let titleFontSmallCaps = UIFont(descriptor: smallCapsDesc, size: titleFont.pointSize)
-        
-        // this only applies to big titles
-        appearance.largeTitleTextAttributes = [
-            .font : titleFontSmallCaps,
-            NSAttributedString.Key.foregroundColor : UIColor(named: "colorPrimary") ?? .green
-        ]
-        // this only applies to small titles
-        appearance.titleTextAttributes = [
-            .font : titleFontSmallCaps,
-            NSAttributedString.Key.foregroundColor : UIColor(named: "colorPrimary") ?? .green
-        ]
-        
+                
         //In the following two lines you make sure that you apply the style for good
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
         UINavigationBar.appearance().standardAppearance = appearance

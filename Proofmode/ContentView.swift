@@ -303,20 +303,6 @@ struct ContentView: View {
                 }) {
                     PhotoPicker(parent: self)
                 }
-                //                .fullScreenCover(isPresented: self.$showCamera, onDismiss: {
-                //                    showCamera = false
-                //                }) {
-                //                    CameraView(onDone: { cameraItems in
-                //                        showCamera = false
-                //                        if cameraItems.count > 0 {
-                //                            // Save to activity log
-                //                            let activity = Activity(type: .mediaCaptured(items: cameraItems), startTime: Date.now)
-                //                            Activities.shared.addActivity(activity: activity)
-                //                        }
-                //                    }, onCancel: {
-                //                        showCamera = false
-                //                    })
-                //                }
                 .sheet(isPresented: $showShareSheet, onDismiss: {
                     showShareSheet = false
                     selectedAssets = []
