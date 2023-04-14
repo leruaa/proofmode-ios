@@ -202,8 +202,7 @@ struct BundleItemsView: View {
 }
 
 struct BundleItemsView_Previews: PreviewProvider {
-    @StateObject static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "GenerateProofView")
     static var previews: some View {
-        GenerateProofView().environmentObject(currentScreenObject)
+        BundleItemsView(onBundlingDone: {_,_ in}, onBundlingFailed: {})
     }
 }

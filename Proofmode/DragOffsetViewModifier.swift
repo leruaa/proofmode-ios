@@ -1,0 +1,64 @@
+//
+//  DragOffsetViewModifier.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2023-04-07.
+//
+
+import SwiftUI
+
+// A DragGesture modifier that can handle cancellations, that can occur e.g. if view contains a scrollview.
+// In that case onEnded was never called on "normal" DragGestures. We make sure to do that.
+//
+// Modified the code from https://developer.apple.com/forums/thread/123034
+struct DragGestureViewModifier: ViewModifier {
+    @GestureState private var isDragging: Bool = false
+    @State var gestureState: GestureStatus = .idle
+
+    var onStart: (() -> Void)?
+    var onUpdate: ((DragGesture.Value) -> Void)?
+    var onEnd: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .gesture(
+                DragGesture()
+                    .updating($isDragging) { _, isDragging, _ in
+                        isDragging = true
+                    }
+                    .onChanged(onDragChange(_:))
+                    .onEnded(onDragEnded(_:))
+            )
+            .onChange(of: gestureState) { state in
+                guard state == .started else { return }
+                gestureState = .active
+            }
+            .onChange(of: isDragging) { value in
+                if value, gestureState != .started {
+                    gestureState = .started
+                    onStart?()
+                } else if !value, gestureState != .ended {
+                    gestureState = .cancelled
+                    onEnd?()
+                }
+            }
+    }
+
+    func onDragChange(_ value: DragGesture.Value) {
+        guard gestureState == .started || gestureState == .active else { return }
+        onUpdate?(value)
+    }
+
+    func onDragEnded(_ value: DragGesture.Value) {
+        gestureState = .ended
+        onEnd?()
+    }
+
+    enum GestureStatus: Equatable {
+        case idle
+        case started
+        case active
+        case ended
+        case cancelled
+    }
+}

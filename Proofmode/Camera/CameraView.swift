@@ -11,10 +11,10 @@ import Photos
 import LibProofMode
 
 struct CameraView: View {
+    @ObservedObject var cameraManager: CameraManagerObserver
+    @ObservedObject var cameraItems: CameraItems
     var onDone: (([CameraItem]) -> Void)
     var onCancel: (() -> Void)
-    @ObservedObject var cameraManager = CameraManagerObserver(cameraManager: CameraManager())
-    @ObservedObject var cameraItems: CameraItems = CameraItems(cameraItems: [])
     
     @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     
@@ -83,7 +83,6 @@ struct CameraView: View {
         .navigationBarHidden(true)
         .navigationBarTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .preferredColorScheme(.dark)
         .onAppear {
             cameraManager.cameraManager.showErrorsToUsers = false
             cameraManager.cameraManager.writeFilesToPhoneLibrary = false
@@ -103,7 +102,11 @@ struct CameraView: View {
 
 struct CameraView_Previews: PreviewProvider {
     static var previews: some View {
-        CameraView { items in
+        CameraView(
+            cameraManager: CameraManagerObserver(cameraManager: CameraManager()),
+            cameraItems: CameraItems(cameraItems: [])
+        )
+        { items in
             
         } onCancel: {
             
