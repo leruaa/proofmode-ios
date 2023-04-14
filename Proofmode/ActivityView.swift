@@ -436,7 +436,7 @@ struct ActivityDateView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 24, leading: 0, bottom: 8, trailing: 0))
+        .padding(EdgeInsets(top: 24, leading: 0, bottom: 0, trailing: 0))
         .background(.white.opacity(0.6))
     }
 }
@@ -577,7 +577,7 @@ struct ActivitiesView : View {
                         self.onBundleItems?(items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 })
             }
 
@@ -589,7 +589,7 @@ struct ActivitiesView : View {
                         self.onShareItem?(url, items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 })
             }
 
@@ -599,7 +599,7 @@ struct ActivitiesView : View {
                         self.onSharePublicKey?(publicKey)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 20, height: 20)
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 })
         }
         return nil
