@@ -9,7 +9,6 @@ import SwiftUI
 import LibProofMode
 
 struct MoreView: View {
-    @EnvironmentObject var currentScreen: CurrentScreen
     @Environment(\.presentationMode) var presentationMode
     @Environment(\.onSharePublicKey) var onSharePublicKey
     @Environment(\.onImportMedia) var onImportMedia
@@ -128,7 +127,6 @@ struct MoreView: View {
 }
 
 struct MoreView_Previews: PreviewProvider {
-    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "More")
     static var previews: some View {
         MoreView()
     }

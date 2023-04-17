@@ -14,7 +14,7 @@ struct ShareSheet: UIViewControllerRepresentable {
     let onDone: ShareSheetDoneHandler
 
     func makeUIViewController(context: UIViewControllerRepresentableContext<ShareSheet>) -> UIActivityViewController {
-        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: []) // ShareIPFSActivity(binding:self._currentScreen)])
+        let vc = UIActivityViewController(activityItems: sharedItems ?? [], applicationActivities: [])
         vc.completionWithItemsHandler = onDone
         return vc
     }

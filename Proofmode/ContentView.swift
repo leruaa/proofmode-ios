@@ -24,21 +24,6 @@ public class MediaItemCollection: ObservableObject {
     @Published var mediaItems: [MediaItem]
 }
 
-
-class CurrentScreen: ObservableObject {
-    @Published var currentScreen:String?
-    init(defaultValue:String) {
-        self.currentScreen = defaultValue
-    }
-    func setScreen(screen:String) {
-        withAnimation {
-            self.currentScreen = screen
-            self.objectWillChange.send()
-        }
-    }
-}
-
-
 enum ShareItemInfo {
     case shareNothing
     case shareMedia(assets: [CameraItem])
@@ -52,9 +37,7 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
-    @State<Bool> private var showSingleAssetView: Bool = false
-    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
-    
+    @State private var showSingleAssetView: Bool = false
     @State var showCamera:Bool = false {
         didSet {
             if showCamera {
@@ -193,7 +176,6 @@ struct ContentView: View {
                                 } else {
                                     self.selectedAsset = asset
                                     self.showSingleAssetView = true
-                                    //self.currentScreenObject.setScreen(screen: "SingleAssetView")
                                 }
                             })
                             .environment(\.onAssetLongTapped, { asset in
@@ -205,46 +187,6 @@ struct ContentView: View {
                                 EmptyView()
                             }
                     }
-                    
-                    //                        if self.showDrawer {
-                    //                            Text("")
-                    //                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    //                                .background(Color.black.opacity(0.4))
-                    //                                .gesture(closeDrawerTap)
-                    //                                .zIndex(2)
-                    //                            ZStack() {
-                    //                                DrawerView(showDrawer: self.$showDrawer)
-                    //                                    .accentColor(Color("colorAccent"))
-                    //                            }
-                    //                            .frame(width: geoTop.size.width/2)
-                    //                            .transition(.move(edge: .leading))
-                    //                            .padding(.top, geoTop.safeAreaInsets.top)
-                    //                            .zIndex(3)
-                    //                            .gesture(drag)
-                    //                        }
-                    
-                    // Links from drawer menu (invisible, just for navigation)
-                    //                        NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
-                    //                        NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
-//                                            NavigationLink(destination: self.singleAssetView, tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
-//                                                EmptyView()
-//                                            }
-                    //                        NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
-                    //                        NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
-                    //                        NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
-                    //                        NavigationLink(destination: MoreView(), tag: "More", selection: self.$currentScreenObject.currentScreen) {
-                    //                            EmptyView()
-                    //                        }
                 }
                 .toolbar {
                     ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
@@ -264,10 +206,6 @@ struct ContentView: View {
                 .navigationViewStyle(.stack)
             }
             
-            .environmentObject(currentScreenObject)
-            .onReceive(currentScreenObject.$currentScreen) { val in
-                print("Screen changing to \(val ?? "")")
-            }
             .environment(\.onShareItem, onShareItem)
             .environment(\.onSharePublicKey, { publicKey in
                 itemToShare = .sharePublicKey(item: publicKey)
@@ -401,20 +339,18 @@ extension View {
 
 
 struct ContentView_Previews: PreviewProvider {
-    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Settings")
     static var previews: some View {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
         let cameraItems = CameraItems(cameraItems: [])
-        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
+        return ContentView().environmentObject(settings).environmentObject(MediaItemCollection(mediaItems:[]))
             .environmentObject(cameraItems)
     }
 }
 
 struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
-    @EnvironmentObject var currentScreen: CurrentScreen
     @EnvironmentObject<CameraItems> var cameraItems: CameraItems
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
