@@ -75,11 +75,12 @@ struct SharedItemInfo: Codable {
 
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
+    case mediaImported(items: [CameraItem])
     case mediaShared(items: [CameraItem], fileName: String, importedItems: Bool)
     case publicKeyShared(key: String)
     
     enum CodingKeys: String, CodingKey {
-        case capture, mediaShare, publicKeyShare
+        case capture, mediaImport, mediaShare, publicKeyShare
     }
 
     enum MediaShareCodingKeys: String, CodingKey {
@@ -94,6 +95,10 @@ enum ActivityType: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let identifiers = try? container.decode([String].self, forKey: CodingKeys.capture) {
             self = .mediaCaptured(items: identifiers.map({CameraItem(assetIdentifier: $0) }))
+            return
+        }
+        if let identifiers = try? container.decode([String].self, forKey: CodingKeys.mediaImport) {
+            self = .mediaImported(items: identifiers.map({CameraItem(assetIdentifier: $0) }))
             return
         }
         if let shareContainer = try? container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare) {
@@ -120,6 +125,9 @@ enum ActivityType: Codable {
         case .mediaCaptured(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.capture)
+        case .mediaImported(items: let items):
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(items.map({$0.localAssetIdentifier}), forKey: CodingKeys.mediaImport)
         case .mediaShared(items: let items, fileName: let fileName, let importedItems):
             var container = encoder.container(keyedBy: CodingKeys.self)
             var shareContainer = container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare)

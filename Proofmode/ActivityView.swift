@@ -250,15 +250,16 @@ struct FourItemsAssetRowView: View {
     }
 }
 
-struct MediaCapturedActivityView: View {
+struct MediaCapturedOrImportedActivityView: View {
     @Environment(\.isPreview) var isPreview
     
     @State var proxy:GeometryProxy
     @State var items: [CameraItem]
+    @State var capturedItems: Bool = true
     
     var body: some View {
         VStack(spacing: 0) {
-            Text("You captured \(items.count) items")
+            Text(capturedItems ? "You captured \(items.count) items" : "You imported \(items.count) items")
                 .font(.custom(Font.bodyFont, size: 15))
                 .fontWeight(.regular)
                 .foregroundColor(Color("colorDarkGray"))
@@ -403,7 +404,9 @@ struct ActivityView: View {
     var body: some View {
         switch activity.type {
         case .mediaCaptured(items: let items):
-            MediaCapturedActivityView(proxy: proxy, items: items)
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: true)
+        case .mediaImported(items: let items):
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: false)
         case .mediaShared(items: let items, fileName: let fileName, let importedItems):
             MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName, importedItems: importedItems)
         case .publicKeyShared(key: let publicKey):
@@ -569,7 +572,7 @@ struct ActivitiesView : View {
     private func activityMenu(activity: Activity) -> AnyView? {
         switch activity.type {
             
-        case .mediaCaptured(items: let items):
+        case .mediaCaptured(items: let items), .mediaImported(items: let items):
             let itemCount = items.withDeletedItemsRemoved().count
             if itemCount > 0 {
                 return AnyView(Menu {

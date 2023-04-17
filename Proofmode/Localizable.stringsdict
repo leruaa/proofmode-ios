@@ -36,6 +36,24 @@
             <string>%lld items</string>
         </dict>
     </dict>
+    <key>You imported %lld items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>You imported %#@items@</string>
+        <key>items</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>lld</string>
+            <key>zero</key>
+            <string>no items</string>
+            <key>one</key>
+            <string>one item</string>
+            <key>other</key>
+            <string>%lld items</string>
+        </dict>
+    </dict>
     <key>Share these %lld items</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

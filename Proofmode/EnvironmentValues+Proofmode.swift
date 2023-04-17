@@ -36,6 +36,10 @@ private struct OnBundleItemsEnvironmentKey: EnvironmentKey {
     static let defaultValue: (([CameraItem]) -> Void)? = nil
 }
 
+private struct OnImportMediaEnvironmentKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var selectedAssets: [CameraItem] {
         get { self[SelectedAssetsEnvironmentKey.self] }
@@ -70,6 +74,11 @@ extension EnvironmentValues {
     var onBundleItems: (([CameraItem]) -> Void)? {
         get { self[OnBundleItemsEnvironmentKey.self] }
         set { self[OnBundleItemsEnvironmentKey.self] = newValue }
+    }
+
+    var onImportMedia: (() -> Void)? {
+        get { self[OnImportMediaEnvironmentKey.self] }
+        set { self[OnImportMediaEnvironmentKey.self] = newValue }
     }
 
 }

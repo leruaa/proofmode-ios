@@ -1,0 +1,135 @@
+//
+//  MoreView.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2023-04-14.
+//
+
+import SwiftUI
+import LibProofMode
+
+struct MoreView: View {
+    @EnvironmentObject var currentScreen: CurrentScreen
+    @Environment(\.presentationMode) var presentationMode
+    @Environment(\.onSharePublicKey) var onSharePublicKey
+    @Environment(\.onImportMedia) var onImportMedia
+    
+    var body: some View {
+        GeometryReader { geometry in
+            VStack(alignment: .leading) {
+                
+                Text("More")
+                .font(Font.largeTitle)
+                .fontWeight(.bold)
+                .multilineTextAlignment(.leading)
+                
+                Button(action: {
+                    withAnimation {
+                        self.onImportMedia?()
+                    }
+                }) {
+                    HStack {
+                        Image(systemName: "square.and.arrow.down")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("Import media")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 8)
+                }
+
+                Button(action: {
+                    withAnimation {
+                        if let publicKeyString = Proof.shared.getPublicKeyString() {
+                            self.onSharePublicKey?(publicKeyString)
+                        }
+                    }
+                }) {
+                    HStack {
+                        Image(systemName: "key")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("Share public key...")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 8)
+                }
+                
+                NavigationLink(destination: SettingsView().customBackButton(title: "More")) {
+                    HStack {
+                        Image("ic_settings")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("Settings")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 8)
+                }
+
+                NavigationLink(destination: HowItWorksView(onboarding: false).customBackButton(title: "More")) {
+                    HStack {
+                        Image("ic_how-it-works")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("How It Works")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 48)
+                }
+
+                NavigationLink(destination: DataLegendView().customBackButton(title: "More")) {
+                    HStack {
+                        Image("ic_data-legend")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("Data Legend")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 8)
+                }
+
+                NavigationLink(destination: DigitalSignaturesView().customBackButton(title: "More")) {
+                    HStack {
+                        Image("ic_digi-sig")
+                            .foregroundColor(.gray)
+                            .imageScale(.large)
+                        Text("Digital Signatures")
+                            .font(.custom(Font.bodyFont, size: 13))
+                            .fontWeight(.regular)
+                            .foregroundColor(.gray)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.top, 8)
+                }
+                                
+                Spacer()
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white)
+        .customBackButton(title: "Back")
+    }
+}
+
+struct MoreView_Previews: PreviewProvider {
+    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "More")
+    static var previews: some View {
+        MoreView()
+    }
+}

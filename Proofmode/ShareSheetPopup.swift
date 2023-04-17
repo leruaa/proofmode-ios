@@ -43,27 +43,6 @@ struct ShareSheetPopup: View {
                     .environment(\.selectedAssets, assets)
             }
             
-//        case .shareImportedMedia(assets: let assets):
-//            if let item = bundledItem {
-//                ShareSheet(sharedItems: [item]) { success in
-//                    if success {
-//                        // Store the share activity to the log
-////                        let activity = Activity(type: .mediaShared(items: assets, fileName: itemFilename), startTime: Date.now)
-////                        Activities.shared.addActivity(activity: activity)
-//                    }
-//                }
-//                .withDetents()
-//            } else {
-//                BundleItemsView(onBundlingDone: { item, fileName in
-//                    self.itemFilename = fileName
-//                    self.bundledItem = item
-//                }, onBundlingFailed: {
-//                    // TODO - Close popup?
-//                })
-//                    .withDetents()
-//                    .environment(\.selectedAssets, assets)
-//            }
-//
         case .sharePublicKey(let item):
             ShareSheet(sharedItems: [item]) { success in
                 if success {

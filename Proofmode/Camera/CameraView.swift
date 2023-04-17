@@ -79,10 +79,6 @@ struct CameraView: View {
                 }
             }
         }
-        .navigationBarBackButtonHidden()
-        .navigationBarHidden(true)
-        .navigationBarTitle("")
-        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             cameraManager.cameraManager.showErrorsToUsers = false
             cameraManager.cameraManager.writeFilesToPhoneLibrary = false

@@ -23,7 +23,7 @@
 		9210218B24BEFA87006E597F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9210218924BEFA87006E597F /* LaunchScreen.storyboard */; };
 		9210219324BF069F006E597F /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219224BF069F006E597F /* Settings.swift */; };
 		9210219524BF13A1006E597F /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219424BF13A1006E597F /* MainView.swift */; };
-		9210219724BF149C006E597F /* DrawerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219624BF149C006E597F /* DrawerView.swift */; };
+		9210219724BF149C006E597F /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219624BF149C006E597F /* MoreView.swift */; };
 		9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219D24BFA217006E597F /* HowItWorksView.swift */; };
 		92334AC2298BC981001FB1BE /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
 		923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 923D47B4289964F700310497 /* CoreBluetooth.framework */; };
@@ -46,6 +46,7 @@
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2929700C6F00F268EE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296FA1B2970018300F268EE /* ShareViewController.swift */; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
+		92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B2097229E991F9001FD5D8 /* BackButton.swift */; };
 		92BEB3A824CAF15B0086312F /* ShareProofView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92BEB3A724CAF15B0086312F /* ShareProofView.swift */; };
 		92E1E322297AEECD007C0BF9 /* CameraItemPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */; };
 		92E42B5324C1954B007332E4 /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
@@ -133,7 +134,7 @@
 		9210218C24BEFA87006E597F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9210219224BF069F006E597F /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		9210219424BF13A1006E597F /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
-		9210219624BF149C006E597F /* DrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerView.swift; sourceTree = "<group>"; };
+		9210219624BF149C006E597F /* MoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoreView.swift; sourceTree = "<group>"; };
 		9210219D24BFA217006E597F /* HowItWorksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowItWorksView.swift; sourceTree = "<group>"; };
 		9225881424C83B7C000B2B53 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
@@ -162,6 +163,7 @@
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		9296FA202970018300F268EE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		92B2097229E991F9001FD5D8 /* BackButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackButton.swift; sourceTree = "<group>"; };
 		92BEB3A724CAF15B0086312F /* ShareProofView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareProofView.swift; sourceTree = "<group>"; };
 		92D0DDC429A8F2C100192FC7 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItemPicker.swift; sourceTree = "<group>"; };
@@ -282,7 +284,7 @@
 				9210218024BEFA7F006E597F /* SceneDelegate.swift */,
 				9210218224BEFA7F006E597F /* ContentView.swift */,
 				9210219424BF13A1006E597F /* MainView.swift */,
-				9210219624BF149C006E597F /* DrawerView.swift */,
+				9210219624BF149C006E597F /* MoreView.swift */,
 				9210219D24BFA217006E597F /* HowItWorksView.swift */,
 				92E42B5624C1B212007332E4 /* DataLegendView.swift */,
 				92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */,
@@ -310,6 +312,7 @@
 				928FF4FB29D5DA040097DA20 /* BundleItemsView.swift */,
 				9205589029D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift */,
 				923E46CD29E03BC2008C1D60 /* DragOffsetViewModifier.swift */,
+				92B2097229E991F9001FD5D8 /* BackButton.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -727,8 +730,9 @@
 				9251B0B429ACA33A00D936C8 /* Activities.swift in Sources */,
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
+				92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
-				9210219724BF149C006E597F /* DrawerView.swift in Sources */,
+				9210219724BF149C006E597F /* MoreView.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
 				927D0A94297FD316004EBB20 /* CameraView.swift in Sources */,
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,

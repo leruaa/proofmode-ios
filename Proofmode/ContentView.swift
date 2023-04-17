@@ -52,8 +52,8 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
+    @State<Bool> private var showSingleAssetView: Bool = false
     @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
-    @State var showDrawer = false
     
     @State var showCamera:Bool = false {
         didSet {
@@ -92,252 +92,179 @@ struct ContentView: View {
     var cameraItems = CameraItems(cameraItems: [])
     
     var body: some View {
-        let drag = DragGesture()
-            .onEnded {
-                if $0.translation.width < -100 {
-                    withAnimation {
-                        self.showDrawer = false
-                    }
-                }
+        if !self.settings.onboarded {
+            NavigationView {
+                HowItWorksView(onboarding: true)
             }
-        let closeDrawerTap = TapGesture()
-            .onEnded {
-                withAnimation {
-                    self.showDrawer = false
-                }
-            }
-        if isPreview {
-            showDrawer = true
-        }
-        return GeometryReader { geoTop in
-            if !self.settings.onboarded {
-                NavigationView {
-                    GeometryReader { geometry in
-                        HowItWorksView(onboarding: true)
-                    }
-                }
-                .navigationViewStyle(.stack)
-            } else {
-                NavigationView {
-                    ZStack(alignment: .topLeading) {
-                        
-                        ZStack(alignment: .topLeading) {
-                            GeometryReader { geo in
-                                HStack(alignment: .top, spacing: 0) {
+            .navigationViewStyle(.stack)
+        } else {
+            NavigationView {
+                ZStack(alignment: .topLeading) {
+                    GeometryReader { geo in
+                        HStack(alignment: .top, spacing: 0) {
+                            ZStack {
+                                CameraView(cameraManager: self.cameraManager,
+                                           cameraItems: self.cameraItems,
+                                           onDone: { _ in
+                                    self.saveCameraItems()
+                                    withAnimation {
+                                        showCamera = false
+                                    }
+                                }, onCancel: {
+                                    withAnimation {
+                                        self.showCamera = false
+                                    }
+                                })
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                
+                                // This is just a small drag handle running along the right screen edge
+                                // so that screen swipes back to activity view will work smoothly.
+                                HStack {
+                                    Spacer()
                                     ZStack {
-                                        CameraView(cameraManager: self.cameraManager,
-                                                   cameraItems: self.cameraItems,
-                                                   onDone: { _ in
-                                            self.saveCameraItems()
-                                            withAnimation {
-                                                showCamera = false
-                                            }
-                                        }, onCancel: {
-                                            withAnimation {
-                                                self.showCamera = false
-                                            }
-                                        })
-                                        .frame(width: geo.size.width, height: geo.size.height)
-
-                                        // This is just a small drag handle running along the right screen edge
-                                        // so that screen swipes back to activity view will work smoothly.
-                                        HStack {
-                                            Spacer()
-                                            ZStack {
-                                            }
-                                                .frame(width: 10, height: geo.size.height)
-                                                .background(.black.opacity(0.01))
-                                        }
-                                        .frame(width: geo.size.width, height: geo.size.height)
                                     }
-                                    .frame(width: geo.size.width, height: geo.size.height)
-                                    .zIndex(1)
-                                    
-                                    ActivitiesView(onCameraButton: {
+                                    .frame(width: 10, height: geo.size.height)
+                                    .background(.black.opacity(0.01))
+                                }
+                                .frame(width: geo.size.width, height: geo.size.height)
+                            }
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .zIndex(1)
+                            
+                            VStack {
+                                HStack(alignment: .center) {
+                                    Spacer()
+                                    NavigationLink(destination: MoreView()) {
+                                        Image(systemName: "ellipsis")
+                                            .frame(width: 32, height: 32)
+                                            .foregroundColor(Color.black)
+                                            .clipped()
+                                    }
+                                }
+                                .padding()
+                                .frame(height: 50)
+                                
+                                ActivitiesView(onCameraButton: {
+                                    withAnimation {
+                                        self.showCamera = true
+                                    }
+                                })
+                            }
+                            .background(.white)
+                            .frame(width: geo.size.width, height: geo.size.height)
+                            .zIndex(0)
+                            
+                        }.offset(x: dragOffset + (self.showCamera ? 0 : -geo.size.width))
+                        //.disabled(self.showDrawer ? true : false)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .preferredColorScheme(self.showCamera ? .dark : .light)
+                            .modifier(DragGestureViewModifier(
+                                onUpdate: { val in
+                                    dragOffset = val.translation.width
+                                    if showCamera {
+                                        dragOffset = min(0, dragOffset)
+                                    } else {
+                                        dragOffset = max(0, dragOffset)
+                                    }
+                                },
+                                onEnd: {
+                                    if dragOffset > 50 && !showCamera {
                                         withAnimation {
-                                            self.showCamera = true
+                                            dragOffset = 0
+                                            showCamera = true
                                         }
-                                    })
-                                    .background(.white)
-                                    .frame(width: geo.size.width, height: geo.size.height)
-                                    .zIndex(0)
-                                    
-                                }.offset(x: dragOffset + (self.showCamera ? 0 : -geo.size.width))
-                                    .disabled(self.showDrawer ? true : false)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                    .preferredColorScheme(self.showCamera ? .dark : .light)
-                                    .modifier(DragGestureViewModifier(
-                                        onUpdate: { val in
-                                            dragOffset = val.translation.width
-                                            if showCamera {
-                                                dragOffset = min(0, dragOffset)
-                                            } else {
-                                                dragOffset = max(0, dragOffset)
-                                            }
-                                        },
-                                        onEnd: {
-                                            if dragOffset > 50 && !showCamera {
-                                                withAnimation {
-                                                    dragOffset = 0
-                                                    showCamera = true
-                                                }
-                                            } else if dragOffset < -50 && showCamera {
-                                                self.saveCameraItems()
-                                                withAnimation {
-                                                    dragOffset = 0
-                                                    showCamera = false
-                                                }
-                                            } else {
-                                                withAnimation(.spring()) {
-                                                    dragOffset = 0
-                                                }
-                                            }
+                                    } else if dragOffset < -50 && showCamera {
+                                        self.saveCameraItems()
+                                        withAnimation {
+                                            dragOffset = 0
+                                            showCamera = false
                                         }
-                                    )
-                                    )
-                                    .environment(\.onAssetTapped, { asset in
-                                        if self.selectedAssets.count > 0 {
-                                            self.toggleAssetSelected(asset)
-                                        } else {
-                                            self.selectedAsset = asset
-                                            self.currentScreenObject.setScreen(screen: "SingleAssetView")
+                                    } else {
+                                        withAnimation(.spring()) {
+                                            dragOffset = 0
                                         }
-                                    })
-                                    .environment(\.onAssetLongTapped, { asset in
-                                        self.toggleAssetSelected(asset)
-                                    })
-                                    .environment(\.selectedAssets, self.selectedAssets)
-                            }
-                        }
+                                    }
+                                }
+                            )
+                            )
+                            .environment(\.onAssetTapped, { asset in
+                                if self.selectedAssets.count > 0 {
+                                    self.toggleAssetSelected(asset)
+                                } else {
+                                    self.selectedAsset = asset
+                                    self.showSingleAssetView = true
+                                    //self.currentScreenObject.setScreen(screen: "SingleAssetView")
+                                }
+                            })
+                            .environment(\.onAssetLongTapped, { asset in
+                                self.toggleAssetSelected(asset)
+                            })
+                            .environment(\.selectedAssets, self.selectedAssets)
                         
-                        if self.showDrawer {
-                            Text("")
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Color.black.opacity(0.4))
-                                .gesture(closeDrawerTap)
-                                .zIndex(2)
-                            ZStack() {
-                                DrawerView(showDrawer: self.$showDrawer)
-                                    .accentColor(Color("colorAccent"))
+                            NavigationLink(destination: self.singleAssetView, isActive: $showSingleAssetView) {
+                                EmptyView()
                             }
-                            .frame(width: geoTop.size.width/2)
-                            .transition(.move(edge: .leading))
-                            .padding(.top, geoTop.safeAreaInsets.top)
-                            .zIndex(3)
-                            .gesture(drag)
-                        }
-                        
-                        // Links from drawer menu (invisible, just for navigation)
-                        NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: self.singleAssetView, tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
+                    }
+                    
+                    //                        if self.showDrawer {
+                    //                            Text("")
+                    //                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    //                                .background(Color.black.opacity(0.4))
+                    //                                .gesture(closeDrawerTap)
+                    //                                .zIndex(2)
+                    //                            ZStack() {
+                    //                                DrawerView(showDrawer: self.$showDrawer)
+                    //                                    .accentColor(Color("colorAccent"))
+                    //                            }
+                    //                            .frame(width: geoTop.size.width/2)
+                    //                            .transition(.move(edge: .leading))
+                    //                            .padding(.top, geoTop.safeAreaInsets.top)
+                    //                            .zIndex(3)
+                    //                            .gesture(drag)
+                    //                        }
+                    
+                    // Links from drawer menu (invisible, just for navigation)
+                    //                        NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+                    //                        NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+//                                            NavigationLink(destination: self.singleAssetView, tag: "SingleAssetView", selection: self.$currentScreenObject.currentScreen) {
+//                                                EmptyView()
+//                                            }
+                    //                        NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+                    //                        NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+                    //                        NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+                    //                        NavigationLink(destination: MoreView(), tag: "More", selection: self.$currentScreenObject.currentScreen) {
+                    //                            EmptyView()
+                    //                        }
+                }
+                .toolbar {
+                    ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
+                        NavigationLink(destination: MoreView()) {
+                            Image(systemName: "ellipsis")
+                                .foregroundColor(.black)
+                                .frame(width: 38, height: 50)
+                                .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0))
+                                .contentShape(Rectangle())
                         }
                     }
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(content: {
-                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarLeading) {
-                            if !self.showDrawer {
-                                Button(action: {
-                                    withAnimation {
-                                        self.showDrawer.toggle()
-                                    }
-                                }) {
-                                    Image(systemName: "line.horizontal.3")
-                                        .frame(width: 24, height: 24)
-                                        .foregroundColor(Color.black)
-                                }
-                            }
-                        }
-                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
-                            Menu {
-                                Button(action: {
-                                    self.showDrawer = false
-                                    DispatchQueue.main.async {
-                                        withAnimation {
-                                            self.showPhotoPicker = true
-                                        }
-                                    }
-                                }) {
-                                    Text("Select media")
-                                }
-                                
-                                Button(action: {
-                                    withAnimation {
-                                        self.showDrawer = false
-                                        self.sharePublicKey()
-                                    }
-                                }) {
-                                    Text("Share Public Key...")
-                                }
-                                
-                            } label: {
-                                Image(systemName: "chevron.down.circle")
-                                    .frame(width: 24, height: 24)
-                                    .foregroundColor(Color.black)
-                            }
-                        }
-                    })
-                    //.ignoresSafeArea()
-                    
-                    
                 }
+                .navigationBarHidden(true)
+                .navigationBarTitle("")
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
                 .navigationViewStyle(.stack)
-                .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
-                    showPhotoPicker = false
-                    selectedAssets = []
-                }) {
-                    PhotoPicker(parent: self)
-                }
-                .sheet(isPresented: $showShareSheet, onDismiss: {
-                    showShareSheet = false
-                    selectedAssets = []
-                }) {
-                    ShareSheetPopup(itemToShare: self.$itemToShare)
-                }
-                
-                // Failed to pick ALL items alert
-                .alert(
-                    "Error",
-                    isPresented: self.$showAllFailedAlert
-                ) {
-                    Button("Cancel") {
-                        self.selectedAssets = []
-                    }
-                } message: {
-                    Text("Failed to load any of the picked items!")
-                }
-                
-                // Failed to pick SOME items alert
-                .alert(
-                    "Warning",
-                    isPresented: self.$showSomeFailedAlert
-                ) {
-                    Button("Cancel") {
-                        self.selectedAssets = []
-                    }
-                    Button("Continue") {
-                        self.itemToShare = .shareImportedMedia(assets: self.selectedAssets)
-                    }
-                } message: {
-                    Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be loaded")
-                }
             }
-        }.environmentObject(currentScreenObject)
+            
+            .environmentObject(currentScreenObject)
             .onReceive(currentScreenObject.$currentScreen) { val in
                 print("Screen changing to \(val ?? "")")
             }
@@ -346,7 +273,49 @@ struct ContentView: View {
                 itemToShare = .sharePublicKey(item: publicKey)
             })
             .environment(\.onBundleItems, onBundleItems)
-        
+            .environment(\.onImportMedia, {
+                self.showPhotoPicker = true
+            })
+
+            .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
+                showPhotoPicker = false
+                selectedAssets = []
+            }) {
+                PhotoPicker(parent: self)
+            }
+            .sheet(isPresented: $showShareSheet, onDismiss: {
+                showShareSheet = false
+                selectedAssets = []
+            }) {
+                ShareSheetPopup(itemToShare: self.$itemToShare)
+            }
+            
+            // Failed to pick ALL items alert
+            .alert(
+                "Error",
+                isPresented: self.$showAllFailedAlert
+            ) {
+                Button("Cancel") {
+                    self.selectedAssets = []
+                }
+            } message: {
+                Text("Failed to load any of the picked items!")
+            }
+            
+            // Failed to pick SOME items alert
+            .alert(
+                "Warning",
+                isPresented: self.$showSomeFailedAlert
+            ) {
+                Button("OK") {
+                    // Save to activity log
+                    let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
+                    Activities.shared.addActivity(activity: activity)
+                }
+            } message: {
+                Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be imported")
+            }
+        }
     }
     
     private func saveCameraItems() {
@@ -411,7 +380,9 @@ struct ContentView: View {
                 self.showSomeItemsFailedAlert()
             }
         } else {
-            self.itemToShare = .shareImportedMedia(assets: items)
+            // Save to activity log
+            let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
+            Activities.shared.addActivity(activity: activity)
         }
     }
 }
