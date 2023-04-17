@@ -24,6 +24,7 @@ struct MoreView: View {
                 
                 Button(action: {
                     withAnimation {
+                        self.presentationMode.wrappedValue.dismiss()
                         self.onImportMedia?()
                     }
                 }) {
@@ -43,6 +44,7 @@ struct MoreView: View {
                 Button(action: {
                     withAnimation {
                         if let publicKeyString = Proof.shared.getPublicKeyString() {
+                            self.presentationMode.wrappedValue.dismiss()
                             self.onSharePublicKey?(publicKeyString)
                         }
                     }
