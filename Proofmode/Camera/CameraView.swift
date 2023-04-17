@@ -87,11 +87,6 @@ struct CameraView: View {
                     self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
                 }
             }
-            UIDevice.current.setValue(UIInterfaceOrientation.portrait.rawValue, forKey: "orientation")
-            AppDelegate.orientationLock = .portrait
-        }
-        .onDisappear {
-            AppDelegate.orientationLock = .all
         }
     }
 }
