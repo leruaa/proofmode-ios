@@ -27,7 +27,7 @@ struct SingleAssetView: View {
     @State var dragOffset: CGFloat = 0
     @State var selectionMode: Bool = false
     @State var itemSizeMultiplier: CGFloat = 1.0
-    @State var showMetadata: Bool = false
+    @State var showMetadata: Bool = true
     
     var body: some View {
         GeometryReader { geo in
@@ -41,7 +41,7 @@ struct SingleAssetView: View {
                     let itemWidth: CGFloat = itemSizeMultiplier * min(geo.size.width, geo.size.height)
                     let numItems: Int = 5
                     let idxSelected: Int = Int((numItems - 1) / 2)
-                    let items = Array(0..<numItems).map { e in
+                    let items: [(Int, Int)] = Array(0..<numItems).map { e in
                         return (e, e + selectedIndex - idxSelected)
                     }
                     let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * (20 + itemWidth)) - (geo.size.width - itemWidth) / 2
@@ -68,7 +68,7 @@ struct SingleAssetView: View {
                                     }
                                     
                                     ZStack(alignment: .bottomTrailing) {
-                                        AssetView(asset: item, corners: [])
+                                        AssetView(asset: item, corners: [], contain: true)
                                             .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
                                             .id(item.uniqueIdentifier)
                                             .highPriorityGesture(tap.simultaneously(with: longPress))
@@ -108,21 +108,11 @@ struct SingleAssetView: View {
                             })
                     .highPriorityGesture(TapGesture(), including: .subviews)
                 }
-                
-                ZStack(alignment: .topLeading) {
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            showMetadata = !showMetadata
-                        }) {
-                            Image(systemName: showMetadata ? "xmark" : "info.circle")
-                        }
-                        
-                    }
-                    if showMetadata {
-                        AssetMetadataView(asset: $selectedAsset)
-                    }
-                }.padding(16)
+
+                if showMetadata {
+                    AssetMetadataView(asset: $selectedAsset)
+                        .frame(width: geo.size.width)
+                }
                 
                 Spacer()
                 
@@ -151,14 +141,12 @@ struct SingleAssetView: View {
                     }
                     .frame(height: 64)
                     .onChange(of: selectedIndex) { newValue in
-                        print("SCROLL TO CYRREBT")
                         // Scroll to current item
                         if newValue >= 0 && newValue < allAssets.count {
                             scrollView.scrollTo(allAssets[newValue].uniqueIdentifier, anchor: .center)
                         }
                     }
                     .onAppear {
-                        print("INITIAL CSCORLL")
                         if selectedIndex >= 0 && selectedIndex < allAssets.count {
                             scrollView.scrollTo(allAssets[selectedIndex].uniqueIdentifier, anchor: .center)
                         }
@@ -190,15 +178,26 @@ struct SingleAssetView: View {
             .onChange(of: selectedAssets) { val in
                 selectionMode = val.count > 0
             }
-            .onChange(of: selectedIndex) { val in
-                if val >= 0 && val < allAssets.count {
-                    selectedAsset = allAssets[val]
+            .task(id: selectedIndex, {
+                if selectedIndex >= 0 && selectedIndex < allAssets.count {
+                    selectedAsset = allAssets[selectedIndex]
                 } else {
                     selectedAsset = nil
                 }
-            }
+            })
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
+        .navigationBarItems(trailing: navigationButtonRight())
+    }
+    
+    private func navigationButtonRight() -> some View {
+        return Button(action: {
+            withAnimation {
+                showMetadata = !showMetadata
+            }
+        }) {
+            Image(systemName: showMetadata ? "info.circle.fill" : "info.circle")
+        }
     }
 }
 
@@ -209,11 +208,39 @@ struct AssetMetadataView: View {
 
     var body: some View {
         ScrollView(.vertical, showsIndicators: true) {
-            VStack(alignment: .leading) {
-                Text("Metadata").fontWeight(.bold)
-                Text("Location: \(locationDisplayName)")
+            Group {
+                VStack(alignment: .leading) {
+                    Text("Metadata")
+                        .fontWeight(.bold)
+                    Text("Location: \(locationDisplayName)")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.yellow)
+                VStack(alignment: .leading) {
+                    Text("Metadata")
+                        .fontWeight(.bold)
+                    Text("Location: \(locationDisplayName)")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                    Text("ok")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.green)
             }
         }
+        .background(.red)
+        .padding(16)
         .task(id: asset) {
             update()
         }

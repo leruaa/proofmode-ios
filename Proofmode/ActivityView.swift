@@ -57,6 +57,17 @@ enum CapturedAssetRow {
     case fourItems(assets: [CameraItem])
 }
 
+struct AssetViewScaleModifier: ViewModifier {
+    @State var contain: Bool = false
+    func body(content: Content) -> some View {
+        if self.contain {
+            content.scaledToFit()
+        } else {
+            content.scaledToFill()
+        }
+    }
+}
+
 struct AssetView: View {
     @Environment(\.onAssetTapped) var onAssetTapped: ((CameraItem) -> Void)?
     @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?
@@ -68,6 +79,7 @@ struct AssetView: View {
     @State var thumbnail: UIImage? = nil
     @State var corners: UIRectCorner = .allCorners
     @State var cornerRadius: CGFloat = assetsCornerRadius
+    @State var contain: Bool = false
     
     func isSaving() -> Bool {
         switch asset.state {
@@ -80,7 +92,9 @@ struct AssetView: View {
         GeometryReader { gr in
             ZStack(alignment: .center) {
                 if let thumbnail = thumbnail {
-                    Image(uiImage: thumbnail).resizable().scaledToFill()
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .modifier(AssetViewScaleModifier(contain: contain))
                         .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
                         .frame(width: gr.size.width, height: gr.size.height)
                         .clipped()
