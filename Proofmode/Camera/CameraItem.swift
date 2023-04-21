@@ -74,6 +74,14 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
             }
         }
     }
+    
+    public var creationDate: Date? {
+        if let asset = self.asset {
+            return asset.creationDate
+        }
+        return self.modifiedDate
+    }
+    
     /**
         If we have write access to the photo library, save there.
      */

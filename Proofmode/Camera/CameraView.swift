@@ -82,6 +82,7 @@ struct CameraView: View {
         .onAppear {
             cameraManager.cameraManager.showErrorsToUsers = false
             cameraManager.cameraManager.writeFilesToPhoneLibrary = false
+            cameraManager.cameraManager.shouldUseLocationServices = Settings.shared.optionLocation
             if cameraAuthStatus == .notDetermined {
                 AVCaptureDevice.requestAccess(for: .video) { authed in
                     self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)

@@ -11,24 +11,37 @@ import SwiftUI
 // In that case onEnded was never called on "normal" DragGestures. We make sure to do that.
 //
 // Modified the code from https://developer.apple.com/forums/thread/123034
+
+struct DragGesturePriorityModifier: ViewModifier {
+    @State var highPriority: Bool = false
+    @State var gesture: any Gesture
+    
+    func body(content: Content) -> some View {
+        highPriority ?
+        AnyView(content.simultaneousGesture(gesture)) :
+        AnyView(content.gesture(gesture))
+    }
+}
+
 struct DragGestureViewModifier: ViewModifier {
     @GestureState private var isDragging: Bool = false
     @State var gestureState: GestureStatus = .idle
-
+    @State var highPriority: Bool = false
+    
     var onStart: (() -> Void)?
     var onUpdate: ((DragGesture.Value) -> Void)?
     var onEnd: (() -> Void)?
 
     func body(content: Content) -> some View {
         content
-            .gesture(
-                DragGesture()
+            .modifier(DragGesturePriorityModifier(highPriority: highPriority, gesture:
+                DragGesture(minimumDistance: 0)
                     .updating($isDragging) { _, isDragging, _ in
                         isDragging = true
                     }
                     .onChanged(onDragChange(_:))
                     .onEnded(onDragEnded(_:))
-            )
+            ))
             .onChange(of: gestureState) { state in
                 guard state == .started else { return }
                 gestureState = .active

@@ -27,4 +27,16 @@ extension Date {
         }
         return self.formatted(.dateTime.day().month().year())
     }
+    
+    func metadataDateDate() -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("MMM d, yyyy")
+        return formatter.string(from: self)
+    }
+
+    func metadataDateTime() -> String {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("EEEE at h:mm a")
+        return formatter.string(from: self)
+    }
 }
