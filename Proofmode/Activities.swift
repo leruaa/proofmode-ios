@@ -7,6 +7,8 @@
 
 import SwiftUI
 import Foundation
+import LibProofMode
+import UniformTypeIdentifiers
 
 struct Activity: Identifiable, Codable, Equatable {
     
@@ -155,8 +157,14 @@ class Activities: ObservableObject {
    
     init() {
         if EnvironmentValues.gIsPreview {
-            activities.append(Activity(type: .mediaCaptured(items: Array(0...20).map({CameraItem(assetIdentifier: "\($0)")})
-), startTime: Date.now))
+            var items: [CameraItem] = []
+            if let data = UIImage(named: "img_home-off")?.pngData() {
+                items.append(CameraItem(mediaData: data, mediaType: UTType.image))
+            }
+            if let data = UIImage(named: "img_home-on")?.pngData() {
+                items.append(CameraItem(mediaData: data, mediaType: UTType.image))
+            }
+            activities.append(Activity(type: .mediaCaptured(items: items), startTime: Date.now))
             //activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
         } else {
             self.load()
@@ -261,12 +269,19 @@ class Activities: ObservableObject {
         self.activities = updatedActivities
     }
     
-    func getAllCapturedItems() -> [CameraItem] {
+    func getAllCapturedAndImportedItems() -> [CameraItem] {
         // TODO - cache
         self.activities.reduce([], { partialResult, a in
             switch a.type {
             case .mediaCaptured(let items):
                 return partialResult + items
+            case .mediaImported(let items):
+                // We might have imported same media earlier, so filter so there is only one!
+                return partialResult + items.filter({ ci in
+                    !partialResult.contains(where: { c in
+                        c.localAssetIdentifier == ci.localAssetIdentifier
+                    })
+                })
             case .mediaShared(items: let items, fileName: _, importedItems: let importedItems):
                 if importedItems {
                     return partialResult + items

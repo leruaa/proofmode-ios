@@ -7,50 +7,34 @@
 
 import SwiftUI
 import Photos
-
+import CoreLocation
 
 struct SingleAssetView_Previews: PreviewProvider {
     static var previews: some View {
-        SingleAssetView(allAssets: Activities.shared.getAllCapturedItems(), selectedIndex: 1)
+        SingleAssetView(allAssets: Activities.shared.getAllCapturedAndImportedItems(), selectedIndex: 1)
         .previewLayout(.sizeThatFits)
     }
 }
 
 struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
+    @Environment(\.onBundleItems) var onBundleItems
     
     @State var allAssets: [CameraItem] = []
     @State var selectedAssets: [CameraItem] = []
+    @State var selectedAsset: CameraItem? = nil
     @State var selectedIndex: Int = 0
     @State var dragOffset: CGFloat = 0
     @State var selectionMode: Bool = false
     @State var itemSizeMultiplier: CGFloat = 1.0
-    
-    // TODO - Use sheet in content instead of duplicating!
-    @State var showShareSheet:Bool = false
-    @State var itemToShare: ShareItemInfo = .shareNothing {
-        didSet {
-                if case .shareNothing = itemToShare {
-                    showShareSheet = false
-                } else {
-                    showShareSheet = true
-                }
-        }
-    }
-    
-    var selectedAsset: CameraItem? {
-        get {
-            if selectedIndex >= 0 && selectedIndex < allAssets.count {
-                return allAssets[selectedIndex]
-            }
-            return nil
-        }
-    }
+    @State var showMetadata: Bool = false
     
     var body: some View {
         GeometryReader { geo in
             VStack() {
-                Spacer()
+                if !showMetadata {
+                    Spacer()
+                }
                 
                 ZStack(alignment: .center) {
                     
@@ -62,48 +46,48 @@ struct SingleAssetView: View {
                     }
                     let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * (20 + itemWidth)) - (geo.size.width - itemWidth) / 2
                     
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 20) {
-                                ForEach(items, id: \.1) { tuple in
-                                    let delta = idxSelected - tuple.0
-                                    let idxThis = selectedIndex - delta
-                                    if idxThis >= 0 && idxThis < allAssets.count {
-                                        let item = allAssets[idxThis]
-                                        
-                                        let longPress = LongPressGesture().onEnded { _ in
-                                            if selectedAssets.count == 0 {
-                                                selectedAssets.append(item)
-                                            }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 20) {
+                            ForEach(items, id: \.1) { tuple in
+                                let delta = idxSelected - tuple.0
+                                let idxThis = selectedIndex - delta
+                                if idxThis >= 0 && idxThis < allAssets.count {
+                                    let item = allAssets[idxThis]
+                                    
+                                    let longPress = LongPressGesture().onEnded { _ in
+                                        if selectedAssets.count == 0 {
+                                            selectedAssets.append(item)
                                         }
-                                        let tap = TapGesture().onEnded { _ in
-                                            if let index = selectedAssets.firstIndex(of: item) {
-                                                selectedAssets.remove(at: index)
-                                            } else if selectedAssets.count > 0 {
-                                                selectedAssets.append(item)
-                                            }
-                                        }
-                                        
-                                        ZStack(alignment: .bottomTrailing) {
-                                            AssetView(asset: item, corners: [])
-                                                .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
-                                                .id(item.uniqueIdentifier)
-                                                .highPriorityGesture(tap.simultaneously(with: longPress))
-                                            if selectedAssets.contains(item) {
-                                                Image("ic_selected_blue")
-                                                    .padding(8)
-                                            }
-                                        }
-                                    } else {
-                                        // An empty placeholder to avoid special offset calculations etc
-                                        //
-                                        Color.clear
-                                            .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
                                     }
+                                    let tap = TapGesture().onEnded { _ in
+                                        if let index = selectedAssets.firstIndex(of: item) {
+                                            selectedAssets.remove(at: index)
+                                        } else if selectedAssets.count > 0 {
+                                            selectedAssets.append(item)
+                                        }
+                                    }
+                                    
+                                    ZStack(alignment: .bottomTrailing) {
+                                        AssetView(asset: item, corners: [])
+                                            .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
+                                            .id(item.uniqueIdentifier)
+                                            .highPriorityGesture(tap.simultaneously(with: longPress))
+                                        if selectedAssets.contains(item) {
+                                            Image("ic_selected_blue")
+                                                .padding(8)
+                                        }
+                                    }
+                                } else {
+                                    // An empty placeholder to avoid special offset calculations etc
+                                    //
+                                    Color.clear
+                                        .frame(width: itemWidth,height: min(geo.size.width, geo.size.height))
                                 }
                             }
-                            .offset(x: dragOffset - selectedItemOffset)
                         }
-                        .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                        .offset(x: dragOffset - selectedItemOffset)
+                    }
+                    .frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
                     
                     .gesture(
                         DragGesture(minimumDistance: 0)
@@ -124,6 +108,21 @@ struct SingleAssetView: View {
                             })
                     .highPriorityGesture(TapGesture(), including: .subviews)
                 }
+                
+                ZStack(alignment: .topLeading) {
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            showMetadata = !showMetadata
+                        }) {
+                            Image(systemName: showMetadata ? "xmark" : "info.circle")
+                        }
+                        
+                    }
+                    if showMetadata {
+                        AssetMetadataView(asset: $selectedAsset)
+                    }
+                }.padding(16)
                 
                 Spacer()
                 
@@ -152,9 +151,16 @@ struct SingleAssetView: View {
                     }
                     .frame(height: 64)
                     .onChange(of: selectedIndex) { newValue in
+                        print("SCROLL TO CYRREBT")
                         // Scroll to current item
                         if newValue >= 0 && newValue < allAssets.count {
                             scrollView.scrollTo(allAssets[newValue].uniqueIdentifier, anchor: .center)
+                        }
+                    }
+                    .onAppear {
+                        print("INITIAL CSCORLL")
+                        if selectedIndex >= 0 && selectedIndex < allAssets.count {
+                            scrollView.scrollTo(allAssets[selectedIndex].uniqueIdentifier, anchor: .center)
                         }
                     }
                 }
@@ -166,7 +172,7 @@ struct SingleAssetView: View {
                                 selectedAssets = [selectedAsset]
                             }
                             if selectedAssets.count > 0 {
-                                itemToShare = .shareMedia(assets: selectedAssets)
+                                self.onBundleItems?(selectedAssets)
                             }
                         }
                     }) {
@@ -184,13 +190,43 @@ struct SingleAssetView: View {
             .onChange(of: selectedAssets) { val in
                 selectionMode = val.count > 0
             }
-            .sheet(isPresented: $showShareSheet) {
-                ShareSheetPopup(itemToShare: $itemToShare)
-                    .onDisappear {
-                        self.selectedAssets = []
-                    }
+            .onChange(of: selectedIndex) { val in
+                if val >= 0 && val < allAssets.count {
+                    selectedAsset = allAssets[val]
+                } else {
+                    selectedAsset = nil
+                }
             }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
+    }
+}
+
+struct AssetMetadataView: View {
+    @Binding var asset: CameraItem?
+    
+    @State var locationDisplayName: String = ""
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading) {
+                Text("Metadata").fontWeight(.bold)
+                Text("Location: \(locationDisplayName)")
+            }
+        }
+        .task(id: asset) {
+            update()
+        }
+    }
+    
+    private func update() {
+        locationDisplayName = ""
+//        if let location = self.asset?.location {
+//            CLGeocoder().reverseGeocodeLocation(location) { placemarks, error in
+//                if error == nil, let placemark = placemarks?.first {
+//                    locationDisplayName = placemark.name ?? placemark.locality ?? placemark.subLocality ?? ""
+//                }
+//            }
+//        }
     }
 }

@@ -85,59 +85,9 @@ struct ContentView: View {
                 ZStack(alignment: .topLeading) {
                     GeometryReader { geo in
                         HStack(alignment: .top, spacing: 0) {
-                            ZStack {
-                                CameraView(cameraManager: self.cameraManager,
-                                           cameraItems: self.cameraItems,
-                                           onDone: { _ in
-                                    self.saveCameraItems()
-                                    withAnimation {
-                                        showCamera = false
-                                    }
-                                }, onCancel: {
-                                    withAnimation {
-                                        self.showCamera = false
-                                    }
-                                })
-                                .frame(width: geo.size.width, height: geo.size.height)
-                                
-                                // This is just a small drag handle running along the right screen edge
-                                // so that screen swipes back to activity view will work smoothly.
-                                HStack {
-                                    Spacer()
-                                    ZStack {
-                                    }
-                                    .frame(width: 10, height: geo.size.height)
-                                    .background(.black.opacity(0.01))
-                                }
-                                .frame(width: geo.size.width, height: geo.size.height)
-                            }
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .zIndex(1)
-                            
-                            VStack {
-                                HStack(alignment: .center) {
-                                    Spacer()
-                                    NavigationLink(destination: MoreView()) {
-                                        Image(systemName: "ellipsis")
-                                            .frame(width: 32, height: 32)
-                                            .foregroundColor(Color.black)
-                                            .clipped()
-                                    }
-                                }
-                                .padding()
-                                .frame(height: 50)
-                                
-                                ActivitiesView(onCameraButton: {
-                                    withAnimation {
-                                        self.showCamera = true
-                                    }
-                                })
-                            }
-                            .background(.white)
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .zIndex(0)
-                            
-                        }.offset(x: dragOffset + (self.showCamera ? 0 : -geo.size.width))
+                            activitiesView(geo: geo)
+                            cameraView(geo: geo)
+                        }.offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
                         //.disabled(self.showDrawer ? true : false)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .preferredColorScheme(self.showCamera ? .dark : .light)
@@ -145,18 +95,18 @@ struct ContentView: View {
                                 onUpdate: { val in
                                     dragOffset = val.translation.width
                                     if showCamera {
-                                        dragOffset = min(0, dragOffset)
-                                    } else {
                                         dragOffset = max(0, dragOffset)
+                                    } else {
+                                        dragOffset = min(0, dragOffset)
                                     }
                                 },
                                 onEnd: {
-                                    if dragOffset > 50 && !showCamera {
+                                    if dragOffset < -50 && !showCamera {
                                         withAnimation {
                                             dragOffset = 0
                                             showCamera = true
                                         }
-                                    } else if dragOffset < -50 && showCamera {
+                                    } else if dragOffset > 50 && showCamera {
                                         self.saveCameraItems()
                                         withAnimation {
                                             dragOffset = 0
@@ -256,6 +206,62 @@ struct ContentView: View {
         }
     }
     
+    private func activitiesView(geo: GeometryProxy) -> some View {
+        return VStack {
+            HStack(alignment: .center) {
+                Spacer()
+                NavigationLink(destination: MoreView()) {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 32, height: 32)
+                        .foregroundColor(Color.black)
+                        .clipped()
+                }
+            }
+            .padding()
+            .frame(height: 50)
+            
+            ActivitiesView(onCameraButton: {
+                withAnimation {
+                    self.showCamera = true
+                }
+            })
+        }
+        .background(.white)
+        .frame(width: geo.size.width, height: geo.size.height)
+        .zIndex(0)
+    }
+    
+    private func cameraView(geo: GeometryProxy) -> some View {
+        return ZStack {
+            CameraView(cameraManager: self.cameraManager,
+                       cameraItems: self.cameraItems,
+                       onDone: { _ in
+                self.saveCameraItems()
+                withAnimation {
+                    showCamera = false
+                }
+            }, onCancel: {
+                withAnimation {
+                    self.showCamera = false
+                }
+            })
+            .frame(width: geo.size.width, height: geo.size.height)
+            
+            // This is just a small drag handle running along the left screen edge
+            // so that screen swipes back to activity view will work smoothly.
+            HStack {
+                ZStack {
+                }
+                .frame(width: 10, height: geo.size.height)
+                .background(.black.opacity(0.01))
+                Spacer()
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
+        .zIndex(1)
+    }
+    
     private func saveCameraItems() {
         if cameraItems.cameraItems.count > 0 {
             // Save to activity log
@@ -286,7 +292,7 @@ struct ContentView: View {
     
     private var singleAssetView: some View {
         get {
-            let assets = Activities.shared.getAllCapturedItems()
+            let assets = Activities.shared.getAllCapturedAndImportedItems()
             var index = 0
             if let asset = self.selectedAsset {
                 index = assets.firstIndex(of: asset) ?? 0
