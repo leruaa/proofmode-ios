@@ -252,29 +252,8 @@ struct AssetMetadataView: View {
             Group {
                 VStack(alignment: .leading) {
                     displayDate()
-                    Text("Metadata")
+                    Text("Metadata - work in progress, more soon")
                         .fontWeight(.bold)
-                    Text("Location: \(locationDisplayName)")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .leading) {
-                    Text("Metadata")
-                        .fontWeight(.bold)
-                    Text("Location: \(locationDisplayName)")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
-                    Text("ok")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
