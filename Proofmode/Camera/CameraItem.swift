@@ -33,6 +33,14 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
         }
     }
 
+    override var isGeneratingProof: Bool {
+        didSet {
+            DispatchQueue.main.async {
+                self.objectWillChange.send()
+            }
+        }
+    }
+    
     var localAssetIdentifier: String? = nil
     
     init(assetIdentifier: String) {

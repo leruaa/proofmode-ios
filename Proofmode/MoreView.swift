@@ -8,10 +8,19 @@
 import SwiftUI
 import LibProofMode
 
+fileprivate enum DismissAction {
+    case nothing
+    case importMedia
+    case sharePublicKey(key: String)
+}
+
 struct MoreView: View {
     @Environment(\.presentationMode) var presentationMode
     @Environment(\.onSharePublicKey) var onSharePublicKey
     @Environment(\.onImportMedia) var onImportMedia
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var dismissAction: DismissAction = .nothing
     
     var body: some View {
         GeometryReader { geometry in
@@ -23,11 +32,9 @@ struct MoreView: View {
                 .multilineTextAlignment(.leading)
                 
                 Button(action: {
-                    withAnimation {
-                        self.presentationMode.wrappedValue.dismiss()
-                        self.onImportMedia?()
-                    }
-                }) {
+                    self.dismissAction = .importMedia
+                    dismiss()
+               }) {
                     HStack {
                         Image(systemName: "square.and.arrow.down")
                             .foregroundColor(.gray)
@@ -44,8 +51,8 @@ struct MoreView: View {
                 Button(action: {
                     withAnimation {
                         if let publicKeyString = Proof.shared.getPublicKeyString() {
-                            self.presentationMode.wrappedValue.dismiss()
-                            self.onSharePublicKey?(publicKeyString)
+                            self.dismissAction = .sharePublicKey(key: publicKeyString)
+                            dismiss()
                         }
                     }
                 }) {
@@ -125,6 +132,16 @@ struct MoreView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white)
         .customBackButton(title: "Back")
+        .onDisappear {
+            switch self.dismissAction {
+            case .importMedia:
+                self.onImportMedia?()
+            case .sharePublicKey(let key):
+                self.onSharePublicKey?(key)
+            default: break
+            }
+            self.dismissAction = .nothing
+        }
     }
 }
 

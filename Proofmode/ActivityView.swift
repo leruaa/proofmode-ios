@@ -88,6 +88,10 @@ struct AssetView: View {
         }
     }
     
+    func isGeneratingProof() -> Bool {
+        return asset.isGeneratingProof
+    }
+    
     var body: some View {
         GeometryReader { gr in
             ZStack(alignment: .center) {
@@ -119,13 +123,12 @@ struct AssetView: View {
                 }
                 
                 
-                if asset.isGeneratingProof || isSaving() {
+                if isGeneratingProof() || isSaving() {
                     ZStack(alignment: .bottomTrailing) {
                         Color.clear
                         ProgressView()
-                            .progressViewStyle(.circular)
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
                             .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
-                            .foregroundColor(.white)
                     }
                 }
                 //Text(asset.uniqueIdentifier).foregroundColor(.white).disabled(true)

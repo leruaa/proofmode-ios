@@ -38,6 +38,8 @@ struct ContentView: View {
     @Environment(\.isPreview) var isPreview
     
     @State private var showSingleAssetView: Bool = false
+    @State private var showingMoreView: Bool = false
+    
     @State var showCamera:Bool = false {
         didSet {
             if showCamera {
@@ -87,65 +89,57 @@ struct ContentView: View {
                         HStack(alignment: .top, spacing: 0) {
                             activitiesView(geo: geo)
                             cameraView(geo: geo)
-                        }.offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
-                        //.disabled(self.showDrawer ? true : false)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .preferredColorScheme(self.showCamera ? .dark : .light)
-                            .modifier(DragGestureViewModifier(
-                                onUpdate: { val in
-                                    dragOffset = val.translation.width
-                                    if showCamera {
-                                        dragOffset = max(0, dragOffset)
-                                    } else {
-                                        dragOffset = min(0, dragOffset)
-                                    }
-                                },
-                                onEnd: {
-                                    if dragOffset < -50 && !showCamera {
-                                        withAnimation {
-                                            dragOffset = 0
-                                            showCamera = true
-                                        }
-                                    } else if dragOffset > 50 && showCamera {
-                                        self.saveCameraItems()
-                                        withAnimation {
-                                            dragOffset = 0
-                                            showCamera = false
-                                        }
-                                    } else {
-                                        withAnimation(.spring()) {
-                                            dragOffset = 0
-                                        }
-                                    }
-                                }
-                            )
-                            )
-                            .environment(\.onAssetTapped, { asset in
-                                if self.selectedAssets.count > 0 {
-                                    self.toggleAssetSelected(asset)
+                        }
+                        .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .preferredColorScheme(self.showCamera ? .dark : .light)
+                        .modifier(DragGestureViewModifier(
+                            onUpdate: { val in
+                                dragOffset = val.translation.width
+                                if showCamera {
+                                    dragOffset = max(0, dragOffset)
                                 } else {
-                                    self.selectedAsset = asset
-                                    self.showSingleAssetView = true
+                                    dragOffset = min(0, dragOffset)
                                 }
-                            })
-                            .environment(\.onAssetLongTapped, { asset in
-                                self.toggleAssetSelected(asset)
-                            })
-                            .environment(\.selectedAssets, self.selectedAssets)
-                        
-                            NavigationLink(destination: self.singleAssetView, isActive: $showSingleAssetView) {
-                                EmptyView()
+                            },
+                            onEnd: {
+                                if dragOffset < -50 && !showCamera {
+                                    withAnimation {
+                                        dragOffset = 0
+                                        showCamera = true
+                                    }
+                                } else if dragOffset > 50 && showCamera {
+                                    self.saveCameraItems()
+                                    withAnimation {
+                                        dragOffset = 0
+                                        showCamera = false
+                                    }
+                                } else {
+                                    withAnimation(.spring()) {
+                                        dragOffset = 0
+                                    }
+                                }
                             }
-                    }
-                }
-                .toolbar {
-                    ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
-                        NavigationLink(destination: MoreView()) {
-                            Image(systemName: "ellipsis")
-                                .foregroundColor(.black)
-                                .frame(width: 38, height: 50)
-                                .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0))
-                                .contentShape(Rectangle())
+                        )
+                        )
+                        .environment(\.onAssetTapped, { asset in
+                            if self.selectedAssets.count > 0 {
+                                self.toggleAssetSelected(asset)
+                            } else {
+                                self.selectedAsset = asset
+                                self.showSingleAssetView = true
+                            }
+                        })
+                        .environment(\.onAssetLongTapped, { asset in
+                            self.toggleAssetSelected(asset)
+                        })
+                        .environment(\.selectedAssets, self.selectedAssets)
+                        
+                        NavigationLink(destination: self.singleAssetView, isActive: $showSingleAssetView) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: MoreView(), isActive: $showingMoreView) {
+                            EmptyView()
                         }
                     }
                 }
@@ -162,12 +156,12 @@ struct ContentView: View {
             })
             .environment(\.onBundleItems, onBundleItems)
             .environment(\.onImportMedia, {
+                selectedAssets = []
                 self.showPhotoPicker = true
             })
-
-            .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
+            
+            .sheet(isPresented: $showPhotoPicker, onDismiss: {
                 showPhotoPicker = false
-                selectedAssets = []
             }) {
                 PhotoPicker(parent: self)
             }
@@ -196,9 +190,7 @@ struct ContentView: View {
                 isPresented: self.$showSomeFailedAlert
             ) {
                 Button("OK") {
-                    // Save to activity log
-                    let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
-                    Activities.shared.addActivity(activity: activity)
+                    self.finishImportItems(items: self.selectedAssets)
                 }
             } message: {
                 Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be imported")
@@ -210,7 +202,7 @@ struct ContentView: View {
         return VStack {
             HStack(alignment: .center) {
                 Spacer()
-                NavigationLink(destination: MoreView()) {
+                Button(action: { showingMoreView = true }) {
                     Image(systemName: "ellipsis")
                         .frame(width: 32, height: 32)
                         .foregroundColor(Color.black)
@@ -316,6 +308,7 @@ struct ContentView: View {
     }
     
     func handlePickedItems(items: [CameraItem], pickedItemCount: Int) {
+        //self.showPhotoPicker = false
         self.selectedAssets = items
         if items.count != pickedItemCount {
             if items.count == 0 {
@@ -323,11 +316,22 @@ struct ContentView: View {
             } else {
                 self.showSomeItemsFailedAlert()
             }
-        } else {
-            // Save to activity log
-            let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
-            Activities.shared.addActivity(activity: activity)
+        } else if items.count > 0 {
+            self.finishImportItems(items: self.selectedAssets)
         }
+    }
+    
+    func finishImportItems(items: [CameraItem]) {
+        // Generate proof for them, if needed!
+        let options = Settings.shared.toProofGenerationOptions()
+        items.forEach { item in
+            item.forceGenerateProof = false
+            Proof.shared.process(mediaItem: item, options: options)
+        }
+        
+        // Save to activity log
+        let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
+        Activities.shared.addActivity(activity: activity)
     }
 }
 
@@ -358,6 +362,7 @@ struct ContentView_Previews: PreviewProvider {
 struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
     @EnvironmentObject<CameraItems> var cameraItems: CameraItems
+    @Environment(\.dismiss) var dismiss
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
         return Coordinator(parent: self)
@@ -425,7 +430,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
             
             dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
-                    picker.dismiss(animated: true, completion: nil)
+                    self.parent.dismiss()
                     self.parent.parent?.handlePickedItems(items: items, pickedItemCount: results.count)
                 }
             }
