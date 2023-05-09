@@ -287,7 +287,9 @@ struct ContentView: View {
             let assets = Activities.shared.getAllCapturedAndImportedItems()
             var index = 0
             if let asset = self.selectedAsset {
-                index = assets.firstIndex(of: asset) ?? 0
+                index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
+                    return e.localAssetIdentifier == asset.localAssetIdentifier
+                }) ?? 0
             }
             return SingleAssetView(allAssets: assets, selectedIndex: index)
         }

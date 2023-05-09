@@ -471,14 +471,64 @@ struct ActivitiesView : View {
 
     @ObservedObject private var activities: Activities = Activities.shared
     
-    @State var scrollToBottom: Bool = false
-    @State var initialScrollToBottomDone: Bool = false
+    @State var scrollToTop: Bool = false
     @State var selectionMode: Bool = false
     
     var onCameraButton: (() -> Void)?
     
     var body: some View {
         VStack(spacing: 0) {
+            GeometryReader { geometry in
+                ScrollViewReader { scrollView in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        Spacer().id("topMarker")
+                        
+                            HStack(alignment: .center) {
+                                Text("Activity")
+                                    .font(Font.largeTitle)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(Color("colorDarkGray"))
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    Button(action: {
+                                        self.onCameraButton?()
+                                    }) {
+                                        Image("ic_cam_photo")
+                                            .resizable()
+                                            .frame(width: 32, height: 32)
+                                            .foregroundColor(Color.black)
+                                            .clipped()
+                                    }
+                                }
+                            }.frame(height: 50)
+                        
+                        if activities.activities.count == 0 {
+                            // Nothing yet, show intro view!
+                            self.emptyActivitiesView(proxy: geometry)
+                        } else {
+                            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                                ForEach(activities.activities.reversed(), id: \.id) { item in
+                                    Section(header: ActivityDateView(date: item.startTime,
+                                                                     menu: activityMenu(activity: item)))
+                                    {
+                                        ActivityView(activity: item, proxy: geometry)
+                                    }
+                                    .onTapGesture {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .onChange(of: scrollToTop) { newValue in
+                        if newValue {
+                            scrollView.scrollTo("topMarker", anchor: .top)
+                            self.scrollToTop = false
+                        }
+                    }
+                }
+            }
+            
             if selectionMode {
                 HStack(alignment: .center) {
                     Text("Selected \(selectedAssets.count) items")
@@ -514,66 +564,13 @@ struct ActivitiesView : View {
                             .clipped()
                     }
                 }.frame(height: 50)
-            } else {
-                HStack(alignment: .center) {
-                    Text("Activity")
-                        .font(Font.largeTitle)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color("colorDarkGray"))
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button(action: {
-                            self.onCameraButton?()
-                        }) {
-                            Image("ic_cam_photo")
-                                .resizable()
-                                .frame(width: 32, height: 32)
-                                .foregroundColor(Color.black)
-                                .clipped()
-                        }
-                    }
-                }.frame(height: 50)
             }
             
-            GeometryReader { geometry in
-                if activities.activities.count == 0 {
-                    // Nothing yet, show intro view!
-                    self.emptyActivitiesView(proxy: geometry)
-                } else {
-                    ScrollViewReader { scrollView in
-                        ScrollView(.vertical, showsIndicators: false) {
-                            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                                ForEach(activities.activities, id: \.id) { item in
-                                    Section(header: ActivityDateView(date: item.startTime,
-                                                                     menu: activityMenu(activity: item)))
-                                    {
-                                        ActivityView(activity: item, proxy: geometry)
-                                    }
-                                }
-                            }
-                            Spacer().id("bottomMarker")
-                        }
-                        .onChange(of: scrollToBottom) { newValue in
-                            if newValue {
-                                print("Scroll to bottom")
-                                scrollView.scrollTo("bottomMarker", anchor: .bottom)
-                                self.scrollToBottom = false
-                            }
-                        }
-                    }
-                }
-            }
+
         }
         .padding()
-        .onAppear(perform: {
-            if (!initialScrollToBottomDone) {
-                scrollToBottom = true
-                initialScrollToBottomDone = true
-            }
-        })
         .onChange(of: activities.activities) { _ in
-            scrollToBottom = true
+            scrollToTop = true
         }
         .onChange(of: selectedAssets) { selection in
             self.selectionMode = (selection.count > 0)

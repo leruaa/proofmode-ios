@@ -8,6 +8,9 @@
 import SwiftUI
 import Photos
 import CoreLocation
+import LibProofMode
+
+private let metadataIconSize = CGFloat(27)
 
 struct SingleAssetView_Previews: PreviewProvider {
     static var previews: some View {
@@ -74,6 +77,7 @@ struct SingleAssetView: View {
                     VStack {
                         Spacer()
                         previewsView(geo: geo)
+                            .offset(x: 0, y: metadataOpacity * 64)
                             .opacity(1 - metadataOpacity)
                             .frame(height: 64)
                     }
@@ -244,7 +248,7 @@ struct SingleAssetView: View {
 
 struct AssetMetadataView: View {
     @Binding var asset: CameraItem?
-    
+    @State var proofData: [String: String]?
     @State var locationDisplayName: String = ""
     
     var body: some View {
@@ -252,8 +256,9 @@ struct AssetMetadataView: View {
             Group {
                 VStack(alignment: .leading) {
                     displayDate()
-                    Text("Metadata - work in progress, more soon")
-                        .fontWeight(.bold)
+                    metaLocation()
+                    metaDevice()
+                    metaConnection()
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -273,7 +278,69 @@ struct AssetMetadataView: View {
         }
     }
     
+    private func metaLocation() -> AnyView {
+        if let proofData = proofData,
+            let latVal = proofData["Location.Latitude"],
+            let lat = Float(latVal),
+            let lonVal = proofData["Location.Longitude"],
+            let lon = Float(lonVal)
+        {
+            return metadataView("ic_location", title: "", text: "\(String(format:"%.1f", lat)) lat, \(String(format:"%.1f", lon)) long")
+        } else {
+            return AnyView(EmptyView())
+        }
+    }
+
+    private func metaDevice() -> AnyView {
+        if let proofData = proofData
+        {
+            let hw = proofData["Hardware"] ?? ""
+            let man = proofData["Manufacturer"] ?? ""
+            let lang = proofData["Language"] ?? ""
+            let locale = proofData["Locale"] ?? ""
+            return metadataView("ic_device", title: "\(man) \(hw)", text: "\(lang) \((!lang.isEmpty && !locale.isEmpty) ? ", " : "") \(locale)")
+        } else {
+            return AnyView(EmptyView())
+        }
+    }
+
+    private func metaConnection() -> AnyView {
+        if let proofData = proofData
+        {
+            let network = proofData["Network"] ?? ""
+            let networkType = proofData["NetworkType"] ?? ""
+            let cellInfo = proofData["CellInfo"] ?? ""
+            return metadataView("ic_connection", title: "\(network) \(networkType)", text: "\(cellInfo)")
+        } else {
+            return AnyView(EmptyView())
+        }
+    }
+    
+    private func metadataView(_ icon: String, title: String, text: String) -> AnyView {
+        return AnyView(HStack {
+            Image(icon)
+                .frame(width: metadataIconSize, height: metadataIconSize).padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 8))
+            VStack(alignment: .leading) {
+                if !title.isEmpty {
+                    Text(title).fontWeight(.bold)
+                }
+                if !text.isEmpty {
+                    Text(text)
+                }
+            }.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+        })
+    }
+
+    
     private func update() {
+        if let asset = asset {
+            asset.getProofData { proofData in
+                self.proofData = proofData
+            }
+        } else {
+            self.proofData = nil
+        }
+        
         locationDisplayName = ""
         //        if let location = self.asset?.location {
         //            CLGeocoder().reverseGeocodeLocation(location) { placemarks, error in

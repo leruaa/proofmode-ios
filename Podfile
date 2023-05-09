@@ -14,13 +14,16 @@ target 'Proofmode' do
   pod 'ZIPFoundation', '~> 0.9'
   pod 'DeviceKit', '~> 4.0'
   pod 'CameraManager', '~> 5.1'
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '653b087d'
+  #pod 'LibProofMode', :path => '../LibProofMode'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
 end
 
 target 'ShareExtension' do
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '653b087d'
+  #pod 'LibProofMode', :path => '../LibProofMode'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
 end
 
 target 'ProofmodeTests' do
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '653b087d'
+  #pod 'LibProofMode', :path => '../LibProofMode'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
 end
