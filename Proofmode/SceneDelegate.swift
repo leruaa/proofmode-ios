@@ -36,7 +36,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window.makeKeyAndVisible()
         }
         
-        let _ = MediaWatcher.shared // Touch this to start listening
+        //let _ = MediaWatcher.shared // Touch this to start listening
         let _ = Proof.shared
     }
     

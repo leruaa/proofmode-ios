@@ -45,7 +45,7 @@ class MediaWatcher: NSObject, PHPhotoLibraryChangeObserver {
         if Settings.shared.isOn {
             for asset in fetchResultChangeDetails.insertedObjects {
                 print("Processing media item \(asset.localIdentifier)")
-                Proof.shared.process(mediaItem: MediaItem(asset: asset), options: Settings.shared.toProofGenerationOptions())
+                //Proof.shared.process(mediaItem: MediaItem(asset: asset), options: Settings.shared.toProofGenerationOptions())
             }
             Proof.shared.whenDone {
                 print("Processing done")
