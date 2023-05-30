@@ -54,9 +54,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 extension Settings {
+    static var openTimestampsNotarizationProvider: OpenTimestampsNotarizationProvider?
     func toProofGenerationOptions() -> ProofGenerationOptions {
+        if Settings.openTimestampsNotarizationProvider == nil {
+            Settings.openTimestampsNotarizationProvider = OpenTimestampsNotarizationProvider()
+        }
         let options = ProofGenerationOptions(showDeviceIds: self.optionPhone, showLocation: self.optionLocation, showMobileNetwork: self.optionNetwork, notarizationProviders: [
-            OpenTimestampsNotarizationProvider(),
+            Settings.openTimestampsNotarizationProvider ?? OpenTimestampsNotarizationProvider(),
             DeviceCheckNotarizationProvider(appIntegrityKey: self.appIntegrityKey)
         ])
         return options
