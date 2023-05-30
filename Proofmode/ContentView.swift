@@ -393,15 +393,19 @@ struct PhotoPicker: UIViewControllerRepresentable {
         
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             let dispatchGroup = DispatchGroup()
-            
+
+            let millisecondsNow = Date.millisecondsNow()
+            var index = 0
             var items: [CameraItem] = []
+
             for pickedItem in results {
+                index += 1
                 if let localAssetIdentifier = pickedItem.assetIdentifier {
                     dispatchGroup.enter()
                     let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
                     if fetchResult.count > 0 {
-                        DispatchQueue.main.async {
-                            let item = CameraItem(asset: fetchResult.object(at: 0))
+                        DispatchQueue.main.async { [ index = index ] in
+                            let item = CameraItem("\(millisecondsNow)_\(index)", asset: fetchResult.object(at: 0))
                             items.append(item)
                         }
                         dispatchGroup.leave()
@@ -416,9 +420,9 @@ struct PhotoPicker: UIViewControllerRepresentable {
                 for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
                     if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
                         dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
+                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) {  [ index = index ] (url, error) in
                             if let url = url as? URL {
-                                let item = CameraItem(mediaUrl: url, mediaType: type)
+                                let item = CameraItem("\(millisecondsNow)_\(index)", mediaUrl: url, mediaType: type)
                                 items.append(item)
                                 dispatchGroup.leave()
                             } else {

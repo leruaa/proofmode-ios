@@ -18,7 +18,7 @@ enum CameraItemState {
     case deleted(String)
 }
 
-class CameraItem: MediaItem, ObservableObject, Identifiable {
+class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     var state: CameraItemState = .initial {
         didSet {
             switch self.state {
@@ -32,7 +32,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
             }
         }
     }
-
+    
     override var isGeneratingProof: Bool {
         didSet {
             DispatchQueue.main.async {
@@ -41,9 +41,11 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
         }
     }
     
+    var uuid: String
     var localAssetIdentifier: String? = nil
     
-    init(assetIdentifier: String) {
+    init(_ uuid: String?, assetIdentifier: String) {
+        self.uuid = uuid ?? UUID().uuidString
         localAssetIdentifier = assetIdentifier
         let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
         if let first = results.firstObject {
@@ -52,26 +54,74 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
             state = .deleted(assetIdentifier)
             super.init(mediaData: Data())
         }
+        setProofFolder()
     }
     
-    override init(asset: PHAsset) {
+    init(_ uuid: String?, asset: PHAsset) {
+        self.uuid = uuid ?? UUID().uuidString
         self.localAssetIdentifier = asset.localIdentifier
         super.init(asset: asset)
+        setProofFolder()
     }
     
-    init(mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, fileName: String? = nil) {
+    init(_ uuid: String?, mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, fileName: String? = nil) {
+        self.uuid = uuid ?? UUID().uuidString
         super.init(mediaUrl: mediaUrl, mediaType: mediaType)
+        setProofFolder()
         if save {
             self.save()
         }
     }
     
-    init(mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, modifiedDate: Date? = nil, fileName: String? = nil) {
+    init(_ uuid: String?, mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, modifiedDate: Date? = nil, fileName: String? = nil) {
+        self.uuid = uuid ?? UUID().uuidString
         super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
+        setProofFolder()
         if save {
             self.save()
         }
     }
+    
+    private func setProofFolder() {
+        let documentsDirectory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
+             ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        self.proofFolder = documentsDirectory.appendingPathComponent(self.uuid, isDirectory: true)
+        self.proofFilesBaseName = self.uuid
+        print("CAMERA ITEM \(self.uuid)")
+    }
+    
+    // Codable protocol conformance
+    //
+    enum CodingKeys: String, CodingKey {
+        case uuid, assetIdentifier, file, mediaUrl, mediaType
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(uuid, forKey: CodingKeys.uuid)
+        try container.encodeIfPresent(localAssetIdentifier, forKey: CodingKeys.assetIdentifier)
+        try container.encodeIfPresent(mediaUrl, forKey: CodingKeys.mediaUrl)
+        if let mediaType = mediaType {
+            try mediaType.encode(to: container.superEncoder(forKey: CodingKeys.mediaType))
+        }
+    }
+    
+    required convenience init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let uuid = try? container.decode(String.self, forKey: CodingKeys.uuid)
+        if let assetIdentifier = try? container.decodeIfPresent(String.self, forKey: CodingKeys.assetIdentifier) {
+            self.init(uuid, assetIdentifier: assetIdentifier)
+            return
+        } else if
+            let url = try? container.decodeIfPresent(URL.self, forKey: CodingKeys.mediaUrl),
+            let decoder = try? container.superDecoder(forKey: CodingKeys.mediaType),
+            let type = try? UTType(from: decoder) {
+            self.init(uuid, mediaUrl: url, mediaType: type)
+            return
+        }
+        throw ActivityError.failedToDecodeActivity
+    }
+    
     
     private func setState(_ state: CameraItemState) {
         if Thread.current.isMainThread {
@@ -91,7 +141,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
     }
     
     /**
-        If we have write access to the photo library, save there.
+     If we have write access to the photo library, save there.
      */
     func save() {
         self.setState(.saving)
@@ -128,7 +178,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable {
                     self.setState(.savedToLibrary(assetIdentifier))
                 } else {
                     self.setState(.failed("Failed to save"))
-               }
+                }
             }
         } else {
             self.setState(.failed("No input data"))

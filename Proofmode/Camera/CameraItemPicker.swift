@@ -51,7 +51,7 @@ struct CameraItemView: View {
 
 struct CameraItemView_Previews: PreviewProvider {
     static var previews: some View {
-        CameraItemView(size: 80, cameraItem: CameraItem(mediaData: UIImage(named: "ill_tut01")!.pngData()!))
+        CameraItemView(size: 80, cameraItem: CameraItem(nil, mediaData: UIImage(named: "ill_tut01")!.pngData()!))
     }
 }
 

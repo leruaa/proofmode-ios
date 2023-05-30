@@ -25,14 +25,25 @@ class ThumbnailManager {
                 self.pendingRequests.removeValue(forKey: id)
                 loaded(image)
             }
-        } else {
+        } else if let url = item.mediaUrl {
             if EnvironmentValues.gIsPreview {
                 let names = ["img_home-on", "img_home-off", "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
                 let randomIndex = Int.random(in: 0..<names.count)
                 loaded(UIImage(named: names[randomIndex]))
                 return
             }
-            loaded(nil)
+            URLSession.shared.dataTask(with: url) { data, response, error in
+                guard
+                    let httpURLResponse = response as? HTTPURLResponse, httpURLResponse.statusCode == 200,
+                    let mimeType = response?.mimeType, mimeType.hasPrefix("image"),
+                    let data = data, error == nil,
+                    let image = UIImage(data: data)
+                    else {
+                        loaded(nil)
+                        return
+                    }
+                loaded(image)
+            }.resume()
         }
     }
     

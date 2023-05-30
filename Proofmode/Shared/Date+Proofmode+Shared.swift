@@ -8,6 +8,10 @@
 import UIKit
 
 extension Date {
+    static func millisecondsNow() -> String {
+        return "\(Int(Date().timeIntervalSince1970 * 1000))"
+    }
+    
     func isToday() -> Bool {
         return Calendar.current.isDateInToday(self)
     }
