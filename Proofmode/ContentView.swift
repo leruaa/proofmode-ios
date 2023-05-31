@@ -73,7 +73,7 @@ struct ContentView: View {
     @State var selectedAssets: [CameraItem] = []
     @State private var dragOffset: CGFloat = 0
     
-    var cameraManager =  CameraManagerObserver(cameraManager: CameraManager())
+    var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     var cameraItems = CameraItems(cameraItems: [])
     
     var body: some View {

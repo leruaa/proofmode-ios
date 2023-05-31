@@ -10,6 +10,12 @@ import CameraManager
 import Photos
 import LibProofMode
 
+open class OrientationFixedCameraManager: CameraManager {
+    override open func resetOrientation() {
+        super.resetOrientation()
+    }
+}
+
 struct CameraView: View {
     @ObservedObject var cameraManager: CameraManagerObserver
     @ObservedObject var cameraItems: CameraItems
@@ -80,8 +86,6 @@ struct CameraView: View {
             }
         }
         .onAppear {
-            cameraManager.cameraManager.showErrorsToUsers = false
-            cameraManager.cameraManager.writeFilesToPhoneLibrary = false
             cameraManager.cameraManager.shouldUseLocationServices = Settings.shared.optionLocation
             if cameraAuthStatus == .notDetermined {
                 AVCaptureDevice.requestAccess(for: .video) { authed in
@@ -95,7 +99,7 @@ struct CameraView: View {
 struct CameraView_Previews: PreviewProvider {
     static var previews: some View {
         CameraView(
-            cameraManager: CameraManagerObserver(cameraManager: CameraManager()),
+            cameraManager: CameraManagerObserver(cameraManager: OrientationFixedCameraManager()),
             cameraItems: CameraItems(cameraItems: [])
         )
         { items in
@@ -128,13 +132,24 @@ fileprivate class CameraViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        observer = view.layer.observe(\.bounds) { [weak self] object, _ in
-            guard let self = self else { return }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        NotificationCenter.default.addObserver(self, selector: #selector(orientationChange), name: UIDevice.orientationDidChangeNotification, object: nil)
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    }
+    
+    @objc func orientationChange() -> Void {
+        DispatchQueue.main.async {
+            self.cameraManager.deviceOrientation = UIDevice.current.orientation
             self.cameraManager.resetOrientation()
         }
-    }
-    override func viewWillDisappear(_ animated: Bool) {
-        observer?.invalidate()
     }
 }
 
@@ -161,7 +176,7 @@ struct CameraManagerView: UIViewControllerRepresentable {
 class CameraManagerObserver: ObservableObject {
     var timer: Timer? = nil
     
-    @Published var cameraManager: CameraManager
+    @Published var cameraManager: OrientationFixedCameraManager
     @Published var isRecording: Bool = false {
         didSet {
             if self.isRecording, timer == nil {
@@ -178,8 +193,12 @@ class CameraManagerObserver: ObservableObject {
     @Published var recordedDisplayTime: String? = nil
     @Published var isProcessing: Bool = false
     
-    init(cameraManager: CameraManager) {
+    init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
+        cameraManager.showErrorsToUsers = false
+        cameraManager.writeFilesToPhoneLibrary = false
+        cameraManager.shouldRespondToOrientationChanges = false
+        cameraManager.shouldKeepViewAtOrientationChanges = true
     }
     
     public func update() {
@@ -333,7 +352,7 @@ struct CameraOverlayView: View {
                         } else {
                             Button(action: {
                                 self.cameraManager.isProcessing = true
-                                self.cameraManager.cameraManager.capturePictureDataWithCompletion { (result:CaptureResult) in
+                                self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
                                     switch result {
                                     case let .success(content):
                                         print("Captured image")

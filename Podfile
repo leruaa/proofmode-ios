@@ -7,6 +7,16 @@ post_install do |installer|
       config.build_settings['ENABLE_BITCODE'] = 'NO'
     end
   end
+
+  # We don't create a fork for just one small change, instead just patch the original via sed
+  #
+  all_filerefs = installer.pods_project.files
+  all_filerefs.each do |fileref|
+    if fileref.path.end_with? "CameraManager.swift"
+      puts("Patching CameraManager file at " + fileref.real_path.to_s)
+      system("sed -I '.original' 's/fileprivate var deviceOrientation/open var deviceOrientation/' " + fileref.real_path.to_s)
+    end
+  end
 end
 
 target 'Proofmode' do
@@ -15,15 +25,15 @@ target 'Proofmode' do
   pod 'DeviceKit', '~> 4.0'
   pod 'CameraManager', '~> 5.1'
   #pod 'LibProofMode', :path => '../LibProofMode'
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => 'e4f9c7f2'
 end
 
 target 'ShareExtension' do
   #pod 'LibProofMode', :path => '../LibProofMode'
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => 'e4f9c7f2'
 end
 
 target 'ProofmodeTests' do
   #pod 'LibProofMode', :path => '../LibProofMode'
-  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => '8ed8aa6a'
+  pod 'LibProofMode', :git => 'https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git', :commit => 'e4f9c7f2'
 end
