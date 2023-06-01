@@ -27,7 +27,6 @@ public class MediaItemCollection: ObservableObject {
 enum ShareItemInfo {
     case shareNothing
     case shareMedia(assets: [CameraItem])
-    case shareImportedMedia(assets: [CameraItem])
     case sharePublicKey(item: String)
 }
 
@@ -334,6 +333,9 @@ struct ContentView: View {
         // Save to activity log
         let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
         Activities.shared.addActivity(activity: activity)
+        
+        // Reset selection
+        self.selectedAssets = []
     }
 }
 

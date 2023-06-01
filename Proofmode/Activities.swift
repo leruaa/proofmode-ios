@@ -100,7 +100,7 @@ struct SharedItemInfo: Codable {
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
     case mediaImported(items: [CameraItem])
-    case mediaShared(items: [CameraItem], fileName: String, importedItems: Bool)
+    case mediaShared(items: [CameraItem], fileName: String)
     case publicKeyShared(key: String)
     
     enum CodingKeys: String, CodingKey {
@@ -128,8 +128,7 @@ enum ActivityType: Codable {
         if let shareContainer = try? container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare) {
             let sharedItems = try shareContainer.decode([CameraItem].self, forKey: MediaShareCodingKeys.items)
             let fileName = try shareContainer.decode(String.self, forKey: MediaShareCodingKeys.filename)
-            let importedItems = try? shareContainer.decode(Bool.self, forKey: MediaShareCodingKeys.importedItems)
-            self = .mediaShared(items: sharedItems, fileName: fileName, importedItems: importedItems ?? false)
+            self = .mediaShared(items: sharedItems, fileName: fileName)
             return
         }
         if let shareContainer = try? container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare) {
@@ -148,12 +147,11 @@ enum ActivityType: Codable {
         case .mediaImported(items: let items):
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items, forKey: CodingKeys.mediaImport)
-        case .mediaShared(items: let items, fileName: let fileName, let importedItems):
+        case .mediaShared(items: let items, fileName: let fileName):
             var container = encoder.container(keyedBy: CodingKeys.self)
             var shareContainer = container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare)
-            try shareContainer.encode(items.map({SharedItemInfo(localAssetIdentifier: $0.localAssetIdentifier, hash: $0.mediaItemHash)}), forKey: MediaShareCodingKeys.items)
+            try shareContainer.encode(items, forKey: MediaShareCodingKeys.items)
             try shareContainer.encode(fileName, forKey: MediaShareCodingKeys.filename)
-            try shareContainer.encode(importedItems, forKey: MediaShareCodingKeys.importedItems)
         case .publicKeyShared(key: let publicKey):
             var container = encoder.container(keyedBy: CodingKeys.self)
             var shareContainer = container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare)
@@ -339,12 +337,8 @@ class Activities: ObservableObject {
                         c.localAssetIdentifier == ci.localAssetIdentifier
                     })
                 })
-            case .mediaShared(items: let items, fileName: _, importedItems: let importedItems):
-                if importedItems {
-                    return partialResult + items
-                } else {
-                    return partialResult
-                }
+            case .mediaShared(items: _, fileName: _):
+                return partialResult
             default: return partialResult
             }
         })

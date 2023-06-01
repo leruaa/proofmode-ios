@@ -53,9 +53,8 @@ final class ProofmodeTests: XCTestCase {
         kr.import(keys: [key])
         
         do {
-            let publicKey = try Armor.armored(key.export(keyType: .public), as: .publicKey)
-            let privateKey = try Armor.armored(key.export(keyType: .secret), as: .secretKey)
-            Proof.shared.initializeWithKeys(privateKey: privateKey, publicKey: publicKey)
+            let privateKey = try Armor.armored(key.export(),as: .secretKey)
+            Proof.shared.initializeWithKeys(privateKey: privateKey, passphrase: "soopersecret")
             
             mediaItem!.forceGenerateProof = true
             let options = ProofGenerationOptions(showDeviceIds: false, showLocation: false, showMobileNetwork: false, notarizationProviders: [])

@@ -355,7 +355,6 @@ struct CameraOverlayView: View {
                                 self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
                                     switch result {
                                     case let .success(content):
-                                        print("Captured image")
                                         if let data = content.asData {
                                             let cameraItem = CameraItem(Date.millisecondsNow(), mediaData: data, mediaType: UTType.image, save: true)
                                             

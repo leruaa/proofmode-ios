@@ -9,60 +9,83 @@ import SwiftUI
 
 
 struct ShareSheetPopup: View {
+    @Environment(\.presentationMode) var presentationMode
     @Binding var itemToShare: ShareItemInfo
-    @State var itemFilename: String = ""
-    @State var bundledItem: Any? = nil
+    @State var showingSystemShareSheet: Bool = false
     
     var body: some View {
         switch itemToShare {
         case .shareNothing:
             EmptyView()
-
-        case .shareMedia(assets: let assets), .shareImportedMedia(assets: let assets):
-            if let item = bundledItem {
-                ShareSheet(sharedItems: [item]) { success in
-                    if success {
-                        // Store the share activity to the log
-                        var importedItems = false
-                        if case .shareImportedMedia(_) = itemToShare {
-                            importedItems = true
-                        }
-                        let activity = Activity(type: .mediaShared(items: assets, fileName: itemFilename, importedItems: importedItems), startTime: Date.now)
-                        Activities.shared.addActivity(activity: activity)
-                    }
-                }
-                .withDetents()
+            
+        case .shareMedia(assets: let assets):
+            if showingSystemShareSheet {
+                Text("").withDetents(fraction: 0.0) // Basically hide the "Bundling items" view
             } else {
                 BundleItemsView(onBundlingDone: { item, fileName in
-                    self.itemFilename = fileName
-                    self.bundledItem = item
+                    showSystemShareSheet(item: item, activityType: .mediaShared(items: assets, fileName: fileName))
                 }, onBundlingFailed: {
                     // TODO - Close popup?
                 })
-                    .withDetents()
-                    .environment(\.selectedAssets, assets)
+                .withDetents()
+                .environment(\.selectedAssets, assets)
             }
             
         case .sharePublicKey(let item):
-            ShareSheet(sharedItems: [item]) { success in
-                if success {
-                    // Store the share activity to the log
-                    let activity = Activity(type: .publicKeyShared(key: item), startTime: Date.now)
-                    Activities.shared.addActivity(activity: activity)
-                }
+            Text("").withDetents(fraction: 0.0).onAppear {
+                showSystemShareSheet(item: item, activityType: .publicKeyShared(key: item))
             }
-                .withDetents()
+        }
+    }
+    
+    func showSystemShareSheet(item: Any, activityType: ActivityType?) {
+        self.showingSystemShareSheet = true
+        
+        // Ideally we would just wrap a UIActivityViewController in UIViewControllerRepresentable and
+        // show that in the view hierarchy above, but then, FOR SOME REASON - hint: Apple - the
+        // completionWithItemsHandler will only be called if the small "x" is used to close the activity
+        // view, not when it is closed with a swipe. So we would not log the share if a swipe was used...
+        // Insread, get top view controller and present on that!
+        let controller = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+        controller.excludedActivityTypes = nil
+        controller.completionWithItemsHandler = { chosenActivityType, success, returnedItems, error in
+            if success, let activityType = activityType {
+                // Store the share activity to the log
+                let activity = Activity(type: activityType, startTime: Date.now)
+                Activities.shared.addActivity(activity: activity)
+            }
+            self.presentationMode.wrappedValue.dismiss()
+            self.showingSystemShareSheet = false
+        }
+        UIWindow.getTopViewController()?.present(controller, animated: true, completion: nil)
+    }
+}
+
+
+fileprivate extension View {
+    @ViewBuilder
+    func withDetents(fraction: CGFloat = 0.4) -> some View {
+        if #available(iOS 16.0, *) {
+            self.presentationDetents([.medium, .fraction(fraction)])
+        } else {
+            self
         }
     }
 }
 
-fileprivate extension View {
-    @ViewBuilder
-    func withDetents() -> some View {
-        if #available(iOS 16.0, *) {
-            self.presentationDetents([.medium, .fraction(0.4)])
-        } else {
-            self
+public extension UIWindow {
+    static func getTopViewController() -> UIViewController? {
+        let allScenes = UIApplication.shared.connectedScenes
+        let scene = allScenes.first { $0.activationState == .foregroundActive }
+        if let windowScene = scene as? UIWindowScene {
+            let keyWindow = windowScene.keyWindow
+            if var topController = keyWindow?.rootViewController {
+                while let presentedViewController = topController.presentedViewController {
+                    topController = presentedViewController
+                }
+                return topController
+            }
         }
+        return nil
     }
 }

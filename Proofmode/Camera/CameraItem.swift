@@ -87,7 +87,6 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
              ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         self.proofFolder = documentsDirectory.appendingPathComponent(self.uuid, isDirectory: true)
         self.proofFilesBaseName = self.uuid
-        print("CAMERA ITEM \(self.uuid)")
     }
     
     // Codable protocol conformance
