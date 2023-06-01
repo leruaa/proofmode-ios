@@ -108,7 +108,6 @@ struct ContentView: View {
                                         showCamera = true
                                     }
                                 } else if dragOffset > 50 && showCamera {
-                                    self.saveCameraItems()
                                     withAnimation {
                                         dragOffset = 0
                                         showCamera = false
@@ -194,6 +193,16 @@ struct ContentView: View {
             } message: {
                 Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be imported")
             }
+            .onChange(of: showCamera) { show in
+                if !show, self.cameraManager.processingItems.isEmpty {
+                    saveCameraItems()
+                }
+            }
+            .onChange(of: self.cameraManager.processingItems) { newValue in
+                if newValue.isEmpty, !self.showCamera {
+                    saveCameraItems()
+                }
+            }
         }
     }
     
@@ -227,7 +236,6 @@ struct ContentView: View {
             CameraView(cameraManager: self.cameraManager,
                        cameraItems: self.cameraItems,
                        onDone: { _ in
-                self.saveCameraItems()
                 withAnimation {
                     showCamera = false
                 }
@@ -258,6 +266,7 @@ struct ContentView: View {
             // Save to activity log
             let activity = Activity(type: .mediaCaptured(items: cameraItems.cameraItems), startTime: Date.now)
             Activities.shared.addActivity(activity: activity)
+            cameraItems.cameraItems = []
         }
     }
     

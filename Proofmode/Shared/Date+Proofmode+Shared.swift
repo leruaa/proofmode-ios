@@ -8,6 +8,10 @@
 import UIKit
 
 extension Date {
+    
+    /**
+     Return a string representing current time in milliseconds since epoch
+     */
     static func millisecondsNow() -> String {
         return "\(Int(Date().timeIntervalSince1970 * 1000))"
     }
