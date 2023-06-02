@@ -288,10 +288,12 @@ struct HowItWorksView: View {
             switch authStatus {
             case .notDetermined:
                 ATTrackingManager.requestTrackingAuthorization { status in
-                    if status != .authorized {
-                        Settings.shared.optionPhone = false
+                    DispatchQueue.main.async {
+                        if status != .authorized {
+                            Settings.shared.optionPhone = false
+                        }
+                        checkPermissions()
                     }
-                    checkPermissions()
                 }
                 return
             case .denied, .restricted:
