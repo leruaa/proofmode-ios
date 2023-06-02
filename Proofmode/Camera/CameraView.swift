@@ -210,7 +210,7 @@ struct CameraLibraryWarningView: View {
     
     var body: some View {
         GeometryReader { geoTop in
-            if authState == .authorized || self.silenced {
+            if authState == .authorized || authState == .limited || self.silenced {
                 ZStack {}
             } else {
                 HStack(alignment: .top, spacing: 10) {

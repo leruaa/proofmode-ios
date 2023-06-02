@@ -20,7 +20,7 @@ class ThumbnailManager {
     
     func load(item: CameraItem, size: CGSize, loaded: @escaping (UIImage?) -> Void) {
         if let asset = item.asset {
-            let id = "\(asset.localIdentifier)_\(size.width)x\(size.height)"
+            let id = "\(item.uuid)_\(size.width)x\(size.height)"
             pendingRequests[id] = imageManager.requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: nil) { image, properties in
                 self.pendingRequests.removeValue(forKey: id)
                 loaded(image)
@@ -32,25 +32,22 @@ class ThumbnailManager {
                 loaded(UIImage(named: names[randomIndex]))
                 return
             }
-            URLSession.shared.dataTask(with: url) { data, response, error in
-                guard
-                    let httpURLResponse = response as? HTTPURLResponse, httpURLResponse.statusCode == 200,
-                    let mimeType = response?.mimeType, mimeType.hasPrefix("image"),
-                    let data = data, error == nil,
-                    let image = UIImage(data: data)
-                    else {
-                        loaded(nil)
-                        return
-                    }
-                loaded(image)
-            }.resume()
+            let fileCoordinator = NSFileCoordinator()
+            var error: NSError? = nil
+            fileCoordinator.coordinate(readingItemAt: url, error: &error) { dataUrl in
+                if let data = try? Data(contentsOf: dataUrl), let image = UIImage(data: data) {
+                    loaded(image)
+                } else {
+                    loaded(nil)
+                }
+            }
         }
     }
     
     func unload(item: CameraItem) -> Void {
-        if let asset = item.asset {
+        if item.asset != nil {
             let openRequests = pendingRequests.filter { (key: String, value: PHImageRequestID) in
-                return key.starts(with: asset.localIdentifier)
+                return key.starts(with: item.uuid)
             }
             for reqest in openRequests {
                 print("Cancel thumbnail request!")
@@ -357,11 +354,10 @@ struct MediaSharedActivityView: View {
     @State var proxy:GeometryProxy
     @State var items: [CameraItem]
     @State var fileName: String
-    @State var importedItems: Bool
     
     var body: some View {
         VStack(spacing: 0) {
-            Text(importedItems ? "You shared \(items.count) imported items" : "You shared \(items.count) items")
+            Text("You shared \(items.count) items")
                 .font(.custom(Font.bodyFont, size: 15))
                 .fontWeight(.regular)
                 .foregroundColor(Color("colorDarkGray"))
@@ -435,8 +431,8 @@ struct ActivityView: View {
             MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: true)
         case .mediaImported(items: let items):
             MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: false)
-        case .mediaShared(items: let items, fileName: let fileName, let importedItems):
-            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName, importedItems: importedItems)
+        case .mediaShared(items: let items, fileName: let fileName):
+            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName)
         case .publicKeyShared(key: let publicKey):
             PublicKeySharedActivityView(proxy: proxy, publicKey: publicKey)
         }
@@ -609,7 +605,7 @@ struct ActivitiesView : View {
                 })
             }
 
-        case .mediaShared(items: let items, fileName: let fileName, importedItems: _):
+        case .mediaShared(items: let items, fileName: let fileName):
             let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
             if url.exists {
                 return AnyView(Menu {

@@ -64,7 +64,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         setProofFolder()
     }
     
-    init(_ uuid: String?, mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, fileName: String? = nil) {
+    init(_ uuid: String?, mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, fileName: String? = nil) {
         self.uuid = uuid ?? UUID().uuidString
         super.init(mediaUrl: mediaUrl, mediaType: mediaType)
         setProofFolder()
@@ -73,7 +73,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
-    init(_ uuid: String?, mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = true, modifiedDate: Date? = nil, fileName: String? = nil) {
+    init(_ uuid: String?, mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, modifiedDate: Date? = nil, fileName: String? = nil) {
         self.uuid = uuid ?? UUID().uuidString
         super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
         setProofFolder()
@@ -143,13 +143,14 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
      If we have write access to the photo library, save there.
      */
     func save() {
+        let acceptedAuthLevel = [PHAuthorizationStatus.authorized, PHAuthorizationStatus.limited]
         self.setState(.saving)
-        if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized {
+        if acceptedAuthLevel.contains(PHPhotoLibrary.authorizationStatus(for: .readWrite)) {
             self.saveToLibrary()
         } else if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .notDetermined {
             // Ask the user
             PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
-                if status == .authorized {
+                if acceptedAuthLevel.contains(status) {
                     self.saveToLibrary()
                 } else {
                     self.setState(.failed("No photo library access"))

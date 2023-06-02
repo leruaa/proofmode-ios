@@ -84,5 +84,7 @@
 	</array>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>The app needs your permission to include the deviceID in generated proof</string>
+    <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+    <true/>
 </dict>
 </plist>

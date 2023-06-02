@@ -30,6 +30,13 @@ enum ShareItemInfo {
     case sharePublicKey(item: String)
 }
 
+enum ImportInfo {
+    case nothing
+    case importedAll(items: [CameraItem])
+    case importedNone(items: [CameraItem], authStatus: PHAuthorizationStatus)
+    case importedSome(items: [CameraItem], authStatus: PHAuthorizationStatus)
+}
+
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
@@ -66,8 +73,8 @@ struct ContentView: View {
         }
     }
     
-    @State var showSomeFailedAlert: Bool = false
-    @State var showAllFailedAlert: Bool = false
+    @State var importInfo: ImportInfo = .nothing
+    @State var importInfoPending: ImportInfo = .nothing
     @State var selectedAsset: CameraItem? = nil
     @State var selectedAssets: [CameraItem] = []
     @State private var dragOffset: CGFloat = 0
@@ -159,9 +166,10 @@ struct ContentView: View {
             })
             
             .sheet(isPresented: $showPhotoPicker, onDismiss: {
-                showPhotoPicker = false
+                importInfo = importInfoPending
+                handleImportedItems()
             }) {
-                PhotoPicker(parent: self)
+                PhotoPicker(parent: self, importInfo: self.$importInfoPending)
             }
             .sheet(isPresented: $showShareSheet, onDismiss: {
                 showShareSheet = false
@@ -170,29 +178,8 @@ struct ContentView: View {
                 ShareSheetPopup(itemToShare: self.$itemToShare)
             }
             
-            // Failed to pick ALL items alert
-            .alert(
-                "Error",
-                isPresented: self.$showAllFailedAlert
-            ) {
-                Button("Cancel") {
-                    self.selectedAssets = []
-                }
-            } message: {
-                Text("Failed to load any of the picked items!")
-            }
-            
-            // Failed to pick SOME items alert
-            .alert(
-                "Warning",
-                isPresented: self.$showSomeFailedAlert
-            ) {
-                Button("OK") {
-                    self.finishImportItems(items: self.selectedAssets)
-                }
-            } message: {
-                Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be imported")
-            }
+            .modifier(ImportErrorModifier(importInfo: self.$importInfo))
+
             .onChange(of: showCamera) { show in
                 if !show, self.cameraManager.processingItems.isEmpty {
                     saveCameraItems()
@@ -309,42 +296,75 @@ struct ContentView: View {
         }
     }
     
-    func showAllItemsFailedAlert() {
-        self.showAllFailedAlert = true
-    }
-    
-    func showSomeItemsFailedAlert() {
-        self.showSomeFailedAlert = true
-    }
-    
-    func handlePickedItems(items: [CameraItem], pickedItemCount: Int) {
-        //self.showPhotoPicker = false
-        self.selectedAssets = items
-        if items.count != pickedItemCount {
-            if items.count == 0 {
-                self.showAllItemsFailedAlert()
-            } else {
-                self.showSomeItemsFailedAlert()
+    func handleImportedItems() {
+        switch self.importInfo {
+        case .importedAll(items: let items):
+            // Generate proof for them, if needed!
+            let options = Settings.shared.toProofGenerationOptions()
+            items.forEach { item in
+                item.forceGenerateProof = false
+                Proof.shared.process(mediaItem: item, options: options)
             }
-        } else if items.count > 0 {
-            self.finishImportItems(items: self.selectedAssets)
+            
+            // Save to activity log
+            let activity = Activity(type: .mediaImported(items: items), startTime: Date.now)
+            Activities.shared.addActivity(activity: activity)
+            break
+        default:
+            break
         }
     }
+}
+
+struct ImportErrorModifier: ViewModifier {
+    @Binding var importInfo: ImportInfo
     
-    func finishImportItems(items: [CameraItem]) {
-        // Generate proof for them, if needed!
-        let options = Settings.shared.toProofGenerationOptions()
-        items.forEach { item in
-            item.forceGenerateProof = false
-            Proof.shared.process(mediaItem: item, options: options)
+    func body(content: Content) -> some View {
+        let showAlert = Binding(
+            get: { return true },
+            set: { if !$0 {
+                self.importInfo = .nothing
+            } }
+        )
+        switch importInfo {
+        case .nothing, .importedAll(items: _):
+            return AnyView(content)
+        case .importedNone( _, let authStatus), .importedSome(_, let authStatus):
+            let onlySomeFailed: Bool = {
+                if case .importedSome(_,_) = importInfo {
+                    return true
+                } else {
+                    return false
+                }
+            }()
+            let settingsOption = [PHAuthorizationStatus.denied, PHAuthorizationStatus.limited].contains(authStatus)
+            let pickOption = [PHAuthorizationStatus.limited].contains(authStatus)
+            return AnyView(content
+                .alert(
+                    "Error",
+                    isPresented: showAlert
+                ) {
+                    if settingsOption, let url = URL(string: UIApplication.openSettingsURLString),
+                       UIApplication.shared.canOpenURL(url) {
+                        Button("Open settings", role: .none) {
+                            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                        }
+                    }
+                    if pickOption, let vc = UIWindow.getTopViewController() {
+                        Button("Select photos available to app", role: .none) {
+                            showAlert.wrappedValue.toggle()
+                            PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: vc)
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {
+                    }
+                } message: {
+                    Text("Failed to load " + (onlySomeFailed ? "some" : "any") + " of the selected items!" + (
+                        pickOption ? " You need to give the app access to the selected photos." :
+                            settingsOption ? " You need to give the app access to the photos library." : ""))
+                }
+            )
         }
-        
-        // Save to activity log
-        let activity = Activity(type: .mediaImported(items: self.selectedAssets), startTime: Date.now)
-        Activities.shared.addActivity(activity: activity)
-        
-        // Reset selection
-        self.selectedAssets = []
     }
 }
 
@@ -376,12 +396,16 @@ struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
     @EnvironmentObject<CameraItems> var cameraItems: CameraItems
     @Environment(\.dismiss) var dismiss
+
+    @Binding var importInfo: ImportInfo
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
         return Coordinator(parent: self)
     }
     
     func makeUIViewController(context: UIViewControllerRepresentableContext<PhotoPicker>) -> PHPickerViewController {
+        self.importInfo = .nothing
+        
         let photoLibrary = PHPhotoLibrary.shared()
         var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
         configuration.selectionLimit = 10
@@ -427,28 +451,40 @@ struct PhotoPicker: UIViewControllerRepresentable {
                 }
                 
                 // Try to fetch via URL instead
-                let itemProvider = pickedItem.itemProvider
-                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
-                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
-                        dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) {  [ index = index ] (url, error) in
-                            if let url = url as? URL {
-                                let item = CameraItem("\(millisecondsNow)_\(index)", mediaUrl: url, mediaType: type)
-                                items.append(item)
-                                dispatchGroup.leave()
-                            } else {
-                                dispatchGroup.leave()
-                            }
-                        }
-                        break
-                    }
-                }
+//                let itemProvider = pickedItem.itemProvider
+//                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
+//                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
+//                        dispatchGroup.enter()
+//                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) {  [ index = index ] (url, error) in
+//                            if let url = url as? URL {
+//                                let item = CameraItem("\(millisecondsNow)_\(index)", mediaUrl: url, mediaType: type)
+//                                items.append(item)
+//                                dispatchGroup.leave()
+//                            } else {
+//                                dispatchGroup.leave()
+//                            }
+//                        }
+//                        break
+//                    }
+//                }
             }
             
             dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
+                    var importInfo: ImportInfo = .nothing
+                    if results.count > 0 {
+                        let authStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+                        if items.count == results.count {
+                            importInfo = .importedAll(items: items)
+                        } else if items.count == 0 {
+                            importInfo = .importedNone(items: items, authStatus: authStatus)
+                        } else {
+                            importInfo = .importedSome(items: items, authStatus: authStatus)
+                        }
+                    }
+
+                    self.parent.importInfo = importInfo
                     self.parent.dismiss()
-                    self.parent.parent?.handlePickedItems(items: items, pickedItemCount: results.count)
                 }
             }
         }

@@ -70,33 +70,6 @@ struct Activity: Identifiable, Codable, Equatable {
     }
 }
 
-struct SharedItemInfo: Codable {
-    
-    public var localAssetIdentifier: String?
-    public var hash: String?
-    
-    enum CodingKeys: String, CodingKey {
-        case assetIdentifier, hash
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodeIfPresent(localAssetIdentifier, forKey: CodingKeys.assetIdentifier)
-        try container.encodeIfPresent(hash, forKey: CodingKeys.hash)
-    }
-    
-    init(localAssetIdentifier: String?, hash: String?) {
-        self.localAssetIdentifier = localAssetIdentifier
-        self.hash = hash
-    }
-    
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.localAssetIdentifier = try container.decodeIfPresent(String.self, forKey: CodingKeys.assetIdentifier)
-        self.hash = try container.decodeIfPresent(String.self, forKey: CodingKeys.hash)
-    }
-}
-
 enum ActivityType: Codable {
     case mediaCaptured(items: [CameraItem])
     case mediaImported(items: [CameraItem])
