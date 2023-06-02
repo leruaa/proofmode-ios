@@ -672,7 +672,7 @@ extension [CameraItem] {
             return partialResult
         }
         if countDeleted > 0 {
-            return String(localized: "\(countDeleted) items have been deleted")
+            return String(localized: "\(countDeleted) items have been deleted or are not accessible")
         }
         return nil
     }

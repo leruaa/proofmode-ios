@@ -88,10 +88,10 @@
 			<string>%lld items</string>
 		</dict>
 	</dict>
-    <key>%lld items have been deleted</key>
+    <key>%lld items have been deleted or are not accessible</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>
-        <string>%#@items@ been deleted</string>
+        <string>%#@items@</string>
         <key>items</key>
         <dict>
             <key>NSStringFormatSpecTypeKey</key>
@@ -99,11 +99,11 @@
             <key>NSStringFormatValueTypeKey</key>
             <string>lld</string>
             <key>zero</key>
-            <string>no items have</string>
+            <string>no items have been deleted or are not accessible</string>
             <key>one</key>
-            <string>one item has</string>
+            <string>one item has been deleted or is not accessible</string>
             <key>other</key>
-            <string>%lld items have</string>
+            <string>%lld items have been deleted or are not accessible</string>
         </dict>
     </dict>
 </dict>
