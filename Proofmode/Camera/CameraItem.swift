@@ -83,6 +83,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
 
     func calculateHash(callback:@escaping (CameraItem,String?) -> Void) {
         self.withData { data in
+            self.data = data
             let mediaHash = Proof.shared.sha256(data: data)?.lowercased()
             self.mediaItemHash = mediaHash
             callback(self, mediaHash)

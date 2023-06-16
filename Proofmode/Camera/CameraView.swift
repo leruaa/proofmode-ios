@@ -184,7 +184,8 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     @Published var recordedDisplayTime: String? = nil
-    @Published var processingItems: Set<String> = []
+    var processingItems: Set<String> = []
+    @Published var itemsBeingProcessed: Int = 0
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -192,6 +193,16 @@ class CameraManagerObserver: ObservableObject {
         cameraManager.writeFilesToPhoneLibrary = false
         cameraManager.shouldRespondToOrientationChanges = false
         cameraManager.shouldKeepViewAtOrientationChanges = true
+    }
+    
+    public func startProcessing(_ id: String) {
+        processingItems.insert(id)
+        self.itemsBeingProcessed = processingItems.count
+    }
+    
+    public func endProcessing(_ id: String) {
+        processingItems.remove(id)
+        self.itemsBeingProcessed = processingItems.count
     }
     
     public func update() {
@@ -299,14 +310,14 @@ struct CameraOverlayView: View {
                             if self.cameraManager.isRecording {
                                 Button(action: {
                                     let uniqueImageId = Date.millisecondsNow()
-                                    self.cameraManager.processingItems.insert(uniqueImageId)
+                                    self.cameraManager.startProcessing(uniqueImageId)
                                     AudioServicesPlaySystemSound(1114)
                                     self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                         if let url = videoURL, error == nil {
                                             let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
                                                 DispatchQueue.main.async {
                                                     self.onItemCaptured(ci)
-                                                    self.cameraManager.processingItems.remove(uniqueImageId)
+                                                    self.cameraManager.endProcessing(uniqueImageId)
                                                     self.cameraManager.update()
                                                 }
                                             }
@@ -347,21 +358,23 @@ struct CameraOverlayView: View {
                         } else {
                             Button(action: {
                                 let uniqueImageId = Date.millisecondsNow()
-                                self.cameraManager.processingItems.insert(uniqueImageId)
+                                self.cameraManager.startProcessing(uniqueImageId)
                                 self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
                                     switch result {
                                     case let .success(content):
-                                        if let data = content.asData {
-                                            _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
-                                                
-                                                DispatchQueue.main.async {
-                                                    self.onItemCaptured(ci)
-                                                    self.cameraManager.processingItems.remove(uniqueImageId)
-                                                    self.cameraManager.update()
+                                        DispatchQueue.global(qos: .userInitiated).async {
+                                            if let data = content.asData {
+                                                _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                                    
+                                                    DispatchQueue.main.async {
+                                                        self.onItemCaptured(ci)
+                                                        self.cameraManager.endProcessing(uniqueImageId)
+                                                        self.cameraManager.update()
+                                                    }
                                                 }
                                             }
                                         }
-                                        
+                                        break
                                     case .failure:
                                         self.cameraManager.processingItems.remove(uniqueImageId)
                                         self.cameraManager.update()

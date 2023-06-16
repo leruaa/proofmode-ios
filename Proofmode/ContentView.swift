@@ -82,7 +82,7 @@ struct ContentView: View {
     @State var selectedAssets: [CameraItem] = []
     @State private var dragOffset: CGFloat = 0
     
-    var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
+    @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     var cameraItems = CameraItems(cameraItems: [])
     
     var body: some View {
@@ -188,8 +188,8 @@ struct ContentView: View {
                     saveCameraItems()
                 }
             }
-            .onChange(of: self.cameraManager.processingItems) { newValue in
-                if newValue.isEmpty, !self.showCamera {
+            .onChange(of: self.cameraManager.itemsBeingProcessed) { newValue in
+                if newValue == 0, !self.showCamera {
                     saveCameraItems()
                 }
             }
@@ -432,7 +432,6 @@ struct PhotoPicker: UIViewControllerRepresentable {
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             let dispatchGroup = DispatchGroup()
 
-            let millisecondsNow = Date.millisecondsNow()
             var index = 0
             var items: [CameraItem] = []
 

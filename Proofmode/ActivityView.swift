@@ -608,7 +608,7 @@ struct ActivitiesView : View {
             }
 
         case .mediaShared(items: let items, fileName: let fileName):
-            let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
+            let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
             if url.exists {
                 return AnyView(Menu {
                     Button("Re-share", action: {

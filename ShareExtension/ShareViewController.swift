@@ -40,7 +40,7 @@ class ShareViewController: UIViewController {
                         dispatchGroup.enter()
                         itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { [index = index] (url, error) in
                             if let shareURL = url as? URL {
-                                items.append(CameraItem("\(millisecondsNow)_\(index)", mediaUrl: shareURL, mediaType: type))
+                                items.append(CameraItem(nil, mediaUrl: shareURL, mediaType: type))
                             }
                             dispatchGroup.leave()
                         }
