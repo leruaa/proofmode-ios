@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-
 struct ShareSheetPopup: View {
     @Environment(\.presentationMode) var presentationMode
     @Binding var itemToShare: ShareItemInfo
@@ -55,6 +54,7 @@ struct ShareSheetPopup: View {
                 Activities.shared.addActivity(activity: activity)
             }
             self.presentationMode.wrappedValue.dismiss()
+            self.itemToShare = .shareNothing
             self.showingSystemShareSheet = false
         }
         UIWindow.getTopViewController()?.present(controller, animated: true, completion: nil)
@@ -66,7 +66,7 @@ fileprivate extension View {
     @ViewBuilder
     func withDetents(fraction: CGFloat = 0.4) -> some View {
         if #available(iOS 16.0, *) {
-            self.presentationDetents([.medium, .fraction(fraction)])
+            self.presentationDetents([.fraction(fraction)])
         } else {
             self
         }

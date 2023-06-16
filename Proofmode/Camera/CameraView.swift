@@ -303,11 +303,12 @@ struct CameraOverlayView: View {
                                     AudioServicesPlaySystemSound(1114)
                                     self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                         if let url = videoURL, error == nil {
-                                            let cameraItem = CameraItem(uniqueImageId, mediaUrl: url, mediaType: UTType.video, save: true)
+                                            let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
                                                 DispatchQueue.main.async {
-                                                    self.onItemCaptured(cameraItem)
+                                                    self.onItemCaptured(ci)
                                                     self.cameraManager.processingItems.remove(uniqueImageId)
                                                     self.cameraManager.update()
+                                                }
                                             }
                                         }
                                     }
@@ -351,12 +352,13 @@ struct CameraOverlayView: View {
                                     switch result {
                                     case let .success(content):
                                         if let data = content.asData {
-                                            let cameraItem = CameraItem(uniqueImageId, mediaData: data, mediaType: UTType.image, save: true)
-                                            
+                                            _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                                
                                                 DispatchQueue.main.async {
-                                                    self.onItemCaptured(cameraItem)
+                                                    self.onItemCaptured(ci)
                                                     self.cameraManager.processingItems.remove(uniqueImageId)
                                                     self.cameraManager.update()
+                                                }
                                             }
                                         }
                                         

@@ -20,7 +20,8 @@ class ThumbnailManager {
     
     func load(item: CameraItem, size: CGSize, loaded: @escaping (UIImage?) -> Void) {
         if let asset = item.asset {
-            let id = "\(item.uuid)_\(size.width)x\(size.height)"
+            let hash = item.mediaItemHash ?? "\(item.hash)"
+            let id = "\(hash)_\(size.width)x\(size.height)"
             pendingRequests[id] = imageManager.requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: nil) { image, properties in
                 self.pendingRequests.removeValue(forKey: id)
                 loaded(image)
@@ -46,8 +47,9 @@ class ThumbnailManager {
     
     func unload(item: CameraItem) -> Void {
         if item.asset != nil {
+            let hash = item.mediaItemHash ?? "\(item.hash)"
             let openRequests = pendingRequests.filter { (key: String, value: PHImageRequestID) in
-                return key.starts(with: item.uuid)
+                return key.starts(with: hash)
             }
             for reqest in openRequests {
                 print("Cancel thumbnail request!")

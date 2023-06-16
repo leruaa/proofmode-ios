@@ -38,10 +38,9 @@ struct Activity: Identifiable, Codable, Equatable {
     
     var type: ActivityType
     var startTime: Date
-    var endTime: Date?
     
     enum CodingKeys: String, CodingKey {
-        case id, type, startTime, endTime
+        case id, type, startTime
     }
 
     public static func == (lhs: Activity, rhs: Activity) -> Bool {
@@ -66,7 +65,6 @@ struct Activity: Identifiable, Codable, Equatable {
         self.id = try container.decode(String.self, forKey: CodingKeys.id)
         self.type = try container.decode(ActivityType.self, forKey: CodingKeys.type)
         self.startTime = try container.decode(Date.self, forKey: CodingKeys.startTime)
-        self.endTime = nil
     }
 }
 
@@ -202,6 +200,11 @@ class Activities: ObservableObject {
 //            print("Error while enumerating files \(documentsURL.path): \(error.localizedDescription)")
 //        }
 //
+//        let logData = try? String(contentsOf: getDocumentsDirectory().appendingPathComponent("activities.log"))
+//        if let logData = logData {
+//            print(logData)
+//        }
+        
         guard !loaded else { return }
         do {
             let url = getDocumentsDirectory().appendingPathComponent("activities.log")

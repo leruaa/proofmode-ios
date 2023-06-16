@@ -9,6 +9,7 @@ import SwiftUI
 import Photos
 import LibProofMode
 import LegacyUTType
+import CryptoKit
 
 enum CameraItemState {
     case initial
@@ -41,11 +42,9 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
-    var uuid: String
     var localAssetIdentifier: String? = nil
     
-    init(_ uuid: String?, assetIdentifier: String) {
-        self.uuid = uuid ?? UUID().uuidString
+    init(mediaItemHash: String?, assetIdentifier: String) {
         localAssetIdentifier = assetIdentifier
         let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
         if let first = results.firstObject {
@@ -54,50 +53,60 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
             state = .deleted(assetIdentifier)
             super.init(mediaData: Data())
         }
+        self.mediaItemHash = mediaItemHash
         setProofFolder()
     }
     
-    init(_ uuid: String?, asset: PHAsset) {
-        self.uuid = uuid ?? UUID().uuidString
+    override init(asset: PHAsset) {
         self.localAssetIdentifier = asset.localIdentifier
         super.init(asset: asset)
         setProofFolder()
     }
     
-    init(_ uuid: String?, mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, fileName: String? = nil) {
-        self.uuid = uuid ?? UUID().uuidString
+    init(_ mediaItemHash: String?, mediaUrl: URL, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, fileName: String? = nil, whenSaved: ((CameraItem) -> Void)? = nil) {
         super.init(mediaUrl: mediaUrl, mediaType: mediaType)
+        self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            self.save()
+            self.save(whenSaved)
         }
     }
     
-    init(_ uuid: String?, mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, modifiedDate: Date? = nil, fileName: String? = nil) {
-        self.uuid = uuid ?? UUID().uuidString
+    init(_ mediaItemHash: String?, mediaData: Data, mediaType: (any UTTypeProtocol)? = nil, save: Bool = false, modifiedDate: Date? = nil, fileName: String? = nil, whenSaved: ((CameraItem) -> Void)? = nil) {
         super.init(mediaData: mediaData, mediaType: mediaType, modifiedDate: modifiedDate)
+        self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            self.save()
+            self.save(whenSaved)
+        }
+    }
+
+    func calculateHash(callback:@escaping (CameraItem,String?) -> Void) {
+        self.withData { data in
+            let mediaHash = Proof.shared.sha256(data: data)?.lowercased()
+            self.mediaItemHash = mediaHash
+            callback(self, mediaHash)
         }
     }
     
     private func setProofFolder() {
         let documentsDirectory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
              ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        self.proofFolder = documentsDirectory.appendingPathComponent(self.uuid, isDirectory: true)
-        self.proofFilesBaseName = self.uuid
+        if let mediaItemHash = self.mediaItemHash {
+            self.proofFolder = documentsDirectory.appendingPathComponent(mediaItemHash, isDirectory: true)
+        }
+        //self.proofFilesBaseName = self.mediaItemHash
     }
     
     // Codable protocol conformance
     //
     enum CodingKeys: String, CodingKey {
-        case uuid, assetIdentifier, file, mediaUrl, mediaType
+        case assetIdentifier, mediaHash, mediaUrl, mediaType
     }
     
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(uuid, forKey: CodingKeys.uuid)
+        try container.encode(mediaItemHash, forKey: CodingKeys.mediaHash)
         try container.encodeIfPresent(localAssetIdentifier, forKey: CodingKeys.assetIdentifier)
         try container.encodeIfPresent(mediaUrl, forKey: CodingKeys.mediaUrl)
         if let mediaType = mediaType {
@@ -107,15 +116,15 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     
     required convenience init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let uuid = try? container.decode(String.self, forKey: CodingKeys.uuid)
+        let mediaItemHash = try container.decode(String.self, forKey: CodingKeys.mediaHash)
         if let assetIdentifier = try? container.decodeIfPresent(String.self, forKey: CodingKeys.assetIdentifier) {
-            self.init(uuid, assetIdentifier: assetIdentifier)
+            self.init(mediaItemHash: mediaItemHash, assetIdentifier: assetIdentifier)
             return
         } else if
             let url = try? container.decodeIfPresent(URL.self, forKey: CodingKeys.mediaUrl),
             let decoder = try? container.superDecoder(forKey: CodingKeys.mediaType),
             let type = try? UTType(from: decoder) {
-            self.init(uuid, mediaUrl: url, mediaType: type)
+            self.init(mediaItemHash, mediaUrl: url, mediaType: type)
             return
         }
         throw ActivityError.failedToDecodeActivity
@@ -142,46 +151,57 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     /**
      If we have write access to the photo library, save there.
      */
-    func save() {
+    func save(_ whenSaved: ((CameraItem) -> Void)? = nil) {
         let acceptedAuthLevel = [PHAuthorizationStatus.authorized, PHAuthorizationStatus.limited]
         self.setState(.saving)
         if acceptedAuthLevel.contains(PHPhotoLibrary.authorizationStatus(for: .readWrite)) {
-            self.saveToLibrary()
+            self.saveToLibrary(whenSaved)
         } else if PHPhotoLibrary.authorizationStatus(for: .readWrite) == .notDetermined {
             // Ask the user
             PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
                 if acceptedAuthLevel.contains(status) {
-                    self.saveToLibrary()
+                    self.saveToLibrary(whenSaved)
                 } else {
                     self.setState(.failed("No photo library access"))
+                    whenSaved?(self)
                 }
             }
         } else {
             self.setState(.failed("No photo library access"))
+            whenSaved?(self)
         }
     }
     
-    private func saveToLibrary() {
+    private func saveToLibrary(_ whenSaved: ((CameraItem) -> Void)?) {
         if let data = self.data, let image = UIImage(data: data) {
             storeImage(image: image) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
-                    self.setState(.savedToLibrary(assetIdentifier))
+                    self.calculateHash { _, _ in
+                        whenSaved?(self)
+                        self.setState(.savedToLibrary(assetIdentifier))
+                    }
                 } else {
                     self.setState(.failed("Failed to save"))
+                    whenSaved?(self)
                 }
             }
         } else if let url = self.mediaUrl {
             storeVideo(video: url) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
-                    self.setState(.savedToLibrary(assetIdentifier))
+                    self.calculateHash { _, _ in
+                        whenSaved?(self)
+                        self.setState(.savedToLibrary(assetIdentifier))
+                    }
                 } else {
                     self.setState(.failed("Failed to save"))
+                    whenSaved?(self)
                 }
             }
         } else {
             self.setState(.failed("No input data"))
+            whenSaved?(self)
         }
     }
     

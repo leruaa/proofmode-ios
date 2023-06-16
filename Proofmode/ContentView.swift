@@ -172,7 +172,7 @@ struct ContentView: View {
                 PhotoPicker(parent: self, importInfo: self.$importInfoPending)
             }
             .sheet(isPresented: $showShareSheet, onDismiss: {
-                showShareSheet = false
+                itemToShare = .shareNothing
                 selectedAssets = []
             }) {
                 ShareSheetPopup(itemToShare: self.$itemToShare)
@@ -439,11 +439,13 @@ struct PhotoPicker: UIViewControllerRepresentable {
                     dispatchGroup.enter()
                     let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
                     if fetchResult.count > 0 {
-                        DispatchQueue.main.async { [ index = index ] in
-                            let item = CameraItem("\(millisecondsNow)_\(index)", asset: fetchResult.object(at: 0))
+                        DispatchQueue.main.async {
+                            let item = CameraItem(asset: fetchResult.object(at: 0))
                             items.append(item)
+                            item.calculateHash { _, _ in
+                                dispatchGroup.leave()
+                            }
                         }
-                        dispatchGroup.leave()
                         continue
                     } else {
                         dispatchGroup.leave()
