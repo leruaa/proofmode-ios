@@ -17,12 +17,16 @@ struct ShareSheetPopup: View {
         case .shareNothing:
             EmptyView()
             
-        case .shareMedia(assets: let assets):
+        case .shareMedia(assets: let assets, url: let url):
             if showingSystemShareSheet {
                 Text("").withDetents(fraction: 0.0) // Basically hide the "Bundling items" view
+            } else if let url = url, url.exists {
+                Text("").withDetents(fraction: 0.0).onAppear {
+                    showSystemShareSheet(item: url, activityType: .mediaShared(items: assets, fileName: url.lastPathComponent))
+                }
             } else {
                 BundleItemsView(onBundlingDone: { item, fileName in
-                    showSystemShareSheet(item: item, activityType: .mediaShared(items: assets, fileName: fileName))
+                    showSystemShareSheet(item: item, activityType: .mediaShared(items: assets, fileName: fileName), deleteFileOnCancel: true)
                 }, onBundlingFailed: {
                     // TODO - Close popup?
                 })
@@ -37,7 +41,7 @@ struct ShareSheetPopup: View {
         }
     }
     
-    func showSystemShareSheet(item: Any, activityType: ActivityType?) {
+    func showSystemShareSheet(item: Any, activityType: ActivityType?, deleteFileOnCancel: Bool = false) {
         self.showingSystemShareSheet = true
         
         // Ideally we would just wrap a UIActivityViewController in UIViewControllerRepresentable and
@@ -52,6 +56,10 @@ struct ShareSheetPopup: View {
                 // Store the share activity to the log
                 let activity = Activity(type: activityType, startTime: Date.now)
                 Activities.shared.addActivity(activity: activity)
+            }
+            else if !success, deleteFileOnCancel, let url = item as? URL, url.exists {
+                // Delete the zip file, it was never used
+                try? FileManager.default.removeItem(at: url)
             }
             self.presentationMode.wrappedValue.dismiss()
             self.itemToShare = .shareNothing

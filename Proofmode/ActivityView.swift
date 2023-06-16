@@ -632,7 +632,7 @@ struct ActivitiesView : View {
     }
 }
 
-extension URL {
+public extension URL {
     var exists: Bool {
         (try? checkResourceIsReachable()) ?? false
     }

@@ -26,7 +26,10 @@ public class MediaItemCollection: ObservableObject {
 
 enum ShareItemInfo {
     case shareNothing
-    case shareMedia(assets: [CameraItem])
+    /**
+     url is set for re-share of original .zip file, otherwise nil
+     */
+    case shareMedia(assets: [CameraItem], url: URL? = nil)
     case sharePublicKey(item: String)
 }
 
@@ -270,7 +273,7 @@ struct ContentView: View {
     }
     
     private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {
-        self.itemToShare = .shareMedia(assets: assets)
+        self.itemToShare = .shareMedia(assets: assets, url: item as? URL)
     }
     
     private func onBundleItems(_ items: [CameraItem]) {

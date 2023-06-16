@@ -62,7 +62,7 @@ struct BundleItemsView: View {
     func processItems() {
         operationText = "Generating Proof"
         statusText = ""
-        let unprocessedItems = self.selectedAssets.filter({ !$0.hasProof })
+        let unprocessedItems = self.selectedAssets.filter({ !$0.hasProof || $0.data == nil })
         if unprocessedItems.count > 0 {
             // If deviceID setting is "on" but we have no permission, ask!
             // TODO -  Move this!
@@ -118,7 +118,7 @@ struct BundleItemsView: View {
     
     func robustShareItems() -> (URL, String)? {
         let fileManager = FileManager.default
-        let urls = fileManager.urls(for: .documentDirectory, in: .userDomainMask)
+        let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
         let directoryUrl = urls[0]
         
         let dateFormatter = DateFormatter()
