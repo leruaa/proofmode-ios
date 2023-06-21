@@ -184,7 +184,7 @@ struct SingleAssetView: View {
                     if dragOffset > 50 && selectedIndex > 0 {
                         selectedIndex = selectedIndex - 1
                         dragOffset -= itemWidth
-                    } else if dragOffset < -50 && selectedIndex < (allAssets.count + 1) {
+                    } else if dragOffset < -50 && selectedIndex < (allAssets.count - 1) {
                         selectedIndex = selectedIndex + 1
                         dragOffset += itemWidth
                     }
