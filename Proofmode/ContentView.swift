@@ -112,7 +112,7 @@ struct ContentView: View {
                                     dragOffset = min(0, dragOffset)
                                 }
                             },
-                            onEnd: {
+                            onEnd: { maybeVal in
                                 if dragOffset < -50 && !showCamera {
                                     withAnimation {
                                         dragOffset = 0
@@ -295,7 +295,7 @@ struct ContentView: View {
                     return e.localAssetIdentifier == asset.localAssetIdentifier
                 }) ?? 0
             }
-            return SingleAssetView(allAssets: assets, selectedIndex: index)
+            return SingleAssetView(allAssets: assets, selectedIndex: index, selectedIndexAnimated: CGFloat(index))
         }
     }
     

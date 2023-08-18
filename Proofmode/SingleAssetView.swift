@@ -37,7 +37,7 @@ struct SingleAssetView: View {
     @State var selectedAssets: [CameraItem] = []
     @State var selectedAsset: CameraItem? = nil
     @State var selectedIndex: Int = 0
-    @State var dragOffset: CGFloat = 0
+    @State var selectedIndexAnimated: CGFloat = 0
     @State var selectionMode: Bool = false
     @State var itemSizeMultiplier: CGFloat = 1.0
     @State var showMetadata: Bool = false
@@ -59,7 +59,7 @@ struct SingleAssetView: View {
                             onUpdate: { val in
                                 metadataOpacity = max(min(1.0, (showMetadata ? 1 : 0) - (val.translation.height / (geo.size.height / 3))), 0)
                             },
-                            onEnd: {
+                            onEnd: { maybeVal in
                                 withAnimation(.spring()) {
                                     if metadataOpacity > 0.2 && !showMetadata {
                                         showMetadata = true
@@ -83,6 +83,10 @@ struct SingleAssetView: View {
                             .offset(x: 0, y: metadataOpacity * 64)
                             .opacity(1 - metadataOpacity)
                             .frame(height: 64)
+                    }
+                    
+                    if selectedAssets.count > 0 {
+                        selectionHeaderView()
                     }
                 }.frame(height: topHeight)
                 
@@ -151,19 +155,55 @@ struct SingleAssetView: View {
         .navigationBarTitleDisplayMode(.automatic)
     }
     
+    private func itemId(_ index: Int) -> String {
+        if index >= 0, index < self.allAssets.count {
+            return "list_item_\(self.allAssets[index].uniqueIdentifier)"
+        }
+        return "\(index)"
+    }
+    
+    private func selectionHeaderView() -> some View {
+        return GeometryReader { geo in
+            VStack {
+                HStack(alignment: .top,spacing: 10) {
+                    if let item = self.selectedAssets.first {
+                        AssetView(asset: item, cornerRadius: 4)
+                            .frame(width: 54, height: 54)
+                    }
+                    Text("\(selectedAssets.count) Items Selected")
+                    Spacer()
+                    Button(action: {
+                        selectedAssets = []
+                    }) {
+                        Image("ic_dismiss")
+                            .resizable()
+                            .tint(nil)
+                            .frame(width: 30, height: 30)
+                    }
+                }
+                .padding(8)
+                
+                Divider()
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+    
     private func itemView() -> some View {
         return GeometryReader { geo in
             let itemWidth: CGFloat = itemSizeMultiplier * geo.size.width
+            let itemWidthPlusMargin: CGFloat = itemWidth + 20.0
             let numItems: Int = 5
             let idxSelected: Int = Int((numItems - 1) / 2)
-            let items: [(Int, Int)] = Array(0..<numItems).map { e in
-                return (e, e + selectedIndex - idxSelected)
+            let items: [(Int, Int, String)] = Array(0..<numItems).map { e in
+                return (e, e + selectedIndex - idxSelected, itemId(e + selectedIndex - idxSelected))
             }
-            let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * (20 + itemWidth)) - (geo.size.width - itemWidth) / 2
-            
-            ScrollView(.horizontal, showsIndicators: false) {
+            let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * itemWidthPlusMargin) - (geo.size.width - itemWidth) / 2
+            let partialItem: CGFloat = CGFloat(selectedIndex) - selectedIndexAnimated
+            let offsetX: CGFloat = itemWidthPlusMargin * partialItem - selectedItemOffset
+
                 HStack(alignment: .top, spacing: 20) {
-                    ForEach(items, id: \.1) { tuple in
+                    ForEach(items, id: \.2) { tuple in
                         let delta = idxSelected - tuple.0
                         let idxThis = selectedIndex - delta
                         if idxThis >= 0 && idxThis < allAssets.count {
@@ -195,24 +235,28 @@ struct SingleAssetView: View {
                         }
                     }
                 }
-                .offset(x: dragOffset - selectedItemOffset)
-            }
-            //.frame(width: min(geo.size.width, geo.size.height),height: min(geo.size.width, geo.size.height))
+                .offset(x: offsetX)
             .modifier(DragGestureViewModifier(
                 highPriority: false,
                 onUpdate: { val in
-                    dragOffset = max(min(selectedIndex == 0 ? 20 : CGFloat.infinity,  val.location.x - val.startLocation.x), selectedIndex >= (allAssets.count - 1) ? -20 : -CGFloat.infinity)
+                    let offset: CGFloat = val.location.x - val.startLocation.x
+                    let partialIndex: CGFloat = offset / itemWidthPlusMargin
+                    selectedIndexAnimated = CGFloat(selectedIndex) - partialIndex
                 },
-                onEnd: {
-                    if dragOffset > 50 && selectedIndex > 0 {
-                        selectedIndex = selectedIndex - 1
-                        dragOffset -= (20 + itemWidth)
-                    } else if dragOffset < -50 && selectedIndex < (allAssets.count - 1) {
-                        selectedIndex = selectedIndex + 1
-                        dragOffset += (20 + itemWidth)
-                    }
-                    withAnimation(.spring()) {
-                        dragOffset = 0
+                onEnd: { maybeVal in
+                    if let val = maybeVal {
+                        let offset: CGFloat = val.location.x - val.startLocation.x
+                        let partialIndex: CGFloat = offset / itemWidthPlusMargin
+                        selectedIndexAnimated = CGFloat(selectedIndex) - partialIndex
+                        
+                        if offset > 50 && selectedIndex > 0 {
+                            selectedIndex = selectedIndex - 1
+                        } else if offset < -50 && selectedIndex < (allAssets.count - 1) {
+                            selectedIndex = selectedIndex + 1
+                        }
+                        withAnimation(.spring()) {
+                            selectedIndexAnimated = CGFloat(selectedIndex)
+                        }
                     }
                 }))
             .highPriorityGesture(TapGesture(), including: .subviews)
@@ -234,6 +278,7 @@ struct SingleAssetView: View {
                                 .highPriorityGesture(TapGesture()
                                     .onEnded {
                                         self.selectedIndex = index
+                                        self.selectedIndexAnimated = CGFloat(index)
                                     }
                                 )
                             if index == selectedIndex {

@@ -30,7 +30,7 @@ struct DragGestureViewModifier: ViewModifier {
     
     var onStart: (() -> Void)?
     var onUpdate: ((DragGesture.Value) -> Void)?
-    var onEnd: (() -> Void)?
+    var onEnd: ((DragGesture.Value?) -> Void)?
 
     func body(content: Content) -> some View {
         content
@@ -52,7 +52,7 @@ struct DragGestureViewModifier: ViewModifier {
                     onStart?()
                 } else if !value, gestureState != .ended {
                     gestureState = .cancelled
-                    onEnd?()
+                    onEnd?(nil)
                 }
             }
     }
@@ -64,7 +64,7 @@ struct DragGestureViewModifier: ViewModifier {
 
     func onDragEnded(_ value: DragGesture.Value) {
         gestureState = .ended
-        onEnd?()
+        onEnd?(value)
     }
 
     enum GestureStatus: Equatable {
