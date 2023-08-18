@@ -12,47 +12,20 @@ import LibProofMode
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
-    static var orientationLock = UIInterfaceOrientationMask.all //By default you want all your views to rotate freely
-
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
-        return AppDelegate.orientationLock
+        return UIInterfaceOrientationMask.portrait
     }
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
-                
+        Proof.shared.initializeWithDefaultKeys()
+        
         // this is not the same as manipulating the proxy directly
         let appearance = UINavigationBarAppearance()
         
         // this overrides everything you have set up earlier.
         appearance.configureWithTransparentBackground()
-        
-        let titleFont = UIFont(name: Font.titleFont, size: 15) ?? UIFont.systemFont(ofSize: 15)
-        let smallCapsDesc = titleFont.fontDescriptor.addingAttributes([.featureSettings:
-           [
-                [
-                    UIFontDescriptor.FeatureKey.featureIdentifier: kUpperCaseType,
-                    UIFontDescriptor.FeatureKey.typeIdentifier: kUpperCaseType
-                ],
-                [
-                    UIFontDescriptor.FeatureKey.featureIdentifier: kLowerCaseType,
-                    UIFontDescriptor.FeatureKey.typeIdentifier: kLowerCaseSmallCapsSelector
-                ]
-            ]
-        ])
-        let titleFontSmallCaps = UIFont(descriptor: smallCapsDesc, size: titleFont.pointSize)
-        
-        // this only applies to big titles
-        appearance.largeTitleTextAttributes = [
-            .font : titleFontSmallCaps,
-            NSAttributedString.Key.foregroundColor : UIColor(named: "colorPrimary") ?? .green
-        ]
-        // this only applies to small titles
-        appearance.titleTextAttributes = [
-            .font : titleFontSmallCaps,
-            NSAttributedString.Key.foregroundColor : UIColor(named: "colorPrimary") ?? .green
-        ]
-        
+                
         //In the following two lines you make sure that you apply the style for good
         UINavigationBar.appearance().scrollEdgeAppearance = appearance
         UINavigationBar.appearance().standardAppearance = appearance
@@ -81,9 +54,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 extension Settings {
+    static var openTimestampsNotarizationProvider: OpenTimestampsNotarizationProvider?
     func toProofGenerationOptions() -> ProofGenerationOptions {
+        if Settings.openTimestampsNotarizationProvider == nil {
+            Settings.openTimestampsNotarizationProvider = OpenTimestampsNotarizationProvider()
+        }
         let options = ProofGenerationOptions(showDeviceIds: self.optionPhone, showLocation: self.optionLocation, showMobileNetwork: self.optionNetwork, notarizationProviders: [
-            OpenTimestampsNotarizationProvider(),
+            Settings.openTimestampsNotarizationProvider ?? OpenTimestampsNotarizationProvider(),
             DeviceCheckNotarizationProvider(appIntegrityKey: self.appIntegrityKey)
         ])
         return options

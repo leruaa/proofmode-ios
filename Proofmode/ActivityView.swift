@@ -1,0 +1,710 @@
+//
+//  ActivityView.swift
+//  Proofmode
+//
+//  Created by N-Pex on 2023-02-24.
+//
+
+import SwiftUI
+import Photos
+import LibProofMode
+
+private let assetsGutterSize = CGFloat(10)
+private let assetsCornerRadius = CGFloat(20)
+private let assetsBackground = Color.black.opacity(0.1)
+
+class ThumbnailManager {
+    let imageManager = PHCachingImageManager()
+    
+    var pendingRequests: [String: PHImageRequestID] = [:]
+    
+    func load(item: CameraItem, size: CGSize, loaded: @escaping (UIImage?) -> Void) {
+        if let asset = item.asset {
+            let hash = item.mediaItemHash ?? "\(item.hash)"
+            let id = "\(hash)_\(size.width)x\(size.height)"
+            pendingRequests[id] = imageManager.requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: nil) { image, properties in
+                self.pendingRequests.removeValue(forKey: id)
+                loaded(image)
+            }
+        } else if let url = item.mediaUrl {
+            if EnvironmentValues.gIsPreview {
+                let names = ["img_home-on", "img_home-off", "ill_tut01", "ill_tut02", "ill_tut03", "ill_tut04"]
+                let randomIndex = Int.random(in: 0..<names.count)
+                loaded(UIImage(named: names[randomIndex]))
+                return
+            }
+            let fileCoordinator = NSFileCoordinator()
+            var error: NSError? = nil
+            fileCoordinator.coordinate(readingItemAt: url, error: &error) { dataUrl in
+                if let data = try? Data(contentsOf: dataUrl), let image = UIImage(data: data) {
+                    loaded(image)
+                } else {
+                    loaded(nil)
+                }
+            }
+        }
+    }
+    
+    func unload(item: CameraItem) -> Void {
+        if item.asset != nil {
+            let hash = item.mediaItemHash ?? "\(item.hash)"
+            let openRequests = pendingRequests.filter { (key: String, value: PHImageRequestID) in
+                return key.starts(with: hash)
+            }
+            for reqest in openRequests {
+                print("Cancel thumbnail request!")
+                imageManager.cancelImageRequest(reqest.value)
+                pendingRequests.removeValue(forKey: reqest.key)
+            }
+        }
+    }
+}
+
+enum CapturedAssetRow {
+    case oneItem(asset: CameraItem)
+    case twoItems(assets: [CameraItem])
+    case threeItems(assets: [CameraItem])
+    case fourItems(assets: [CameraItem])
+}
+
+public enum SelectionVisualization {
+    case none, border, checkmark
+}
+
+struct AssetViewScaleModifier: ViewModifier {
+    @State var contain: Bool = false
+    func body(content: Content) -> some View {
+        if self.contain {
+            content.scaledToFit()
+        } else {
+            content.scaledToFill()
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
+        }
+    }
+}
+
+struct AssetView: View {
+    @Environment(\.onAssetTapped) var onAssetTapped: ((CameraItem) -> Void)?
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?
+    @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
+    @Environment(\.thumbnailManager) var thumbnailManager: ThumbnailManager
+    
+    @StateObject var asset: CameraItem
+    
+    @State var thumbnail: UIImage? = nil
+    @State var corners: UIRectCorner = .allCorners
+    @State var cornerRadius: CGFloat = assetsCornerRadius
+    @State var contain: Bool = false
+    @State var selectionVisualization: SelectionVisualization = .border
+    
+    func isSaving() -> Bool {
+        switch asset.state {
+        case .saving: return true
+        default: return false
+        }
+    }
+    
+    func isGeneratingProof() -> Bool {
+        return asset.isGeneratingProof
+    }
+    
+    var body: some View {
+        let isSelected = selectedAssets.contains(where: { a in
+            a.uniqueIdentifier == self.asset.uniqueIdentifier
+        })
+        GeometryReader { gr in
+            ZStack(alignment: .center) {
+                if let thumbnail = thumbnail {
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .modifier(AssetViewScaleModifier(contain: contain))
+                        .if (selectionVisualization == .checkmark && isSelected) { view in
+                            view.overlay(alignment: .bottomTrailing) {
+                                Image("ic_selected_blue")
+                                    .padding(8)
+                            }
+                        }
+                        .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
+                        .frame(width: gr.size.width, height: gr.size.height)
+                        .clipped()
+                        .cornerRadius(cornerRadius, corners: self.corners)
+                } else {
+                    ZStack(alignment: .center) {
+                        ProgressView()
+                            .onAppear {
+                                thumbnailManager.load(item: asset, size: gr.size) { image in
+                                    thumbnail = image
+                                }
+                            }
+                    }
+                    .frame(width: gr.size.width, height: gr.size.height)
+                    .background(.gray)
+                    .cornerRadius(cornerRadius, corners: self.corners)
+                    .clipped()
+                }
+                if asset.asset?.mediaType == .video {
+                    Text("Video")
+                        .foregroundColor(.white).disabled(true)
+                }
+                
+                
+                if isGeneratingProof() || isSaving() {
+                    ZStack(alignment: .bottomTrailing) {
+                        Color.clear
+                        ProgressView()
+                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 8))
+                    }
+                }
+                //Text(asset.uniqueIdentifier).foregroundColor(.white).disabled(true)
+            }
+            .clipped()
+            .contentShape(Path(CGRect(x: 0, y: 0, width: gr.size.width, height: gr.size.height))) // See https://stackoverflow.com/questions/69979219/swiftui-tap-gesture-selecting-wrong-item
+            .onTapGesture {
+                onAssetTapped?(asset)
+            }
+            .onLongPressGesture {
+                onAssetLongTapped?(asset)
+            }
+            .overlay(alignment: .center) {
+                RoundedCorner(radius: cornerRadius - 4, corners: self.corners)
+                    .stroke(selectionVisualization == .border && isSelected ? .blue : .clear, lineWidth: 4)
+                    .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
+            }
+            .onDisappear {
+                thumbnailManager.unload(item: asset)
+            }
+        }
+    }
+}
+
+
+struct OneItemAssetRowView: View {
+    @State var asset: CameraItem
+    var proxy:GeometryProxy
+    
+    var body: some View {
+        AssetView(asset: asset)
+            .frame(width: proxy.size.width, height: (9 * proxy.size.width) / 16)
+    }
+}
+
+struct TwoItemsAssetRowView: View {
+    let assets: [CameraItem]
+    var proxy:GeometryProxy
+    var columnWidth: CGFloat {
+        get {
+            return (proxy.size.width - assetsGutterSize) / 2
+        }
+    }
+    var columnHeight: CGFloat {
+        get {
+            return columnWidth
+        }
+    }
+    
+    var body: some View {
+        LazyHStack(spacing: assetsGutterSize) {
+            AssetView(asset: assets[0])
+                .frame(width: columnWidth, height: columnHeight)
+            
+            AssetView(asset: assets[1])
+                .frame(width: columnWidth, height: columnHeight)
+            
+        }
+        .frame(width: proxy.size.width, height: columnHeight)
+    }
+}
+
+struct ThreeItemsAssetRowView: View {
+    let assets: [CameraItem]
+    
+    var proxy:GeometryProxy
+    var column1: CGFloat {
+        get {
+            return proxy.size.width - column2Width - assetsGutterSize
+        }
+    }
+    var column2Width: CGFloat {
+        get {
+            return (proxy.size.width - 2 * assetsGutterSize) / 3
+        }
+    }
+    var column2Height: CGFloat {
+        get {
+            return 2 * column2Width + assetsGutterSize
+        }
+    }
+    
+    var body: some View {
+        LazyHStack(spacing: assetsGutterSize) {
+            AssetView(asset: assets[0])
+                .frame(width: column1, height: column2Height)
+            
+            
+            VStack() {
+                AssetView(asset: assets[1])
+                    .frame(height: column2Width)
+                
+                AssetView(asset: assets[2])
+                    .frame(height: column2Width)
+            }
+            .frame(width: column2Width)
+        }
+        .frame(width: proxy.size.width, height: column2Height)
+    }
+}
+
+struct FourItemsAssetRowView: View {
+    @State var assets: [CameraItem]
+    var proxy:GeometryProxy
+    var columnWidth: CGFloat {
+        get {
+            return (proxy.size.width - 2 * assetsGutterSize) / 3
+        }
+    }
+    var columnHeight: CGFloat {
+        get {
+            return columnWidth
+        }
+    }
+    
+    var body: some View {
+        HStack(spacing: assetsGutterSize) {
+            AssetView(asset: assets[0])
+                .frame(width: columnWidth, height: columnHeight)
+            
+            VStack() {
+                AssetView(asset: assets[1], corners: [.topLeft, .topRight])
+                    .frame(height: (columnHeight - assetsGutterSize) / 2)
+                
+                AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight])
+                    .frame(height: (columnHeight - assetsGutterSize) / 2)
+            }
+            .frame(width: columnWidth, height: columnHeight)
+            
+            AssetView(asset: assets[3])
+                .frame(width: columnWidth, height: columnHeight)
+        }
+        .frame(width: proxy.size.width, height: columnHeight)
+    }
+}
+
+struct MediaCapturedOrImportedActivityView: View {
+    @Environment(\.isPreview) var isPreview
+    
+    @State var proxy:GeometryProxy
+    @State var items: [CameraItem]
+    @State var capturedItems: Bool = true
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(capturedItems ? "You captured \(items.count) items" : "You imported \(items.count) items")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            
+            if let deletedItemsString = items.deletedItemsString() {
+                Text(deletedItemsString)
+                    .font(.custom(Font.bodyFont, size: 12))
+                    .fontWeight(.regular)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            }
+
+            VStack(spacing: assetsGutterSize) {
+                let rows = layoutRows()
+                ForEach((0..<rows.count), id: \.self) { index in
+                    switch rows[index] {
+                    case .oneItem(let asset):
+                        OneItemAssetRowView(asset: asset, proxy: proxy)
+                    case .twoItems(let assets):
+                        TwoItemsAssetRowView(assets: assets, proxy: proxy)
+                    case .threeItems(let assets):
+                        ThreeItemsAssetRowView(assets: assets, proxy: proxy)
+                    case .fourItems(let assets):
+                        FourItemsAssetRowView(assets: assets, proxy: proxy)
+                    }
+                }
+            }
+        }
+        .onDisappear {
+            print("RELEASE ALL IMAGES!!!")
+        }
+        
+    }
+    
+    func layoutRows() -> [CapturedAssetRow] {
+        var array = Array(self.items).withDeletedItemsRemoved()
+
+        var rows: [CapturedAssetRow] = []
+        while (array.count > 0) {
+            if array.count >= 7 {
+                rows.append(.threeItems(assets: [] + array[0...2]))
+                rows.append(.fourItems(assets: [] + array[3...6]))
+                array = [] + array.dropFirst(7)
+            } else if array.count >= 3 {
+                rows.append(.threeItems(assets: [] + array[0...2]))
+                array = [] + array.dropFirst(3)
+            } else if array.count >= 2 {
+                rows.append(.twoItems(assets: [] + array[0...1]))
+                array = [] + array.dropFirst(2)
+            } else {
+                rows.append(.oneItem(asset: array[0]))
+                array = [] + array.dropFirst(1)
+            }
+        }
+        return rows
+    }
+}
+
+struct MediaSharedActivityView: View {
+    @Environment(\.isPreview) var isPreview
+    
+    @State var proxy:GeometryProxy
+    @State var items: [CameraItem]
+    @State var fileName: String
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("You shared \(items.count) items")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            
+            if let deletedItemsString = items.deletedItemsString() {
+                Text(deletedItemsString)
+                    .font(.custom(Font.bodyFont, size: 12))
+                    .fontWeight(.regular)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+            }
+            
+            let itemSize = CGFloat(60)
+            let gutterSize = CGFloat(8)
+            let nColumns = floor(proxy.size.width / (itemSize + gutterSize))
+            let columns = Array(repeating: GridItem(.fixed(itemSize)), count: Int(nColumns))
+            LazyVGrid(columns: columns, spacing: gutterSize) {
+                ForEach(items.withDeletedItemsRemoved()) { item in
+                    AssetView(asset: item, cornerRadius: itemSize / 2)
+                        .frame(width: itemSize, height: itemSize)
+                }
+            }.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
+//            Text("File: \(fileName)")
+//                .font(.custom(Font.bodyFont, size: 12))
+//                .fontWeight(.regular)
+//                .foregroundColor(Color("colorDarkGray"))
+//                .multilineTextAlignment(.leading)
+//                .frame(maxWidth: .infinity, alignment: .leading)
+//                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+
+        }
+        .onDisappear {
+            print("RELEASE ALL SHARED IMAGES!!!")
+        }
+        
+    }
+}
+
+struct PublicKeySharedActivityView: View {
+    @Environment(\.isPreview) var isPreview
+    
+    @State var proxy:GeometryProxy
+    @State var publicKey: String
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("You shared your public key")
+                .font(.custom(Font.bodyFont, size: 15))
+                .fontWeight(.regular)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+        }
+    }
+}
+
+
+struct ActivityView: View {
+    let activity: Activity
+    var proxy:GeometryProxy
+    
+    var body: some View {
+        switch activity.type {
+        case .mediaCaptured(items: let items):
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: true)
+        case .mediaImported(items: let items):
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: false)
+        case .mediaShared(items: let items, fileName: let fileName):
+            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName)
+        case .publicKeyShared(key: let publicKey):
+            PublicKeySharedActivityView(proxy: proxy, publicKey: publicKey)
+        }
+    }
+}
+
+struct ActivitiesView_Previews: PreviewProvider {
+    static var previews: some View {
+        ActivitiesView()
+            .previewLayout(.sizeThatFits)
+    }
+}
+
+struct ActivityDateView: View {
+    var date: Date?
+    var menu: AnyView?
+    
+    var body: some View {
+        HStack(alignment: .center) {
+            Text(date?.displayFormatted() ?? "")
+                .font(Font.body)
+                .fontWeight(.bold)
+                .foregroundColor(Color("colorDarkGray"))
+                .multilineTextAlignment(.leading)
+            Spacer()
+            if (menu != nil) {
+                menu
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(EdgeInsets(top: 24, leading: 0, bottom: 0, trailing: 0))
+        .background(.white.opacity(0.6))
+    }
+}
+
+struct ActivitiesView : View {
+    @Environment(\.isPreview) var isPreview
+    @Environment(\.onShareItem) var onShareItem
+    @Environment(\.onSharePublicKey) var onSharePublicKey
+    @Environment(\.onBundleItems) var onBundleItems
+    @Environment(\.onAssetLongTapped) var onAssetLongTapped
+    @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
+
+    @ObservedObject private var activities: Activities = Activities.shared
+    
+    @State var scrollToTop: Bool = false
+    @State var selectionMode: Bool = false
+    
+    var onCameraButton: (() -> Void)?
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            GeometryReader { geometry in
+                ScrollViewReader { scrollView in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        Spacer().id("topMarker")
+                        
+                            HStack(alignment: .center) {
+                                Text("Activity")
+                                    .font(Font.largeTitle)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(Color("colorDarkGray"))
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                                    Button(action: {
+                                        self.onCameraButton?()
+                                    }) {
+                                        Image("ic_cam_photo")
+                                            .resizable()
+                                            .frame(width: 32, height: 32)
+                                            .foregroundColor(Color.black)
+                                            .clipped()
+                                    }
+                                }
+                            }.frame(height: 50)
+                        
+                        if activities.activities.count == 0 {
+                            // Nothing yet, show intro view!
+                            self.emptyActivitiesView(proxy: geometry)
+                        } else {
+                            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                                ForEach(activities.activities.reversed(), id: \.id) { item in
+                                    Section(header: ActivityDateView(date: item.startTime,
+                                                                     menu: activityMenu(activity: item)))
+                                    {
+                                        ActivityView(activity: item, proxy: geometry)
+                                    }
+                                    .onTapGesture {
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .onChange(of: scrollToTop) { newValue in
+                        if newValue {
+                            scrollView.scrollTo("topMarker", anchor: .top)
+                            self.scrollToTop = false
+                        }
+                    }
+                }
+            }
+            
+            if selectionMode {
+                HStack(alignment: .center) {
+                    Text("Selected \(selectedAssets.count) items")
+                        .font(Font.largeTitle)
+                        .fontWeight(.bold)
+                        .foregroundColor(Color("colorDarkGray"))
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer()
+                    Button(action: {
+                        self.onBundleItems?(selectedAssets)
+                    }) {
+                        Image(systemName: "square.and.arrow.up")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 24, height: 24)
+                            .foregroundColor(Color.black)
+                            .clipped()
+                            .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
+                    }
+                    Button(action: {
+                        let items = Array(self.selectedAssets)
+                        items.forEach { item in
+                            // Deselect all
+                            onAssetLongTapped?(item)
+                        }
+                    }) {
+                        Image(systemName: "arrow.uturn.backward")
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 24, height: 24)
+                            .foregroundColor(Color.black)
+                            .clipped()
+                    }
+                }.frame(height: 50)
+            }
+            
+
+        }
+        .padding()
+        .onChange(of: activities.activities) { _ in
+            scrollToTop = true
+        }
+        .onChange(of: selectedAssets) { selection in
+            self.selectionMode = (selection.count > 0)
+        }
+    }
+    
+    private func emptyActivitiesView(proxy: GeometryProxy) -> some View {
+        return ZStack(alignment: .center) {
+            Text("Nothing here yet. Start capturing photos and videos!")
+        }.frame(width: proxy.size.width, height: proxy.size.height)
+    }
+    
+    private func activityMenu(activity: Activity) -> AnyView? {
+        switch activity.type {
+            
+        case .mediaCaptured(items: let items), .mediaImported(items: let items):
+            let itemCount = items.withDeletedItemsRemoved().count
+            if itemCount > 0 {
+                return AnyView(Menu {
+                    Button("Share these \(itemCount) items", action: {
+                        self.onBundleItems?(items)
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                })
+            }
+
+        case .mediaShared(items: let items, fileName: let fileName):
+            let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
+            if url.exists {
+                return AnyView(Menu {
+                    Button("Re-share", action: {
+                        self.onShareItem?(url, items)
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                })
+            }
+
+        case .publicKeyShared(key: let publicKey):
+                return AnyView(Menu {
+                    Button("Re-share", action: {
+                        self.onSharePublicKey?(publicKey)
+                    })
+                } label: {
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                })
+        }
+        return nil
+    }
+}
+
+public extension URL {
+    var exists: Bool {
+        (try? checkResourceIsReachable()) ?? false
+    }
+}
+
+extension PHAsset: Identifiable {
+    public var id: String {
+        get {
+            return self.localIdentifier
+        }
+    }
+}
+
+// From here: https://stackoverflow.com/questions/56760335/round-specific-corners-swiftui
+//
+extension View {
+    func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
+        clipShape( RoundedCorner(radius: radius, corners: corners) )
+    }
+}
+
+struct RoundedCorner: Shape {
+    
+    var radius: CGFloat = .infinity
+    var corners: UIRectCorner = .allCorners
+    
+    func path(in rect: CGRect) -> Path {
+        let path = UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius))
+        return Path(path.cgPath)
+    }
+}
+
+extension [CameraItem] {
+    func deletedItemsString() -> String? {
+        let countDeleted = self.reduce(0) { partialResult, item in
+            if case .deleted = item.state {
+                return partialResult + 1
+            }
+            return partialResult
+        }
+        if countDeleted > 0 {
+            return String(localized: "\(countDeleted) items have been deleted or are not accessible")
+        }
+        return nil
+    }
+    
+    func withDeletedItemsRemoved() -> [CameraItem] {
+        return self.filter({ item in
+            if case .deleted(_) = item.state { return false }
+            else { return true }
+        })
+    }
+}

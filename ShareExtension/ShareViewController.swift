@@ -29,15 +29,18 @@ class ShareViewController: UIViewController {
         
         let dispatchGroup = DispatchGroup()
                 
-        var items: [MediaItem] = []
+        var items: [CameraItem] = []
+        let millisecondsNow = Date.millisecondsNow()
+        var index = 0
         for item in (extensionContext?.inputItems as? [NSExtensionItem] ?? []) {
             for itemProvider in item.attachments ?? [] {
                 for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
                     if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
+                        index += 1
                         dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { (url, error) in
+                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { [index = index] (url, error) in
                             if let shareURL = url as? URL {
-                                items.append(MediaItem(mediaUrl: shareURL, mediaType: type))
+                                items.append(CameraItem(nil, mediaUrl: shareURL, mediaType: type))
                             }
                             dispatchGroup.leave()
                         }
@@ -55,20 +58,28 @@ class ShareViewController: UIViewController {
                 
                 model.statusOperation = "Generating proof..."
                 model.statusText = "Processed \(currentItemIndex) of \(itemCount) items"
+
+                let options = Settings.shared.toProofGenerationOptions()
+                
                 for item in items {
                     // Don't force proof generation!
                     item.forceGenerateProof = false
                     
                     currentItemIndex += 1
-                    Proof.shared.whenDone {
-                        model.statusText = "Processing item \(currentItemIndex) of \(itemCount)"
+                    Proof.shared.whenDone { [index = currentItemIndex] in
+                        model.statusText = "Processing item \(index) of \(itemCount)"
                     }
-                    Proof.shared.process(mediaItem: item, options: Settings.shared.toProofGenerationOptions())
+                    Proof.shared.process(mediaItem: item, options: options)
                 }
                 Proof.shared.whenDone {
                     model.statusOperation = "Proof generated"
                     model.statusText = ""
                     model.showSpinner = false
+
+                    // Save to activity log
+                    let activity = Activity(type: .mediaImported(items: items), startTime: Date.now)
+                    Activities.shared.addActivity(activity: activity)
+                    
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: DispatchWorkItem(block: {
                         self.extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
                     }))
@@ -117,9 +128,13 @@ struct ShareExtension_Previews: PreviewProvider {
 }
 
 extension Settings {
+    static var openTimestampsNotarizationProvider: OpenTimestampsNotarizationProvider?
     func toProofGenerationOptions() -> ProofGenerationOptions {
+        if Settings.openTimestampsNotarizationProvider == nil {
+            Settings.openTimestampsNotarizationProvider = OpenTimestampsNotarizationProvider()
+        }
         let options = ProofGenerationOptions(showDeviceIds: self.optionPhone, showLocation: self.optionLocation, showMobileNetwork: self.optionNetwork, notarizationProviders: [
-            OpenTimestampsNotarizationProvider()
+            Settings.openTimestampsNotarizationProvider ?? OpenTimestampsNotarizationProvider()
         ])
         return options
     }

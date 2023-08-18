@@ -12,7 +12,9 @@ import PhotosUI
 import UniformTypeIdentifiers
 import LibProofMode
 import AppTrackingTransparency
+import CameraManager
 
+// TODO - remove
 public class MediaItemCollection: ObservableObject {
     init(mediaItems:[MediaItem]) {
         self.mediaItems = mediaItems
@@ -22,33 +24,21 @@ public class MediaItemCollection: ObservableObject {
     @Published var mediaItems: [MediaItem]
 }
 
-
-class CurrentScreen: ObservableObject {
-    @Published var currentScreen:String?
-    init(defaultValue:String) {
-        self.currentScreen = defaultValue
-    }
-    func setScreen(screen:String) {
-        withAnimation {
-            self.currentScreen = screen
-            self.objectWillChange.send()
-        }
-    }
+enum ShareItemInfo {
+    case shareNothing
+    /**
+     url is set for re-share of original .zip file, otherwise nil
+     */
+    case shareMedia(assets: [CameraItem], url: URL? = nil)
+    case shareC2PASignedMedia(assets: [CameraItem])
+    case sharePublicKey(item: String)
 }
 
-extension Binding {
-    
-    /// When the `Binding`'s `wrappedValue` changes, the given closure is executed.
-    /// - Parameter closure: Chunk of code to execute whenever the value changes.
-    /// - Returns: New `Binding`.
-    func onUpdate(_ closure: @escaping () -> Void) -> Binding<Value> {
-        Binding(get: {
-            wrappedValue
-        }, set: { newValue in
-            wrappedValue = newValue
-            closure()
-        })
-    }
+enum ImportInfo {
+    case nothing
+    case importedAll(items: [CameraItem])
+    case importedNone(items: [CameraItem], authStatus: PHAuthorizationStatus)
+    case importedSome(items: [CameraItem], authStatus: PHAuthorizationStatus)
 }
 
 struct ContentView: View {
@@ -57,260 +47,333 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
-    @StateObject var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Home")
-    @State var showDrawer = false
-    @State var cameraItems:CameraItems = CameraItems(cameraItems: [])
+    @State private var showSingleAssetView: Bool = false
+    @State private var showingMoreView: Bool = false
     
-    /**
-     Whether or not to show share sheet. Do not set this directly, instead use "itemsToShare" below. When set to something, the share sheet will be displayed. To remove, set itemsToShare to nil.
-     */
-    @State var showShareSheet:Bool = false
     @State var showCamera:Bool = false {
         didSet {
             if showCamera {
                 // Reset when shown
                 self.cameraItems.cameraItems = []
+                self.selectedAssets = []
             }
         }
     }
     @State var showPhotoPicker: Bool = false
-    @State var itemsToShare:[Any]? = nil {
+    
+    /**
+     Whether or not to show share sheet. Do not set this directly, instead use "itemToShare" below. When set to something, the share sheet will be displayed. To remove, set itemToShare to .shareNothing.
+     */
+    @State var showShareSheet:Bool = false
+    @State var itemToShare: ShareItemInfo = .shareNothing {
         didSet {
-            if itemsToShare?.count ?? 0 > 0 {
-                showShareSheet = true
+            DispatchQueue.main.async {
+                if case .shareNothing = itemToShare {
+                    showShareSheet = false
+                } else {
+                    showShareSheet = true
+                }
             }
         }
     }
-    @State var showSomeFailedAlert: Bool = false
-    @State var showAllFailedAlert: Bool = false
-        
+    
+    @State var importInfo: ImportInfo = .nothing
+    @State var importInfoPending: ImportInfo = .nothing
+    @State var selectedAsset: CameraItem? = nil
+    @State var selectedAssets: [CameraItem] = []
+    @State private var dragOffset: CGFloat = 0
+    
+    @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
+    var cameraItems = CameraItems(cameraItems: [])
+    
     var body: some View {
-        let drag = DragGesture()
-            .onEnded {
-                if $0.translation.width < -100 {
-                    withAnimation {
-                        self.showDrawer = false
+        if !self.settings.onboarded {
+            NavigationView {
+                HowItWorksView(onboarding: true)
+            }
+            .navigationViewStyle(.stack)
+        } else {
+            NavigationView {
+                ZStack(alignment: .topLeading) {
+                    GeometryReader { geo in
+                        HStack(alignment: .top, spacing: 0) {
+                            activitiesView(geo: geo)
+                            cameraView(geo: geo)
+                        }
+                        .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .preferredColorScheme(self.showCamera ? .dark : .light)
+                        .modifier(DragGestureViewModifier(
+                            onUpdate: { val in
+                                dragOffset = val.translation.width
+                                if showCamera {
+                                    dragOffset = max(0, dragOffset)
+                                } else {
+                                    dragOffset = min(0, dragOffset)
+                                }
+                            },
+                            onEnd: {
+                                if dragOffset < -50 && !showCamera {
+                                    withAnimation {
+                                        dragOffset = 0
+                                        showCamera = true
+                                    }
+                                } else if dragOffset > 50 && showCamera {
+                                    withAnimation {
+                                        dragOffset = 0
+                                        showCamera = false
+                                    }
+                                } else {
+                                    withAnimation(.spring()) {
+                                        dragOffset = 0
+                                    }
+                                }
+                            }
+                        )
+                        )
+                        .environment(\.onAssetTapped, { asset in
+                            if self.selectedAssets.count > 0 {
+                                self.toggleAssetSelected(asset)
+                            } else {
+                                self.selectedAsset = asset
+                                self.showSingleAssetView = true
+                            }
+                        })
+                        .environment(\.onAssetLongTapped, { asset in
+                            self.toggleAssetSelected(asset)
+                        })
+                        .environment(\.selectedAssets, self.selectedAssets)
+                        
+                        NavigationLink(destination: self.singleAssetView, isActive: $showSingleAssetView) {
+                            EmptyView()
+                        }
+                        NavigationLink(destination: MoreView(), isActive: $showingMoreView) {
+                            EmptyView()
+                        }
                     }
                 }
+                .navigationBarHidden(true)
+                .navigationBarTitle("")
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationViewStyle(.stack)
             }
-        let closeDrawerTap = TapGesture()
-            .onEnded {
-                withAnimation {
-                    self.showDrawer = false
+            
+            .environment(\.onShareItem, onShareItem)
+            .environment(\.onSharePublicKey, { publicKey in
+                itemToShare = .sharePublicKey(item: publicKey)
+            })
+            .environment(\.onBundleItems, onBundleItems)
+            .environment(\.onC2PAShareItems, onC2PAShareItems)
+            .environment(\.onImportMedia, {
+                selectedAssets = []
+                self.showPhotoPicker = true
+            })
+            
+            .sheet(isPresented: $showPhotoPicker, onDismiss: {
+                importInfo = importInfoPending
+                handleImportedItems()
+            }) {
+                PhotoPicker(parent: self, importInfo: self.$importInfoPending)
+            }
+            .sheet(isPresented: $showShareSheet, onDismiss: {
+                itemToShare = .shareNothing
+                selectedAssets = []
+            }) {
+                ShareSheetPopup(itemToShare: self.$itemToShare)
+            }
+            
+            .modifier(ImportErrorModifier(importInfo: self.$importInfo))
+
+            .onChange(of: showCamera) { show in
+                if !show, self.cameraManager.processingItems.isEmpty {
+                    saveCameraItems()
                 }
             }
-        if isPreview {
-            showDrawer = true
+            .onChange(of: self.cameraManager.itemsBeingProcessed) { newValue in
+                if newValue == 0, !self.showCamera {
+                    saveCameraItems()
+                }
+            }
         }
-        return GeometryReader { geoTop in
-            if !self.settings.onboarded {
-                NavigationView {
-                    GeometryReader { geometry in
-                        HowItWorksView(onboarding: true)
-                    }
+    }
+    
+    private func activitiesView(geo: GeometryProxy) -> some View {
+        return VStack {
+            HStack(alignment: .center) {
+                Spacer()
+                Button(action: { showingMoreView = true }) {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 32, height: 32)
+                        .foregroundColor(Color.black)
+                        .clipped()
                 }
-                .navigationViewStyle(.stack)
-            } else {
-                NavigationView {
-                    ZStack(alignment: .topLeading) {
-                        
-                        ZStack(alignment: .topLeading) {
-                            MainView()
-                                .disabled(self.showDrawer ? true : false)
-                                .zIndex(0)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                        
-                        if self.showDrawer {
-                            Text("")
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .background(Color.black.opacity(0.4))
-                                .gesture(closeDrawerTap)
-                                .zIndex(2)
-                            ZStack() {
-                                DrawerView(showDrawer: self.$showDrawer)
-                                    .accentColor(Color("colorAccent"))
-                            }
-                            .frame(width: geoTop.size.width/2)
-                            .transition(.move(edge: .leading))
-                            .padding(.top, geoTop.safeAreaInsets.top)
-                            .zIndex(3)
-                            .gesture(drag)
-                        }
-                        
-                        // Links from drawer menu (invisible, just for navigation)
-                        NavigationLink(destination: HowItWorksView(onboarding: false), tag: "HowItWorks", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: DataLegendView(), tag: "DataLegend", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: DigitalSignaturesView(), tag: "DigitalSignatures", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: SettingsView(), tag: "Settings", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: GenerateProofView().environmentObject(self.mediaItems).environmentObject(self.cameraItems), tag: "GenerateProofView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: ShareProofView().environmentObject(self.mediaItems), tag: "ShareProofView", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: CameraItemPicker(onDone: { selectedItems in
-                            self.cameraItems.cameraItems = selectedItems
-                            self.currentScreenObject.currentScreen = "GenerateProofView" // Let view save camera items
-                        }, onCancel: {
-                            self.currentScreenObject.currentScreen = "Home"
-                        }
-                                                                    ).environmentObject(self.mediaItems), tag: "CameraItemPicker", selection: self.$currentScreenObject.currentScreen) {
-                            EmptyView()
-                        }
-                    }
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar(content: {
-                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarLeading) {
-                            if !self.showDrawer {
-                                Button(action: {
-                                    withAnimation {
-                                        self.showDrawer.toggle()
-                                    }
-                                }) {
-                                    Image(systemName: "line.horizontal.3")
-                                        .frame(width: 24, height: 24)
-                                        .foregroundColor(settings.isOn ? Color.black : Color.white)
-                                }
-                            }
-                        }
-                        ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
-                            Menu {
-                                Button(action: {
-                                    self.showDrawer = false
-                                    DispatchQueue.main.async {
-                                        withAnimation {
-                                            self.showPhotoPicker = true
-                                        }
-                                    }
-                                }) {
-                                    Text("Select media")
-                                }
-                                
-                                if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                                    Button(action: {
-                                        self.showDrawer = false
-                                        DispatchQueue.main.async {
-                                            withAnimation {
-                                                self.showCamera = true
-                                            }
-                                        }
-                                    }) {
-                                        Text("Open camera")
-                                    }
-                                }
-                                
-                                Button(action: {
-                                    withAnimation {
-                                        self.showDrawer = false
-                                        self.sharePublicKey()
-                                    }
-                                }) {
-                                    Text("Share Public Key...")
-                                }
-                                
-                            } label: {
-                                Image(systemName: "chevron.down.circle")
-                                    .frame(width: 24, height: 24)
-                                    .foregroundColor(settings.isOn ? Color.black : Color.white)
-                            }
-                        }
-                    })
-                    .ignoresSafeArea()
-                    
-                    
+            }
+            .padding()
+            .frame(height: 50)
+            
+            ActivitiesView(onCameraButton: {
+                withAnimation {
+                    self.showCamera = true
                 }
-                .navigationViewStyle(.stack)
-                .sheet(isPresented: self.$showPhotoPicker, onDismiss: {
-                    showPhotoPicker = false
-                    cameraItems.cameraItems = []
-                }) {
-                    PhotoPicker(parent: self)
-                }
-                .fullScreenCover(isPresented: self.$showCamera, onDismiss: {
+            })
+        }
+        .background(.white)
+        .frame(width: geo.size.width, height: geo.size.height)
+        .zIndex(0)
+    }
+    
+    private func cameraView(geo: GeometryProxy) -> some View {
+        return ZStack {
+            CameraView(cameraManager: self.cameraManager,
+                       cameraItems: self.cameraItems,
+                       onDone: { _ in
+                withAnimation {
                     showCamera = false
-                }) {
-                    CameraView(onDone: { cameraItems in
-                        showCamera = false
-                        if cameraItems.count > 0 {
-                            self.cameraItems.cameraItems = cameraItems
-                            self.currentScreenObject.currentScreen = "CameraItemPicker"
-                        }
-                    }, onCancel: {
-                        showCamera = false
-                    })
                 }
-                .sheet(isPresented: self.$showShareSheet, onDismiss: {
-                    showShareSheet = false
-                }) {
-                    ShareSheet(sharedItems: self.$itemsToShare) { success in
-                        print("Done")
-                    }
+            }, onCancel: {
+                withAnimation {
+                    self.showCamera = false
                 }
-                
-                // Failed to pick ALL items alert
-                .alert(
-                    "Error",
-                    isPresented: self.$showAllFailedAlert
-                ) {
-                    Button("Cancel") {
-                        self.mediaItems.mediaItems = []
-                    }
-                } message: {
-                    Text("Failed to load any of the picked items!")
+            })
+            .frame(width: geo.size.width, height: geo.size.height)
+            
+            // This is just a small drag handle running along the left screen edge
+            // so that screen swipes back to activity view will work smoothly.
+            HStack {
+                ZStack {
                 }
-                
-                // Failed to pick SOME items alert
-                .alert(
-                    "Warning",
-                    isPresented: self.$showSomeFailedAlert
-                ) {
-                    Button("Cancel") {
-                        self.mediaItems.mediaItems = []
-                    }
-                    Button("Continue") {
-                        self.processMediaItems()
-                    }
-                } message: {
-                    Text("Only \(self.mediaItems.mediaItems.count) of the picked items could be loaded")
-                }
+                .frame(width: 10, height: geo.size.height)
+                .background(.black.opacity(0.01))
+                Spacer()
             }
-        }.environmentObject(currentScreenObject)
-            .onReceive(currentScreenObject.$currentScreen) { val in
-                print("Screen changing to \(val ?? "")")
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
+        .zIndex(1)
+    }
+    
+    private func saveCameraItems() {
+        if cameraItems.cameraItems.count > 0 {
+            // Save to activity log
+            let activity = Activity(type: .mediaCaptured(items: cameraItems.cameraItems), startTime: Date.now)
+            Activities.shared.addActivity(activity: activity)
+            cameraItems.cameraItems = []
+        }
+    }
+    
+    private func toggleAssetSelected(_ asset: CameraItem) {
+        if self.selectedAssets.contains(where: { a in
+            a.uniqueIdentifier == asset.uniqueIdentifier
+        }) {
+            self.selectedAssets.removeAll(where: { a in
+                a.uniqueIdentifier == asset.uniqueIdentifier
+            })
+        } else {
+            self.selectedAssets.append(asset)
+        }
+    }
+    
+    private func onShareItem(_ item: Any, forAssets assets: [CameraItem]) {
+        self.itemToShare = .shareMedia(assets: assets, url: item as? URL)
+    }
+    
+    private func onBundleItems(_ items: [CameraItem]) {
+        self.itemToShare = .shareMedia(assets: items)
+    }
+    
+    private func onC2PAShareItems(_ items: [CameraItem]) {
+        self.itemToShare = .shareC2PASignedMedia(assets: items)
+    }
+    
+    private var singleAssetView: some View {
+        get {
+            let assets = Activities.shared.getAllCapturedAndImportedItems()
+            var index = 0
+            if let asset = self.selectedAsset {
+                index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
+                    return e.localAssetIdentifier == asset.localAssetIdentifier
+                }) ?? 0
             }
-            .environmentObject(cameraItems)
+            return SingleAssetView(allAssets: assets, selectedIndex: index)
+        }
     }
     
     private func sharePublicKey() {
         if let publicKeyString = Proof.shared.getPublicKeyString() {
-            self.itemsToShare = [ publicKeyString ]
+            self.itemToShare = .sharePublicKey(item: publicKeyString)
         }
     }
     
-    private func printInfo() {
-        print("Screen: \(self.currentScreenObject.currentScreen ?? "")")
+    func handleImportedItems() {
+        switch self.importInfo {
+        case .importedAll(items: let items):
+            // Generate proof for them, if needed!
+            let options = Settings.shared.toProofGenerationOptions()
+            items.forEach { item in
+                item.forceGenerateProof = false
+                Proof.shared.process(mediaItem: item, options: options)
+            }
+            
+            // Save to activity log
+            let activity = Activity(type: .mediaImported(items: items), startTime: Date.now)
+            Activities.shared.addActivity(activity: activity)
+            break
+        default:
+            break
+        }
     }
-    
-    func processMediaItems() {
-        self.currentScreenObject.currentScreen = "GenerateProofView"
-    }
-    
-    func showAllItemsFailedAlert() {
-        self.showAllFailedAlert = true
-    }
+}
 
-    func showSomeItemsFailedAlert() {
-        self.showSomeFailedAlert = true
+struct ImportErrorModifier: ViewModifier {
+    @Binding var importInfo: ImportInfo
+    
+    func body(content: Content) -> some View {
+        let showAlert = Binding(
+            get: { return true },
+            set: { if !$0 {
+                self.importInfo = .nothing
+            } }
+        )
+        switch importInfo {
+        case .nothing, .importedAll(items: _):
+            return AnyView(content)
+        case .importedNone( _, let authStatus), .importedSome(_, let authStatus):
+            let onlySomeFailed: Bool = {
+                if case .importedSome(_,_) = importInfo {
+                    return true
+                } else {
+                    return false
+                }
+            }()
+            let settingsOption = [PHAuthorizationStatus.denied, PHAuthorizationStatus.limited].contains(authStatus)
+            let pickOption = [PHAuthorizationStatus.limited].contains(authStatus)
+            return AnyView(content
+                .alert(
+                    "Error",
+                    isPresented: showAlert
+                ) {
+                    if settingsOption, let url = URL(string: UIApplication.openSettingsURLString),
+                       UIApplication.shared.canOpenURL(url) {
+                        Button("Open settings", role: .none) {
+                            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                        }
+                    }
+                    if pickOption, let vc = UIWindow.getTopViewController() {
+                        Button("Select photos available to app", role: .none) {
+                            showAlert.wrappedValue.toggle()
+                            PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: vc)
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {
+                    }
+                } message: {
+                    Text("Failed to load " + (onlySomeFailed ? "some" : "any") + " of the selected items!" + (
+                        pickOption ? " You need to give the app access to the selected photos." :
+                            settingsOption ? " You need to give the app access to the photos library." : ""))
+                }
+            )
+        }
     }
 }
 
@@ -328,27 +391,30 @@ extension View {
 
 
 struct ContentView_Previews: PreviewProvider {
-    @State static var currentScreenObject:CurrentScreen = CurrentScreen(defaultValue: "Settings")
     static var previews: some View {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        let cameraItems = CameraItems(cameraItems: [CameraItem(data: nil, url: nil)])
-        return ContentView().environmentObject(settings).environmentObject(currentScreenObject).environmentObject(MediaItemCollection(mediaItems:[]))
+        let cameraItems = CameraItems(cameraItems: [])
+        return ContentView().environmentObject(settings).environmentObject(MediaItemCollection(mediaItems:[]))
             .environmentObject(cameraItems)
     }
 }
 
 struct PhotoPicker: UIViewControllerRepresentable {
     var parent: ContentView?
-    @EnvironmentObject var currentScreen: CurrentScreen
     @EnvironmentObject<CameraItems> var cameraItems: CameraItems
+    @Environment(\.dismiss) var dismiss
+
+    @Binding var importInfo: ImportInfo
     
     func makeCoordinator() -> PhotoPicker.Coordinator {
         return Coordinator(parent: self)
     }
     
     func makeUIViewController(context: UIViewControllerRepresentableContext<PhotoPicker>) -> PHPickerViewController {
+        self.importInfo = .nothing
+        
         let photoLibrary = PHPhotoLibrary.shared()
         var configuration = PHPickerConfiguration(photoLibrary: photoLibrary)
         configuration.selectionLimit = 10
@@ -371,19 +437,23 @@ struct PhotoPicker: UIViewControllerRepresentable {
         
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             let dispatchGroup = DispatchGroup()
-            
-            var items: [MediaItem] = []
+
+            var index = 0
+            var items: [CameraItem] = []
+
             for pickedItem in results {
-                
+                index += 1
                 if let localAssetIdentifier = pickedItem.assetIdentifier {
                     dispatchGroup.enter()
                     let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
                     if fetchResult.count > 0 {
                         DispatchQueue.main.async {
-                            let item = MediaItem(asset: fetchResult.object(at: 0))
+                            let item = CameraItem(asset: fetchResult.object(at: 0))
                             items.append(item)
+                            item.calculateHash { _, _ in
+                                dispatchGroup.leave()
+                            }
                         }
-                        dispatchGroup.leave()
                         continue
                     } else {
                         dispatchGroup.leave()
@@ -391,37 +461,40 @@ struct PhotoPicker: UIViewControllerRepresentable {
                 }
                 
                 // Try to fetch via URL instead
-                let itemProvider = pickedItem.itemProvider
-                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
-                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
-                        dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
-                            if let url = url as? URL {
-                                let item = MediaItem(mediaUrl: url, mediaType: type)
-                                items.append(item)
-                                dispatchGroup.leave()
-                            } else {
-                                dispatchGroup.leave()
-                            }
-                        }
-                        break
-                    }
-                }
+//                let itemProvider = pickedItem.itemProvider
+//                for type in [UTType.data, UTType.image, UTType.video, UTType.livePhoto, UTType.movie] {
+//                    if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
+//                        dispatchGroup.enter()
+//                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) {  [ index = index ] (url, error) in
+//                            if let url = url as? URL {
+//                                let item = CameraItem("\(millisecondsNow)_\(index)", mediaUrl: url, mediaType: type)
+//                                items.append(item)
+//                                dispatchGroup.leave()
+//                            } else {
+//                                dispatchGroup.leave()
+//                            }
+//                        }
+//                        break
+//                    }
+//                }
             }
             
             dispatchGroup.notify(queue: DispatchQueue.global()) {
                 DispatchQueue.main.async {
-                    self.parent.parent?.mediaItems.mediaItems = items
-                    picker.dismiss(animated: true, completion: nil)
-                    if items.count != results.count {
-                        if items.count == 0 {
-                            self.parent.parent?.showAllItemsFailedAlert()
+                    var importInfo: ImportInfo = .nothing
+                    if results.count > 0 {
+                        let authStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+                        if items.count == results.count {
+                            importInfo = .importedAll(items: items)
+                        } else if items.count == 0 {
+                            importInfo = .importedNone(items: items, authStatus: authStatus)
                         } else {
-                            self.parent.parent?.showSomeItemsFailedAlert()
+                            importInfo = .importedSome(items: items, authStatus: authStatus)
                         }
-                    } else {
-                        self.parent.parent?.processMediaItems()
                     }
+
+                    self.parent.importInfo = importInfo
+                    self.parent.dismiss()
                 }
             }
         }

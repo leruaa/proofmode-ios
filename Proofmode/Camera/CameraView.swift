@@ -8,12 +8,19 @@
 import SwiftUI
 import CameraManager
 import Photos
+import LibProofMode
+
+open class OrientationFixedCameraManager: CameraManager {
+    override open func resetOrientation() {
+        super.resetOrientation()
+    }
+}
 
 struct CameraView: View {
+    @ObservedObject var cameraManager: CameraManagerObserver
+    @ObservedObject var cameraItems: CameraItems
     var onDone: (([CameraItem]) -> Void)
     var onCancel: (() -> Void)
-    @ObservedObject var cameraManager = CameraManagerObserver(cameraManager: CameraManager())
-    @ObservedObject var cameraItems: CameraItems = CameraItems(cameraItems: [])
     
     @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     
@@ -22,6 +29,7 @@ struct CameraView: View {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager)
                 CameraOverlayView(onItemCaptured: { cameraItem in
+                    print("On item captured \(cameraItems.cameraItems.count)")
                     cameraItems.cameraItems.append(cameraItem)
                 }, cameraManager: cameraManager)
             } else {
@@ -52,55 +60,42 @@ struct CameraView: View {
             }
             VStack {
                 HStack(alignment: .center) {
-                    Button(action: {
-                        onCancel()
-                    }) {
-                        Text("Cancel")
-                    }.padding(20)
                     Spacer()
-                    if let rdt = cameraManager.recordedDisplayTime {
-                        Text(rdt).foregroundColor(.white)
+                    if cameraManager.isRecording {
+                        Text(cameraManager.recordedDisplayTime ?? "").foregroundColor(.white)
+                            .padding(20)
+                        Spacer()
                     } else {
-                        Text("Items: \(cameraItems.cameraItems.count)").foregroundColor(.white)
+                        Button(action: {
+                            onDone(self.cameraItems.cameraItems)
+                        }) {
+                            Text("Done")
+                        }.padding(20)
                     }
-                    Spacer()
-                    Button(action: {
-                        onDone(self.cameraItems.cameraItems)
-                    }) {
-                        Text("Done")
-                    }.padding(20)
-                        .disabled(cameraItems.cameraItems.count == 0 || cameraManager.isRecording || cameraManager.isProcessing)
                 }.background(Color.black.opacity(0.2)).tint(Color.white)
                 if cameraAuthStatus == .authorized {
                     CameraLibraryWarningView()
                 }
             }
         }
-        .navigationBarBackButtonHidden()
-        .navigationBarHidden(true)
-        .navigationBarTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .preferredColorScheme(.dark)
         .onAppear {
-            cameraManager.cameraManager.showErrorsToUsers = false
-            cameraManager.cameraManager.writeFilesToPhoneLibrary = false
+            cameraManager.cameraManager.shouldUseLocationServices = Settings.shared.optionLocation
             if cameraAuthStatus == .notDetermined {
                 AVCaptureDevice.requestAccess(for: .video) { authed in
                     self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
                 }
             }
-            UIDevice.current.setValue(UIInterfaceOrientation.portrait.rawValue, forKey: "orientation")
-            AppDelegate.orientationLock = .portrait
-        }
-        .onDisappear {
-            AppDelegate.orientationLock = .all
         }
     }
 }
 
 struct CameraView_Previews: PreviewProvider {
     static var previews: some View {
-        CameraView { items in
+        CameraView(
+            cameraManager: CameraManagerObserver(cameraManager: OrientationFixedCameraManager()),
+            cameraItems: CameraItems(cameraItems: [])
+        )
+        { items in
             
         } onCancel: {
             
@@ -130,13 +125,24 @@ fileprivate class CameraViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        observer = view.layer.observe(\.bounds) { [weak self] object, _ in
-            guard let self = self else { return }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        NotificationCenter.default.addObserver(self, selector: #selector(orientationChange), name: UIDevice.orientationDidChangeNotification, object: nil)
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    }
+    
+    @objc func orientationChange() -> Void {
+        DispatchQueue.main.async {
+            self.cameraManager.deviceOrientation = UIDevice.current.orientation
             self.cameraManager.resetOrientation()
         }
-    }
-    override func viewWillDisappear(_ animated: Bool) {
-        observer?.invalidate()
     }
 }
 
@@ -163,7 +169,7 @@ struct CameraManagerView: UIViewControllerRepresentable {
 class CameraManagerObserver: ObservableObject {
     var timer: Timer? = nil
     
-    @Published var cameraManager: CameraManager
+    @Published var cameraManager: OrientationFixedCameraManager
     @Published var isRecording: Bool = false {
         didSet {
             if self.isRecording, timer == nil {
@@ -178,10 +184,25 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     @Published var recordedDisplayTime: String? = nil
-    @Published var isProcessing: Bool = false
+    var processingItems: Set<String> = []
+    @Published var itemsBeingProcessed: Int = 0
     
-    init(cameraManager: CameraManager) {
+    init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
+        cameraManager.showErrorsToUsers = false
+        cameraManager.writeFilesToPhoneLibrary = false
+        cameraManager.shouldRespondToOrientationChanges = false
+        cameraManager.shouldKeepViewAtOrientationChanges = true
+    }
+    
+    public func startProcessing(_ id: String) {
+        processingItems.insert(id)
+        self.itemsBeingProcessed = processingItems.count
+    }
+    
+    public func endProcessing(_ id: String) {
+        processingItems.remove(id)
+        self.itemsBeingProcessed = processingItems.count
     }
     
     public func update() {
@@ -200,7 +221,7 @@ struct CameraLibraryWarningView: View {
     
     var body: some View {
         GeometryReader { geoTop in
-            if authState == .authorized || self.silenced {
+            if authState == .authorized || authState == .limited || self.silenced {
                 ZStack {}
             } else {
                 HStack(alignment: .top, spacing: 10) {
@@ -288,15 +309,19 @@ struct CameraOverlayView: View {
                         if self.cameraManager.cameraManager.cameraOutputMode == .videoWithMic || self.cameraManager.cameraManager.cameraOutputMode == .videoOnly {
                             if self.cameraManager.isRecording {
                                 Button(action: {
+                                    let uniqueImageId = Date.millisecondsNow()
+                                    self.cameraManager.startProcessing(uniqueImageId)
                                     AudioServicesPlaySystemSound(1114)
-                                    self.cameraManager.isProcessing = true
                                     self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                         if let url = videoURL, error == nil {
-                                            let cameraItem = CameraItem(data: nil, url: url)
-                                            onItemCaptured(cameraItem)
+                                            let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
+                                                DispatchQueue.main.async {
+                                                    self.onItemCaptured(ci)
+                                                    self.cameraManager.endProcessing(uniqueImageId)
+                                                    self.cameraManager.update()
+                                                }
+                                            }
                                         }
-                                        self.cameraManager.isProcessing = false
-                                        self.cameraManager.update()
                                     }
                                     self.cameraManager.isRecording = false
                                     self.cameraManager.update()
@@ -332,19 +357,29 @@ struct CameraOverlayView: View {
                             }
                         } else {
                             Button(action: {
-                                self.cameraManager.isProcessing = true
-                                self.cameraManager.cameraManager.capturePictureDataWithCompletion { (result:CaptureResult) in
+                                let uniqueImageId = Date.millisecondsNow()
+                                self.cameraManager.startProcessing(uniqueImageId)
+                                self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
                                     switch result {
                                     case let .success(content):
-                                        if let data = content.asData {
-                                            let cameraItem = CameraItem(data: data, url: nil)
-                                            onItemCaptured(cameraItem)
+                                        DispatchQueue.global(qos: .userInitiated).async {
+                                            if let data = content.asData {
+                                                _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                                    
+                                                    DispatchQueue.main.async {
+                                                        self.onItemCaptured(ci)
+                                                        self.cameraManager.endProcessing(uniqueImageId)
+                                                        self.cameraManager.update()
+                                                    }
+                                                }
+                                            }
                                         }
-                                        
-                                    case .failure: break
+                                        break
+                                    case .failure:
+                                        self.cameraManager.processingItems.remove(uniqueImageId)
+                                        self.cameraManager.update()
+                                        break
                                     }
-                                    self.cameraManager.isProcessing = false
-                                    self.cameraManager.update()
                                 }
                                 self.cameraManager.update()
                             }) {
@@ -357,7 +392,8 @@ struct CameraOverlayView: View {
                                         .background(.white).cornerRadius(20)
                                         .frame(width: 40, height: 40)
                                 }
-                            }.frame(maxWidth: .infinity)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
                         Spacer()
                         Button(action: {

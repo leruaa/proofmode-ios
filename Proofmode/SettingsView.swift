@@ -7,10 +7,17 @@
 
 import SwiftUI
 import AppTrackingTransparency
+import CoreLocation
 
 struct SettingsView: View {
     @EnvironmentObject var settings: Settings
     
+    @State private var showOptionLocationDeniedAlert: Bool = false
+    @State private var showOptionPhoneDeniedAlert: Bool = false
+    
+    @State private var optionLocation: Bool = UserDefaults.PREF_OPTION_LOCATION_DEFAULT
+    @State private var optionPhone: Bool = UserDefaults.PREF_OPTION_PHONE_DEFAULT
+
     var body: some View {
         GeometryReader { geometry in
             ScrollView(.vertical, showsIndicators: false) {
@@ -34,12 +41,12 @@ struct SettingsView: View {
                     HStack {
                         SettingsTileView(imageName: "ic_notary", title: "Notary", content: "Registration with a third party that your media exists", isSelected: self.$settings.optionNotary)
                             .frame(width: geometry.size.width / 2, height: 200)
-                        SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$settings.optionLocation)
+                        SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$optionLocation)
                             .frame(width: geometry.size.width / 2, height: 200)
                     }
                     
                     HStack {
-                        SettingsTileView(imageName: "ic_phone", title: "Phone", content: "Identification number of your phone", isSelected: self.$settings.optionPhone)
+                        SettingsTileView(imageName: "ic_phone", title: "Phone", content: "Identification number of your phone", isSelected: self.$optionPhone)
                             .frame(width: geometry.size.width / 2, height: 200)
                         SettingsTileView(imageName: "ic_network", title: "Network", content: "Name of the network(s) you’re connected to", isSelected: self.$settings.optionNetwork)
                             .frame(width: geometry.size.width / 2, height: 200)
@@ -50,8 +57,76 @@ struct SettingsView: View {
             .content
             .frame(height: geometry.size.height, alignment: .top)
         }
-            
         .navigationBarTitle("Choose your settings", displayMode: .inline)
+        .onAppear {
+            self.optionLocation = settings.optionLocation
+            self.optionPhone = settings.optionPhone
+        }
+        .onChange(of: optionLocation) { newValue in
+            if newValue {
+                let cll = CLLocationManager()
+                let authStatus = cll.authorizationStatus
+                if authStatus == .denied {
+                    showOptionLocationDeniedAlert = true
+                    self.optionLocation = false
+                    return
+                }
+            }
+            if newValue != settings.optionLocation {
+                settings.optionLocation = newValue
+            }
+        }
+        .onChange(of: optionPhone) { newValue in
+            if newValue {
+                let authStatus = ATTrackingManager.trackingAuthorizationStatus
+                if authStatus == .denied {
+                    showOptionPhoneDeniedAlert = true
+                    self.optionPhone = false
+                    return
+                }
+            }
+            if newValue != settings.optionPhone {
+                settings.optionPhone = newValue
+            }
+        }
+        .alert(
+            "Location access needed",
+            isPresented: self.$showOptionLocationDeniedAlert
+        ) {
+            Button("Cancel") {
+                self.optionLocation = false
+            }
+            Button("Open settings") {
+                // Open privacy settings
+                guard let url = URL(string: UIApplication.openSettingsURLString),
+                      UIApplication.shared.canOpenURL(url) else {
+                    assertionFailure("Not able to open App privacy settings")
+                    return
+                }
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        } message: {
+            Text("To enable this feature you need to allow location access to the app in system settings.")
+        }
+        .alert(
+            "Phone identifier access needed",
+            isPresented: self.$showOptionPhoneDeniedAlert
+        ) {
+            Button("Cancel") {
+                self.optionPhone = false
+            }
+            Button("Open settings") {
+                // Open privacy settings
+                guard let url = URL(string: UIApplication.openSettingsURLString),
+                      UIApplication.shared.canOpenURL(url) else {
+                    assertionFailure("Not able to open App privacy settings")
+                    return
+                }
+                UIApplication.shared.open(url, options: [:], completionHandler: nil)
+            }
+        } message: {
+            Text("To enable this feature you need to allow app tracking access to the app in system settings.")
+        }
     }
 }
 
@@ -64,26 +139,7 @@ struct SettingsTileView: View {
     var body: some View {
         VStack(alignment: .center, spacing: 10) {
             Button(action: {
-                if !self.isSelected, ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                    // Switching to "on" and we haven't asked yet...
-                    ATTrackingManager.requestTrackingAuthorization { status in
-                        if status == .authorized {
-                            DispatchQueue.main.async {
-                                self.isSelected.toggle() // Toggle on
-                            }
-                        }
-                    }
-                } else if !self.isSelected, [ATTrackingManager.AuthorizationStatus.denied, ATTrackingManager.AuthorizationStatus.restricted].contains( ATTrackingManager.trackingAuthorizationStatus) {
-                    // Open settings
-                    guard let url = URL(string: UIApplication.openSettingsURLString),
-                          UIApplication.shared.canOpenURL(url) else {
-                        assertionFailure("Not able to open App privacy settings")
-                        return
-                    }
-                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
-                } else {
-                    self.isSelected.toggle()
-                }
+                self.isSelected.toggle()
             }) {
                 ZStack {
                     Circle().stroke(isSelected ? Color("colorPrimary") : Color.gray, lineWidth: isSelected ? 2 : 0.65)

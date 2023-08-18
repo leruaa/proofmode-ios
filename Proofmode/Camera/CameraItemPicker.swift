@@ -14,44 +14,44 @@ struct CameraItemView: View {
     
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            if let thumbnailImage = cameraItem.thumbnailImage {
-                Image(uiImage: thumbnailImage).resizable().scaledToFill().clipped()
-            } else {
+//            if let thumbnailImage = cameraItem.thumbnailImage {
+//                Image(uiImage: thumbnailImage).resizable().scaledToFill().clipped()
+//            } else {
                 ProgressView()
-            }
+//            }
         }
         .frame(width: size, height: size)
         .cornerRadius(8) /// make the background rounded
-        .overlay( /// apply a rounded border
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(cameraItem.selected ? Color.blue : Color.gray, lineWidth: 3)
-        )
-        .onTapGesture {
-            cameraItem.selected = !cameraItem.selected
-        }
+//        .overlay( /// apply a rounded border
+//            RoundedRectangle(cornerRadius: 8)
+//                .stroke(cameraItem.selected ? Color.blue : Color.gray, lineWidth: 3)
+//        )
+//        .onTapGesture {
+//            cameraItem.selected = !cameraItem.selected
+//        }
         .onAppear {
-            if cameraItem.thumbnailImage == nil {
-                do {
-                    if let url = cameraItem.url {
-                        let asset = AVURLAsset(url: url, options: nil)
-                        let imgGenerator = AVAssetImageGenerator(asset: asset)
-                        imgGenerator.appliesPreferredTrackTransform = true
-                        let cgImage = try imgGenerator.copyCGImage(at: CMTimeMake(value: 0, timescale: 1), actualTime: nil)
-                        cameraItem.thumbnailImage = UIImage(cgImage: cgImage)
-                    } else if let imageData = cameraItem.data {
-                        cameraItem.thumbnailImage = UIImage(data: imageData)
-                    }
-                } catch let error {
-                    print("*** Error generating thumbnail: \(error.localizedDescription)")
-                }
-            }
+//            if cameraItem.thumbnailImage == nil {
+//                do {
+//                    if let url = cameraItem.url {
+//                        let asset = AVURLAsset(url: url, options: nil)
+//                        let imgGenerator = AVAssetImageGenerator(asset: asset)
+//                        imgGenerator.appliesPreferredTrackTransform = true
+//                        let cgImage = try imgGenerator.copyCGImage(at: CMTimeMake(value: 0, timescale: 1), actualTime: nil)
+//                        cameraItem.thumbnailImage = UIImage(cgImage: cgImage)
+//                    } else if let imageData = cameraItem.data {
+//                        cameraItem.thumbnailImage = UIImage(data: imageData)
+//                    }
+//                } catch let error {
+//                    print("*** Error generating thumbnail: \(error.localizedDescription)")
+//                }
+//            }
         }
     }
 }
 
 struct CameraItemView_Previews: PreviewProvider {
     static var previews: some View {
-        CameraItemView(size: 80, cameraItem: CameraItem(data: UIImage(named: "ill_tut01")?.pngData(), url: nil))
+        CameraItemView(size: 80, cameraItem: CameraItem(nil, mediaData: UIImage(named: "ill_tut01")!.pngData()!))
     }
 }
 
@@ -81,7 +81,7 @@ struct CameraItemPicker: View {
             .padding()
         }
         .navigationBarBackButtonHidden()
-        .navigationBarTitle("Share \(items.cameraItems.filter({$0.selected}).count) items")
+//        .navigationBarTitle("Share \(items.cameraItems.filter({$0.selected}).count) items")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(content: {
             ToolbarItem(placement: ToolbarItemPlacement.cancellationAction) {
@@ -94,14 +94,14 @@ struct CameraItemPicker: View {
                 }
             }
             ToolbarItem(placement: ToolbarItemPlacement.navigationBarTrailing) {
-                Button(action: {
-                    withAnimation {
-                        onDone(self.items.cameraItems.filter({$0.selected}))
-                    }
-                }) {
-                    Text("OK")
-                }
-                .disabled(!(self.items.cameraItems.contains(where: { $0.selected })))
+//                Button(action: {
+//                    withAnimation {
+//                        onDone(self.items.cameraItems.filter({$0.selected}))
+//                    }
+//                }) {
+//                    Text("OK")
+//                }
+//                .disabled(!(self.items.cameraItems.contains(where: { $0.selected })))
             }
         })
         .onAppear(perform: {

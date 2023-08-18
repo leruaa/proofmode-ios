@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+import CoreLocation
+import LibProofMode
+import AppTrackingTransparency
 
 struct Page {
     var step: String
@@ -232,8 +235,7 @@ struct HowItWorksView: View {
                         VStack(alignment: .center, spacing: 15) {
                             Button(action: {
                                 withAnimation {
-                                    Settings.shared.onboarded = true
-                                    //self.mode.wrappedValue.dismiss()
+                                    self.checkPermissions()
                                 }
                             }) {
                                 Text("Continue")
@@ -254,6 +256,58 @@ struct HowItWorksView: View {
                     }
                 }
             }
+        }
+    }
+    
+    func checkPermissions() {
+        // Location
+        //
+        if Settings.shared.optionLocation {
+            // Have permission?
+            let cll = CLLocationManager()
+            let authStatus = cll.authorizationStatus
+            switch authStatus {
+            case .notDetermined:
+                LocationManager.shared.getPermission { status in
+                    if ![.authorizedAlways, .authorizedWhenInUse].contains(status) {
+                        Settings.shared.optionLocation = false
+                    }
+                    checkPermissions()
+                }
+                return
+            case .denied, .restricted:
+                Settings.shared.optionLocation = false
+                break
+            default: break
+            }
+        }
+        
+        // Phone ID
+        if Settings.shared.optionPhone {
+            let authStatus = ATTrackingManager.trackingAuthorizationStatus
+            switch authStatus {
+            case .notDetermined:
+                ATTrackingManager.requestTrackingAuthorization { status in
+                    DispatchQueue.main.async {
+                        if status != .authorized {
+                            Settings.shared.optionPhone = false
+                        }
+                        checkPermissions()
+                    }
+                }
+                return
+            case .denied, .restricted:
+                Settings.shared.optionPhone = false
+                break
+            default:
+                break
+            }
+        }
+
+        
+        // Done, we have all we need
+        DispatchQueue.main.async {
+            Settings.shared.onboarded = true
         }
     }
 }
