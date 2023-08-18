@@ -30,6 +30,7 @@ enum ShareItemInfo {
      url is set for re-share of original .zip file, otherwise nil
      */
     case shareMedia(assets: [CameraItem], url: URL? = nil)
+    case shareC2PASignedMedia(assets: [CameraItem])
     case sharePublicKey(item: String)
 }
 
@@ -163,6 +164,7 @@ struct ContentView: View {
                 itemToShare = .sharePublicKey(item: publicKey)
             })
             .environment(\.onBundleItems, onBundleItems)
+            .environment(\.onC2PAShareItems, onC2PAShareItems)
             .environment(\.onImportMedia, {
                 selectedAssets = []
                 self.showPhotoPicker = true
@@ -278,6 +280,10 @@ struct ContentView: View {
     
     private func onBundleItems(_ items: [CameraItem]) {
         self.itemToShare = .shareMedia(assets: items)
+    }
+    
+    private func onC2PAShareItems(_ items: [CameraItem]) {
+        self.itemToShare = .shareC2PASignedMedia(assets: items)
     }
     
     private var singleAssetView: some View {

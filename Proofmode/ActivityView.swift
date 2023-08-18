@@ -67,6 +67,10 @@ enum CapturedAssetRow {
     case fourItems(assets: [CameraItem])
 }
 
+public enum SelectionVisualization {
+    case none, border, checkmark
+}
+
 struct AssetViewScaleModifier: ViewModifier {
     @State var contain: Bool = false
     func body(content: Content) -> some View {
@@ -74,6 +78,16 @@ struct AssetViewScaleModifier: ViewModifier {
             content.scaledToFit()
         } else {
             content.scaledToFill()
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
         }
     }
 }
@@ -90,6 +104,7 @@ struct AssetView: View {
     @State var corners: UIRectCorner = .allCorners
     @State var cornerRadius: CGFloat = assetsCornerRadius
     @State var contain: Bool = false
+    @State var selectionVisualization: SelectionVisualization = .border
     
     func isSaving() -> Bool {
         switch asset.state {
@@ -103,12 +118,21 @@ struct AssetView: View {
     }
     
     var body: some View {
+        let isSelected = selectedAssets.contains(where: { a in
+            a.uniqueIdentifier == self.asset.uniqueIdentifier
+        })
         GeometryReader { gr in
             ZStack(alignment: .center) {
                 if let thumbnail = thumbnail {
                     Image(uiImage: thumbnail)
                         .resizable()
                         .modifier(AssetViewScaleModifier(contain: contain))
+                        .if (selectionVisualization == .checkmark && isSelected) { view in
+                            view.overlay(alignment: .bottomTrailing) {
+                                Image("ic_selected_blue")
+                                    .padding(8)
+                            }
+                        }
                         .position(x: gr.frame(in: .local).midX, y: gr.frame(in: .local).midY)
                         .frame(width: gr.size.width, height: gr.size.height)
                         .clipped()
@@ -153,9 +177,7 @@ struct AssetView: View {
             }
             .overlay(alignment: .center) {
                 RoundedCorner(radius: cornerRadius - 4, corners: self.corners)
-                    .stroke(selectedAssets.contains(where: { a in
-                        a.uniqueIdentifier == self.asset.uniqueIdentifier
-                    }) ? .blue : .clear, lineWidth: 4)
+                    .stroke(selectionVisualization == .border && isSelected ? .blue : .clear, lineWidth: 4)
                     .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
             }
             .onDisappear {

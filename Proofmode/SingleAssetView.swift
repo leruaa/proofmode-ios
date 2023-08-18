@@ -31,6 +31,7 @@ struct SingleAssetView_Previews: PreviewProvider {
 struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
     @Environment(\.onBundleItems) var onBundleItems
+    @Environment(\.onC2PAShareItems) var onC2PAShareItems
     
     @State var allAssets: [CameraItem] = []
     @State var selectedAssets: [CameraItem] = []
@@ -41,6 +42,8 @@ struct SingleAssetView: View {
     @State var itemSizeMultiplier: CGFloat = 1.0
     @State var showMetadata: Bool = false
     @State var metadataOpacity: CGFloat = 0
+    @State var showShareOptions: Bool = false
+    @State var showC2PAWarning: Bool = false
     
     var body: some View {
         GeometryReader { geo in
@@ -84,15 +87,9 @@ struct SingleAssetView: View {
                 }.frame(height: topHeight)
                 
                 HStack {
+                    Spacer()
                     Button(action: {
-                        withAnimation {
-                            if selectedAssets.count == 0, let selectedAsset = selectedAsset {
-                                selectedAssets = [selectedAsset]
-                            }
-                            if selectedAssets.count > 0 {
-                                self.onBundleItems?(selectedAssets)
-                            }
-                        }
+                        self.showShareOptions = true
                     }) {
                         Image(systemName: "square.and.arrow.up").resizable().scaledToFit().frame(width: 24, height: 24)
                     }
@@ -117,6 +114,37 @@ struct SingleAssetView: View {
                     selectedAsset = nil
                 }
             })
+            .confirmationDialog("", isPresented: $showShareOptions, titleVisibility: .hidden) {
+                Button("Share Proof Zip") {
+                    withAnimation {
+                        if selectedAssets.count == 0, let selectedAsset = selectedAsset {
+                            selectedAssets = [selectedAsset]
+                        }
+                        if selectedAssets.count > 0 {
+                            self.onBundleItems?(selectedAssets)
+                        }
+                    }
+                }
+                
+                Button("Add Content Credentials") {
+                    self.showC2PAWarning = true
+                }
+            }
+            .confirmationDialog("Share with ProofSign cloud service to add Content Credentials (C2PA) to this photo?", isPresented: $showC2PAWarning, titleVisibility: .visible) {
+                Button("OK") {
+                    withAnimation {
+                        if selectedAssets.count == 0, let selectedAsset = selectedAsset {
+                            selectedAssets = [selectedAsset]
+                        }
+                        if selectedAssets.count > 0 {
+                            self.onC2PAShareItems?(selectedAssets)
+                        }
+                    }
+                }
+                
+                Button("Cancel", role: .cancel) {
+                }
+            }
         }
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
         .navigationBarItems(trailing: navigationButtonRight())
@@ -154,16 +182,11 @@ struct SingleAssetView: View {
                                 }
                             }
                             
-                            ZStack(alignment: .bottomTrailing) {
-                                AssetView(asset: item, corners: [], contain: true)
-                                    .frame(width: itemWidth)
-                                    .id(item.uniqueIdentifier)
-                                    .highPriorityGesture(tap.simultaneously(with: longPress))
-                                if selectedAssets.contains(item) {
-                                    Image("ic_selected_blue")
-                                        .padding(8)
-                                }
-                            }
+                            AssetView(asset: item, corners: [], contain: true, selectionVisualization: .checkmark)
+                                .frame(width: itemWidth)
+                                .id(item.uniqueIdentifier)
+                                .highPriorityGesture(tap.simultaneously(with: longPress))
+                                .environment(\.selectedAssets, self.selectedAssets)
                         } else {
                             // An empty placeholder to avoid special offset calculations etc
                             //
@@ -183,10 +206,10 @@ struct SingleAssetView: View {
                 onEnd: {
                     if dragOffset > 50 && selectedIndex > 0 {
                         selectedIndex = selectedIndex - 1
-                        dragOffset -= itemWidth
+                        dragOffset -= (20 + itemWidth)
                     } else if dragOffset < -50 && selectedIndex < (allAssets.count - 1) {
                         selectedIndex = selectedIndex + 1
-                        dragOffset += itemWidth
+                        dragOffset += (20 + itemWidth)
                     }
                     withAnimation(.spring()) {
                         dragOffset = 0

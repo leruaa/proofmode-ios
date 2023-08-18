@@ -11,6 +11,7 @@ struct ShareSheetPopup: View {
     @Environment(\.presentationMode) var presentationMode
     @Binding var itemToShare: ShareItemInfo
     @State var showingSystemShareSheet: Bool = false
+    @State var uploadingToProofSign: Bool = false
     
     var body: some View {
         switch itemToShare {
@@ -27,6 +28,24 @@ struct ShareSheetPopup: View {
             } else {
                 BundleItemsView(onBundlingDone: { item, fileName in
                     showSystemShareSheet(item: item, activityType: .mediaShared(items: assets, fileName: fileName), deleteFileOnCancel: true)
+                }, onBundlingFailed: {
+                    // TODO - Close popup?
+                })
+                .withDetents()
+                .environment(\.selectedAssets, assets)
+            }
+        
+        case .shareC2PASignedMedia(assets: let assets):
+            if showingSystemShareSheet {
+                Text("").withDetents(fraction: 0.0) // Basically hide the "Bundling items" view
+            } else if uploadingToProofSign {
+                C2PASignItemsView(assets: assets, onSigningDone: { urlSignedZip in
+                    showSystemShareSheet(item: urlSignedZip, activityType: nil, deleteFileOnCancel: true)
+                }, onSigningFailed: {
+                }).withDetents()
+            } else {
+                BundleItemsView(onBundlingDone: { item, fileName in
+                    self.uploadingToProofSign = true
                 }, onBundlingFailed: {
                     // TODO - Close popup?
                 })
