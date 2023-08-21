@@ -499,11 +499,14 @@ struct ActivitiesView : View {
     @Environment(\.onBundleItems) var onBundleItems
     @Environment(\.onAssetLongTapped) var onAssetLongTapped
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
-
+    @Environment(\.onC2PAShareItems) var onC2PAShareItems
+    
     @ObservedObject private var activities: Activities = Activities.shared
     
     @State var scrollToTop: Bool = false
     @State var selectionMode: Bool = false
+    @State var showShareOptions: Bool = false
+    @State var showC2PAWarning: Bool = false
     
     var onCameraButton: (() -> Void)?
     
@@ -570,7 +573,7 @@ struct ActivitiesView : View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Spacer()
                     Button(action: {
-                        self.onBundleItems?(selectedAssets)
+                        showShareOptions = true
                     }) {
                         Image(systemName: "square.and.arrow.up")
                             .resizable()
@@ -605,6 +608,27 @@ struct ActivitiesView : View {
         }
         .onChange(of: selectedAssets) { selection in
             self.selectionMode = (selection.count > 0)
+        }
+        .confirmationDialog("", isPresented: $showShareOptions, titleVisibility: .hidden) {
+            Button("Share Proof Zip") {
+                withAnimation {
+                    self.onBundleItems?(selectedAssets)
+                }
+            }
+            
+            Button("Add Content Credentials") {
+                self.showC2PAWarning = true
+            }
+        }
+        .confirmationDialog("Share with ProofSign cloud service to add Content Credentials (C2PA) to this photo?", isPresented: $showC2PAWarning, titleVisibility: .visible) {
+            Button("OK") {
+                withAnimation {
+                    self.onC2PAShareItems?(selectedAssets)
+                }
+            }
+            
+            Button("Cancel", role: .cancel) {
+            }
         }
     }
     
