@@ -43,6 +43,10 @@ private struct OnImportMediaEnvironmentKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+private struct OnNavigateToScreenEnvironmentKey: EnvironmentKey {
+    static let defaultValue: ((NavigationScreen) -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var selectedAssets: [CameraItem] {
         get { self[SelectedAssetsEnvironmentKey.self] }
@@ -88,5 +92,9 @@ extension EnvironmentValues {
         get { self[OnImportMediaEnvironmentKey.self] }
         set { self[OnImportMediaEnvironmentKey.self] = newValue }
     }
-
+    
+    var onNavigateToScreen: ((NavigationScreen) -> Void)? {
+        get { self[OnNavigateToScreenEnvironmentKey.self] }
+        set { self[OnNavigateToScreenEnvironmentKey.self] = newValue }
+    }
 }

@@ -82,16 +82,6 @@ struct AssetViewScaleModifier: ViewModifier {
     }
 }
 
-extension View {
-    @ViewBuilder func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
-        if condition {
-            transform(self)
-        } else {
-            self
-        }
-    }
-}
-
 struct AssetView: View {
     @Environment(\.onAssetTapped) var onAssetTapped: ((CameraItem) -> Void)?
     @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?

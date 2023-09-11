@@ -9,20 +9,24 @@ import SwiftUI
 
 struct BackButtonViewModifier: ViewModifier {
     @Environment(\.presentationMode) var presentationMode
-    @State var title: String = "Back"
+    @State var title: String = ""
     
     func body(content: Content) -> some View {
-        content
-            .navigationBarBackButtonHidden(true)
-            .navigationBarItems(leading:
-                                    Button(action: {
-                self.presentationMode.wrappedValue.dismiss()
-            }) {
-                HStack {
-                    Image(systemName: "chevron.backward")
-                    Text(self.title)
-                }
-            })
+        if title == "" {
+            content
+        } else {
+            content
+                .navigationBarBackButtonHidden(true)
+                .navigationBarItems(leading:
+                                        Button(action: {
+                    self.presentationMode.wrappedValue.dismiss()
+                }) {
+                    HStack {
+                        Image(systemName: "chevron.backward")
+                        Text(self.title)
+                    }
+                })
+        }
     }
 }
 

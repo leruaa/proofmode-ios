@@ -42,6 +42,7 @@
 		9260565A299292AF00604903 /* logo_1024.png in Resources */ = {isa = PBXBuildFile; fileRef = 92605659299292AF00604903 /* logo_1024.png */; };
 		9263425C2A8EB377002556F9 /* C2PASignItemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9263425B2A8EB377002556F9 /* C2PASignItemsView.swift */; };
 		9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9264285B29A8F9C90089C7DA /* ActivityView.swift */; };
+		927401912A9F42990078E034 /* View+Proofmode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927401902A9F42990078E034 /* View+Proofmode.swift */; };
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
 		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
@@ -156,6 +157,7 @@
 		92605659299292AF00604903 /* logo_1024.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = logo_1024.png; sourceTree = "<group>"; };
 		9263425B2A8EB377002556F9 /* C2PASignItemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = C2PASignItemsView.swift; sourceTree = "<group>"; };
 		9264285B29A8F9C90089C7DA /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
+		927401902A9F42990078E034 /* View+Proofmode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Proofmode.swift"; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
 		927D0A93297FD316004EBB20 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
@@ -317,6 +319,7 @@
 				92B2097229E991F9001FD5D8 /* BackButton.swift */,
 				924970242A0A555E00ACDFA2 /* Shared */,
 				92F8C69F2A8F5ACF00EBC2FE /* ProofZipHelper.swift */,
+				927401902A9F42990078E034 /* View+Proofmode.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -758,6 +761,7 @@
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
 				924970262A0A558F00ACDFA2 /* EnvironmentValues+Proofmode+Shared.swift in Sources */,
 				9296885F29C8C340004F04FD /* SingleAssetView.swift in Sources */,
+				927401912A9F42990078E034 /* View+Proofmode.swift in Sources */,
 				9210218324BEFA7F006E597F /* ContentView.swift in Sources */,
 				92E51B5429CC9C4D004C522E /* Date+Proofmode+Shared.swift in Sources */,
 			);

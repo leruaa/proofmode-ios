@@ -14,7 +14,26 @@ import LibProofMode
 import AppTrackingTransparency
 import CameraManager
 
-// TODO - remove
+enum NavigationScreen {
+    case home
+    case media
+    case more
+    case settings
+    case howItWorks
+    case dataLegend
+    case digitalSignatures
+    
+    static func getBinding(navigationPath:Binding<[NavigationScreen]>, screen:NavigationScreen) -> Binding<Bool> {
+        return Binding(get: {
+            return navigationPath.wrappedValue.last == screen
+        }, set: { val in
+            if (navigationPath.wrappedValue.last == screen) {
+                let _ = navigationPath.wrappedValue.popLast()
+            }
+        })
+    }
+}
+
 public class MediaItemCollection: ObservableObject {
     init(mediaItems:[MediaItem]) {
         self.mediaItems = mediaItems
@@ -41,14 +60,30 @@ enum ImportInfo {
     case importedSome(items: [CameraItem], authStatus: PHAuthorizationStatus)
 }
 
+struct NavigationContainer<Content: View>: View {
+    var content: () -> Content
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            NavigationStack(root: content)
+        } else {
+            // Fallback on earlier versions
+            NavigationView(content: content).navigationViewStyle(.stack)
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
     
     @Environment(\.isPreview) var isPreview
     
-    @State private var showSingleAssetView: Bool = false
-    @State private var showingMoreView: Bool = false
+    @State private var navigationPath: [NavigationScreen] = [.home]
     
     @State var showCamera:Bool = false {
         didSet {
@@ -86,57 +121,62 @@ struct ContentView: View {
     @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     var cameraItems = CameraItems(cameraItems: [])
     
+    let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
+    
     var body: some View {
         if !self.settings.onboarded {
-            NavigationView {
+            NavigationContainer {
                 HowItWorksView(onboarding: true)
             }
-            .navigationViewStyle(.stack)
         } else {
-            NavigationView {
+            NavigationContainer {
                 ZStack(alignment: .topLeading) {
                     GeometryReader { geo in
                         HStack(alignment: .top, spacing: 0) {
                             activitiesView(geo: geo)
-                            cameraView(geo: geo)
+                            if cameraAvailable {
+                                cameraView(geo: geo)
+                            }
+                        }
+                        .if (cameraAvailable) { view in
+                            view.modifier(DragGestureViewModifier(
+                                onUpdate: { val in
+                                    dragOffset = val.translation.width
+                                    if showCamera {
+                                        dragOffset = max(0, dragOffset)
+                                    } else {
+                                        dragOffset = min(0, dragOffset)
+                                    }
+                                },
+                                onEnd: { maybeVal in
+                                    if dragOffset < -50 && !showCamera {
+                                        withAnimation {
+                                            dragOffset = 0
+                                            showCamera = true
+                                        }
+                                    } else if dragOffset > 50 && showCamera {
+                                        withAnimation {
+                                            dragOffset = 0
+                                            showCamera = false
+                                        }
+                                    } else {
+                                        withAnimation(.spring()) {
+                                            dragOffset = 0
+                                        }
+                                    }
+                                }
+                            )
+                            )
                         }
                         .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .preferredColorScheme(self.showCamera ? .dark : .light)
-                        .modifier(DragGestureViewModifier(
-                            onUpdate: { val in
-                                dragOffset = val.translation.width
-                                if showCamera {
-                                    dragOffset = max(0, dragOffset)
-                                } else {
-                                    dragOffset = min(0, dragOffset)
-                                }
-                            },
-                            onEnd: { maybeVal in
-                                if dragOffset < -50 && !showCamera {
-                                    withAnimation {
-                                        dragOffset = 0
-                                        showCamera = true
-                                    }
-                                } else if dragOffset > 50 && showCamera {
-                                    withAnimation {
-                                        dragOffset = 0
-                                        showCamera = false
-                                    }
-                                } else {
-                                    withAnimation(.spring()) {
-                                        dragOffset = 0
-                                    }
-                                }
-                            }
-                        )
-                        )
                         .environment(\.onAssetTapped, { asset in
                             if self.selectedAssets.count > 0 {
                                 self.toggleAssetSelected(asset)
                             } else {
                                 self.selectedAsset = asset
-                                self.showSingleAssetView = true
+                                self.navigationPath.append(.media)
                             }
                         })
                         .environment(\.onAssetLongTapped, { asset in
@@ -144,21 +184,23 @@ struct ContentView: View {
                         })
                         .environment(\.selectedAssets, self.selectedAssets)
                         
-                        NavigationLink(destination: self.singleAssetView, isActive: $showSingleAssetView) {
-                            EmptyView()
-                        }
-                        NavigationLink(destination: MoreView(), isActive: $showingMoreView) {
-                            EmptyView()
-                        }
+                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
+                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
+                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "More")
+                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "More")
+                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "More")
+                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "More")
                     }
                 }
                 .navigationBarHidden(true)
                 .navigationBarTitle("")
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
-                .navigationViewStyle(.stack)
             }
             
+            .environment(\.onNavigateToScreen, { screen in
+                navigationPath.append(screen)
+            })
             .environment(\.onShareItem, onShareItem)
             .environment(\.onSharePublicKey, { publicKey in
                 itemToShare = .sharePublicKey(item: publicKey)
@@ -198,11 +240,17 @@ struct ContentView: View {
         }
     }
     
+    private func navigationScreen(screen: NavigationScreen, destination: some View, backButtonTitle: String) -> some View {
+        NavigationLink(destination: destination.customBackButton(title: backButtonTitle), isActive: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: screen)) {
+            EmptyView()
+        }
+    }
+    
     private func activitiesView(geo: GeometryProxy) -> some View {
         return VStack {
             HStack(alignment: .center) {
                 Spacer()
-                Button(action: { showingMoreView = true }) {
+                Button(action: { navigationPath.append(.more) }) {
                     Image(systemName: "ellipsis")
                         .frame(width: 32, height: 32)
                         .foregroundColor(Color.black)
