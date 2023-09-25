@@ -37,7 +37,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         
         //let _ = MediaWatcher.shared // Touch this to start listening
-        let _ = Proof.shared
+        let proof = Proof.shared
+        proof.defaultDocumentFolder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
+        ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
     
     func sceneDidDisconnect(_ scene: UIScene) {

@@ -106,7 +106,7 @@ struct BundleItemsView: View {
         DispatchQueue.global(qos: .userInitiated).async {
             if let item = ProofZipHelper.createProofZip(assets: self.selectedAssets, addMedia: self.sendMedia) {
                 DispatchQueue.main.async {
-                    self.onBundlingDone(item.0, item.1)
+                    self.onBundlingDone(item.0, item.0.lastPathComponent)
                 }
             } else {
                 DispatchQueue.main.async {

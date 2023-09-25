@@ -334,16 +334,20 @@ struct ContentView: View {
         self.itemToShare = .shareC2PASignedMedia(assets: items)
     }
     
+    private var _singleAssetView: SingleAssetView = SingleAssetView(vm: SingleAssetViewViewModel())
     private var singleAssetView: some View {
         get {
-            let assets = Activities.shared.getAllCapturedAndImportedItems()
-            var index = 0
-            if let asset = self.selectedAsset {
-                index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
-                    return e.localAssetIdentifier == asset.localAssetIdentifier
-                }) ?? 0
-            }
-            return SingleAssetView(allAssets: assets, selectedIndex: index, selectedIndexAnimated: CGFloat(index))
+            return _singleAssetView
+                .onAppear {
+                    let assets = Activities.shared.getAllCapturedAndImportedItems()
+                    var index = 0
+                    if let asset = self.selectedAsset {
+                        index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
+                            return e.localAssetIdentifier == asset.localAssetIdentifier
+                        }) ?? 0
+                    }
+                    _singleAssetView.update(assets: assets, index: index)
+                }
         }
     }
     

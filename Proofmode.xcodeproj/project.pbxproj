@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 51;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -52,6 +52,9 @@
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
 		92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B2097229E991F9001FD5D8 /* BackButton.swift */; };
+		92CA21992ABC5B66002DDB47 /* c2pa_sign_framework.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 92CA21972ABC5B66002DDB47 /* c2pa_sign_framework.xcframework */; };
+		92CA219A2ABC5B66002DDB47 /* c2pa_sign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92CA21982ABC5B66002DDB47 /* c2pa_sign.swift */; };
+		92CA21A22ABDD0B4002DDB47 /* VideoPlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92CA21A12ABDD0B4002DDB47 /* VideoPlayerViewModel.swift */; };
 		92E1E322297AEECD007C0BF9 /* CameraItemPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */; };
 		92E42B5324C1954B007332E4 /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
 		92E42B5524C1A89C007332E4 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5424C1A89C007332E4 /* WebView.swift */; };
@@ -119,6 +122,16 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		92F306142ABC43EC009C13E2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -143,6 +156,7 @@
 		9210219D24BFA217006E597F /* HowItWorksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowItWorksView.swift; sourceTree = "<group>"; };
 		9225881424C83B7C000B2B53 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
+		922D428F2AB45BE800C488BC /* librusttest.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = librusttest.a; path = Proofmode/Rust/librusttest.a; sourceTree = "<group>"; };
 		923D47B4289964F700310497 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
 		923D47BC289AC03700310497 /* QrCodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeImage.swift; sourceTree = "<group>"; };
 		923E46CD29E03BC2008C1D60 /* DragOffsetViewModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragOffsetViewModifier.swift; sourceTree = "<group>"; };
@@ -160,6 +174,7 @@
 		927401902A9F42990078E034 /* View+Proofmode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Proofmode.swift"; sourceTree = "<group>"; };
 		9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTimestampsNotarizationProvider.swift; sourceTree = "<group>"; };
 		9274CADF28897FCB005FE59D /* opentimestamps.min.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = opentimestamps.min.js; sourceTree = "<group>"; };
+		927A90B32AB5BEE9006A12FB /* librust_lib.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = librust_lib.a; path = Proofmode/Rust/librust_lib.a; sourceTree = "<group>"; };
 		927D0A93297FD316004EBB20 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
 		927D0A96297FEC0D004EBB20 /* CameraItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItem.swift; sourceTree = "<group>"; };
 		92838AD229A8F29F00C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
@@ -171,6 +186,11 @@
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		9296FA202970018300F268EE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		92B2097229E991F9001FD5D8 /* BackButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackButton.swift; sourceTree = "<group>"; };
+		92CA21972ABC5B66002DDB47 /* c2pa_sign_framework.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = c2pa_sign_framework.xcframework; path = C2PA/c2pa_sign_framework.xcframework; sourceTree = "<group>"; };
+		92CA21982ABC5B66002DDB47 /* c2pa_sign.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = c2pa_sign.swift; path = C2PA/c2pa_sign.swift; sourceTree = "<group>"; };
+		92CA219B2ABCEC26002DDB47 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+		92CA219D2ABCECCF002DDB47 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		92CA21A12ABDD0B4002DDB47 /* VideoPlayerViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoPlayerViewModel.swift; sourceTree = "<group>"; };
 		92D0DDC429A8F2C100192FC7 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItemPicker.swift; sourceTree = "<group>"; };
 		92E42B5224C1954B007332E4 /* Styles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Styles.swift; sourceTree = "<group>"; };
@@ -196,6 +216,7 @@
 		92E42BA624C1C698007332E4 /* DigitalSignaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DigitalSignaturesView.swift; sourceTree = "<group>"; };
 		92E42BA824C1F1B9007332E4 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		92E51B5329CC9C4D004C522E /* Date+Proofmode+Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Proofmode+Shared.swift"; sourceTree = "<group>"; };
+		92F306002ABC3F91009C13E2 /* rust_lib_framework.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = rust_lib_framework.xcframework; path = Proofmode/C2PA/rust_lib_framework.xcframework; sourceTree = "<group>"; };
 		92F8C69F2A8F5ACF00EBC2FE /* ProofZipHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofZipHelper.swift; sourceTree = "<group>"; };
 		92FED8EE299250F3000D3969 /* ProofmodeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProofmodeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		92FED8F0299250F3000D3969 /* ProofmodeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofmodeUITests.swift; sourceTree = "<group>"; };
@@ -212,6 +233,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */,
+				92CA21992ABC5B66002DDB47 /* c2pa_sign_framework.xcframework in Frameworks */,
 				AD586347A0454AC85E40BAC6 /* Pods_Proofmode.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -287,6 +309,7 @@
 				9225881824C843EB000B2B53 /* Library */,
 				92E42B5C24C1BBB1007332E4 /* Assets */,
 				927D0A95297FEBF6004EBB20 /* Camera */,
+				92F3060D2ABC4379009C13E2 /* C2PA */,
 				9210217E24BEFA7F006E597F /* AppDelegate.swift */,
 				9210218024BEFA7F006E597F /* SceneDelegate.swift */,
 				9210218224BEFA7F006E597F /* ContentView.swift */,
@@ -320,6 +343,7 @@
 				924970242A0A555E00ACDFA2 /* Shared */,
 				92F8C69F2A8F5ACF00EBC2FE /* ProofZipHelper.swift */,
 				927401902A9F42990078E034 /* View+Proofmode.swift */,
+				92CA21A12ABDD0B4002DDB47 /* VideoPlayerViewModel.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -335,6 +359,11 @@
 		9225881324C83B7B000B2B53 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				92CA219D2ABCECCF002DDB47 /* AVFoundation.framework */,
+				92CA219B2ABCEC26002DDB47 /* AVKit.framework */,
+				92F306002ABC3F91009C13E2 /* rust_lib_framework.xcframework */,
+				927A90B32AB5BEE9006A12FB /* librust_lib.a */,
+				922D428F2AB45BE800C488BC /* librusttest.a */,
 				923D47B4289964F700310497 /* CoreBluetooth.framework */,
 				9225881424C83B7C000B2B53 /* SwiftUI.framework */,
 				8D318B3ECAA879AB0BF572CB /* Pods_Proofmode.framework */,
@@ -431,6 +460,15 @@
 			name = fonts;
 			sourceTree = "<group>";
 		};
+		92F3060D2ABC4379009C13E2 /* C2PA */ = {
+			isa = PBXGroup;
+			children = (
+				92CA21972ABC5B66002DDB47 /* c2pa_sign_framework.xcframework */,
+				92CA21982ABC5B66002DDB47 /* c2pa_sign.swift */,
+			);
+			name = C2PA;
+			sourceTree = "<group>";
+		};
 		92FED8EF299250F3000D3969 /* ProofmodeUITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -453,6 +491,7 @@
 				9210217924BEFA7F006E597F /* Resources */,
 				9296FA242970018300F268EE /* Embed Foundation Extensions */,
 				60F3636F3782B09255311496 /* [CP] Embed Pods Frameworks */,
+				92F306142ABC43EC009C13E2 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -748,6 +787,7 @@
 				9263425C2A8EB377002556F9 /* C2PASignItemsView.swift in Sources */,
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
+				92CA219A2ABC5B66002DDB47 /* c2pa_sign.swift in Sources */,
 				92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
 				9210219724BF149C006E597F /* MoreView.swift in Sources */,
@@ -756,6 +796,7 @@
 				9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */,
 				92E42BA724C1C698007332E4 /* DigitalSignaturesView.swift in Sources */,
 				9205589529D7376C00DA7922 /* ShareSheetPopup.swift in Sources */,
+				92CA21A22ABDD0B4002DDB47 /* VideoPlayerViewModel.swift in Sources */,
 				92E42B5524C1A89C007332E4 /* WebView.swift in Sources */,
 				9264285C29A8F9C90089C7DA /* ActivityView.swift in Sources */,
 				92E42BA924C1F1B9007332E4 /* SettingsView.swift in Sources */,
@@ -976,21 +1017,31 @@
 				CODE_SIGN_ENTITLEMENTS = Proofmode/Proofmode.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
 				ENABLE_PREVIEWS = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/CameraManager/CameraManager.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/DeviceKit/DeviceKit.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/LegacyUTType/LegacyUTType.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/LibProofMode/LibProofMode.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/ZIPFoundation/ZIPFoundation.framework/Headers\"",
+				);
 				INFOPLIST_FILE = Proofmode/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1;
+				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1005,21 +1056,31 @@
 				CODE_SIGN_ENTITLEMENTS = Proofmode/Proofmode.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
 				ENABLE_PREVIEWS = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/CameraManager/CameraManager.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/DeviceKit/DeviceKit.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/LegacyUTType/LegacyUTType.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/LibProofMode/LibProofMode.framework/Headers\"",
+					"\"${PODS_CONFIGURATION_BUILD_DIR}/ZIPFoundation/ZIPFoundation.framework/Headers\"",
+				);
 				INFOPLIST_FILE = Proofmode/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1;
+				LIBRARY_SEARCH_PATHS = "$(inherited)";
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SWIFT_OBJC_BRIDGING_HEADER = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1075,7 +1136,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1088,7 +1149,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1106,7 +1167,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 34;
+				CURRENT_PROJECT_VERSION = 35;
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1119,7 +1180,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1;
+				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

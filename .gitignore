@@ -170,3 +170,8 @@ playground.xcworkspace
 
 # gomobile-ipfs libs
 libraries/
+
+# Rust C2PA stuff
+Rust/target
+Rust/bindings
+Proofmode/C2PA

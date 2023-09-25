@@ -1,0 +1,25 @@
+[package]
+name = "c2pa-sign"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+thiserror = "1.0"
+uniffi = { version = "0.24.3" }
+#proofmode-rust = { git = "https://N-Pex:glpat-TzPTSWcfp1di4z76vDkK@gitlab.com/guardianproject/proofmode/proomode-rust" }
+proofmode = { git = "https://N-Pex:glpat-TzPTSWcfp1di4z76vDkK@gitlab.com/guardianproject/proofmode/proofmode-rust.git" }
+
+[build-dependencies]
+uniffi = { version = "0.24.3", features = [ "build" ] }
+uniffi_build = "0.24.3"
+uniffi_bindgen = "0.24.3"
+
+[profile.release]
+opt-level = 'z' # Optimize for size
+lto = true
+codegen-units = 1

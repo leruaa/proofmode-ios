@@ -52,7 +52,6 @@ class ThumbnailManager {
                 return key.starts(with: hash)
             }
             for reqest in openRequests {
-                print("Cancel thumbnail request!")
                 imageManager.cancelImageRequest(reqest.value)
                 pendingRequests.removeValue(forKey: reqest.key)
             }
@@ -69,6 +68,13 @@ enum CapturedAssetRow {
 
 public enum SelectionVisualization {
     case none, border, checkmark
+}
+
+/**
+ Where to show a  "file type indicator". For "bottomRight" we show a small icon in the bottom right corner. For "none" no indicator is shown. Default "none".
+ */
+public enum FileTypeIndicator {
+    case none, bottomRight
 }
 
 struct AssetViewScaleModifier: ViewModifier {
@@ -95,6 +101,7 @@ struct AssetView: View {
     @State var cornerRadius: CGFloat = assetsCornerRadius
     @State var contain: Bool = false
     @State var selectionVisualization: SelectionVisualization = .border
+    @State var fileTypeIndicator: FileTypeIndicator = .none
     
     func isSaving() -> Bool {
         switch asset.state {
@@ -141,11 +148,25 @@ struct AssetView: View {
                     .cornerRadius(cornerRadius, corners: self.corners)
                     .clipped()
                 }
-                if asset.asset?.mediaType == .video {
-                    Text("Video")
-                        .foregroundColor(.white).disabled(true)
-                }
                 
+                switch fileTypeIndicator {
+                case .none:
+                    EmptyView()
+                case .bottomRight:
+                    if asset.asset?.mediaType == .video {
+                        ZStack(alignment: .bottomTrailing) {
+                            Color.clear
+                            Image(systemName: "play.circle.fill")
+                                .resizable()
+                                .renderingMode(.template)
+                                .foregroundColor(.white)
+                                .aspectRatio(contentMode: .fit)
+                                .frame(width: 20, height: 20)
+                        }
+                        .padding(20)
+                        .frame(width: gr.size.width, height: gr.size.height)
+                    }
+                }
                 
                 if isGeneratingProof() || isSaving() {
                     ZStack(alignment: .bottomTrailing) {
@@ -183,7 +204,7 @@ struct OneItemAssetRowView: View {
     var proxy:GeometryProxy
     
     var body: some View {
-        AssetView(asset: asset)
+        AssetView(asset: asset, fileTypeIndicator: .bottomRight)
             .frame(width: proxy.size.width, height: (9 * proxy.size.width) / 16)
     }
 }
@@ -204,10 +225,10 @@ struct TwoItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0])
+            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
             
-            AssetView(asset: assets[1])
+            AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
             
         }
@@ -237,15 +258,15 @@ struct ThreeItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0])
+            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: column1, height: column2Height)
             
             
             VStack() {
-                AssetView(asset: assets[1])
+                AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
                 
-                AssetView(asset: assets[2])
+                AssetView(asset: assets[2], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
             }
             .frame(width: column2Width)
@@ -270,19 +291,19 @@ struct FourItemsAssetRowView: View {
     
     var body: some View {
         HStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0])
+            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
             
             VStack() {
-                AssetView(asset: assets[1], corners: [.topLeft, .topRight])
+                AssetView(asset: assets[1], corners: [.topLeft, .topRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
                 
-                AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight])
+                AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
             }
             .frame(width: columnWidth, height: columnHeight)
             
-            AssetView(asset: assets[3])
+            AssetView(asset: assets[3], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
         }
         .frame(width: proxy.size.width, height: columnHeight)
@@ -333,7 +354,6 @@ struct MediaCapturedOrImportedActivityView: View {
             }
         }
         .onDisappear {
-            print("RELEASE ALL IMAGES!!!")
         }
         
     }
@@ -409,7 +429,6 @@ struct MediaSharedActivityView: View {
 
         }
         .onDisappear {
-            print("RELEASE ALL SHARED IMAGES!!!")
         }
         
     }

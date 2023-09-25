@@ -11,7 +11,7 @@ import LibProofMode
 import ZIPFoundation
 
 class ProofZipHelper {
-    static func createProofZip(assets: [CameraItem], addMedia: Bool) -> (URL, String)? {
+    static func createProofZip(assets: [CameraItem], addMedia: Bool) -> (URL, [String:String])? {
         let fileManager = FileManager.default
         let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
         let directoryUrl = urls[0]
@@ -24,12 +24,13 @@ class ProofZipHelper {
         if fileManager.fileExists(atPath: destinationURL.path) {
             // Zip exists
             print("Zip already exists, use that so we get same hash!")
-            return (destinationURL, fileName)
+            return (destinationURL, [:])
         } else {
             do {
                 let archive = Archive(url: destinationURL, accessMode: .create)
                 
                 var batchProof:[String] = []
+                var mediaFilenameToHashMap:[String:String] = [:]
                 
                 for mediaItem in assets {
                     if let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
@@ -57,6 +58,7 @@ class ProofZipHelper {
                     
                     // Send original image as well?
                     if addMedia, let data = mediaItem.data, data.count > 0 {
+                        mediaFilenameToHashMap[mediaItem.filenameOrDefault] = mediaItem.mediaItemHash
                         try archive?.addEntry(with: mediaItem.filenameOrDefault, type: .file, uncompressedSize: Int64(data.count), modificationDate: mediaItem.modifiedDate ?? Date(), permissions: nil, compressionMethod: .none, bufferSize: data.count, progress: nil, provider: { (position: Int64, size: Int) in
                             return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                         })
@@ -87,7 +89,7 @@ class ProofZipHelper {
                         return data.subdata(in: Data.Index(position)..<(Int(position) + size))
                     })
                 }
-                return (destinationURL, fileName)
+                return (destinationURL, mediaFilenameToHashMap)
             } catch {
                 print("Failed to create zip:\(error)")
             }

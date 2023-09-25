@@ -21,7 +21,7 @@ struct C2PASignItemsView: View {
     @State var statusText: String = ""
     @State var showProgressView: Bool = true
     @State var sendMedia: Bool = true
-    var onSigningDone: ((URL) -> Void)
+    var onSigningDone: ((Any) -> Void)
     var onSigningFailed: (() -> Void)
     @State var uploadTask: AnyCancellable? = nil
     
@@ -63,55 +63,54 @@ struct C2PASignItemsView: View {
     }
     
     func sendToProofSign() {
-        operationText = "Sharing and verifying with ProofSign..."
+        operationText = "Signing data..."
         statusText = ""
         showProgressView = true
         
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .default).async {
             if let item = ProofZipHelper.createProofZip(assets: self.assets, addMedia: sendMedia),
-               let data = try? Data(contentsOf: item.0),
-               let proofSignEndpoint = URL(string: "https://proofsign.gpfs.link/upload")
-            {
+               let data = try? Data(contentsOf: item.0), let signedData = try? signC2pa(data: data) {
+                print("Got it", signedData.count)
                 DispatchQueue.main.async {
-                    statusText = "Uploading to ProofSign"
-                    let uploader = C2PAUploader()
-                    let uploadTask = uploader.uploadFile(data: data, at: item.0, with: item.1, mimeType: "application/zip", to: proofSignEndpoint) { signedZipUrl in
-                        
-                        // Save to hash directory
-                        if let archive = Archive(url: signedZipUrl, accessMode: .read) {
-                            for entry in archive {
-                                let mediaHash = String(entry.path.split(separator: ".")[0])
-                                if
-                                    let mediaItem = self.assets.first(where: { asset in
-                                        mediaHash == (asset.mediaItemHash ?? "")
-                                    }),
-                                    let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
-                                    let dest = proofFolder.appendingPathComponent("\(mediaHash).c2pa.jpg", conformingTo: UTType.jpeg)
+                    statusText = "Verifying"
+                    
+                    // Save to hash directory
+                    if let archive = Archive(data: signedData, accessMode: .read) {
+                        for entry in archive {
+                            if entry.path.hasPrefix("c2pa-") {
+                                let index = entry.path.index(entry.path.startIndex, offsetBy: 5) // Strip the c2pa- part
+                                let entryFilename = String(entry.path[index...])
+                                if let mediaHash = item.1[entryFilename],
+                                   let mediaItem = self.assets.first(where: { asset in
+                                       mediaHash == (asset.mediaItemHash ?? "")
+                                   }),
+                                   let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
+                                    let dest = proofFolder.appendingPathComponent(entry.path, conformingTo: UTType.jpeg)
                                     let _ = try? archive.extract(entry, to: dest, skipCRC32: true)
                                 }
                             }
                         }
-                        self.onSigningDone(signedZipUrl)
+                        
+                        // Try to save it
+                        let signedZipUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
+                            ProcessInfo.processInfo.globallyUniqueString).appendingPathExtension(".zip")
+                        do {
+                            try signedData.write(to: signedZipUrl)
+                            self.onSigningDone(signedZipUrl)
+                        } catch {
+                            self.onSigningDone(signedData)
+                        }
                     }
-                    self.uploadTask = uploadTask
-                        .sink(
-                            receiveCompletion: {
-                                self.uploadTask = nil
-                                self.showProgressView = false
-                                if case let .failure(error) = $0 {
-                                    print(error)
-                                    statusText = "There was a problem verifying or generating content credentials."
-                                    self.onSigningFailed()
-                                }
-                            },
-                            receiveValue: {
-                                // TODO - Progress here
-                                print("Upload progress", $0)
-                            })
+                    else {
+                        statusText = "There was a problem verifying or generating content credentials."
+                        self.showProgressView = false
+                        self.onSigningFailed()
+                    }
                 }
             } else {
                 DispatchQueue.main.async {
                     statusText = "There was a problem verifying or generating content credentials."
+                    self.showProgressView = false
                     self.onSigningFailed()
                 }
             }
