@@ -18,13 +18,13 @@ class ThumbnailManager {
     
     var pendingRequests: [String: PHImageRequestID] = [:]
     
-    func load(item: CameraItem, size: CGSize, loaded: @escaping (UIImage?) -> Void) {
+    func load(item: CameraItem, id: String, size: CGSize, loaded: @escaping (UIImage?) -> Void) {
         if let asset = item.asset {
-            let hash = item.mediaItemHash ?? "\(item.hash)"
-            let id = "\(hash)_\(size.width)x\(size.height)"
             pendingRequests[id] = imageManager.requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: nil) { image, properties in
                 self.pendingRequests.removeValue(forKey: id)
-                loaded(image)
+                if let image = image {
+                    loaded(image)
+                }
             }
         } else if let url = item.mediaUrl {
             if EnvironmentValues.gIsPreview {
@@ -45,16 +45,10 @@ class ThumbnailManager {
         }
     }
     
-    func unload(item: CameraItem) -> Void {
-        if item.asset != nil {
-            let hash = item.mediaItemHash ?? "\(item.hash)"
-            let openRequests = pendingRequests.filter { (key: String, value: PHImageRequestID) in
-                return key.starts(with: hash)
-            }
-            for reqest in openRequests {
-                imageManager.cancelImageRequest(reqest.value)
-                pendingRequests.removeValue(forKey: reqest.key)
-            }
+    func unload(item: CameraItem, id: String) -> Void {
+        if let openRequest = pendingRequests[id] {
+            imageManager.cancelImageRequest(openRequest)
+            pendingRequests.removeValue(forKey: id)
         }
     }
 }
@@ -93,6 +87,8 @@ struct AssetView: View {
     @Environment(\.onAssetLongTapped) var onAssetLongTapped: ((CameraItem) -> Void)?
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
     @Environment(\.thumbnailManager) var thumbnailManager: ThumbnailManager
+    
+    var id = UUID().uuidString
     
     @StateObject var asset: CameraItem
     
@@ -137,11 +133,6 @@ struct AssetView: View {
                 } else {
                     ZStack(alignment: .center) {
                         ProgressView()
-                            .onAppear {
-                                thumbnailManager.load(item: asset, size: gr.size) { image in
-                                    thumbnail = image
-                                }
-                            }
                     }
                     .frame(width: gr.size.width, height: gr.size.height)
                     .background(.gray)
@@ -191,8 +182,16 @@ struct AssetView: View {
                     .stroke(selectionVisualization == .border && isSelected ? .blue : .clear, lineWidth: 4)
                     .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
             }
+            .onAppear {
+                if thumbnail == nil {
+                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                        thumbnail = image
+                    }
+                }
+            }
             .onDisappear {
-                thumbnailManager.unload(item: asset)
+                thumbnailManager.unload(item: asset, id: id)
+                self.thumbnail = nil
             }
         }
     }
