@@ -1,6 +1,9 @@
 #!/bin/sh
 
-#rustup target add aarch64-apple-darwin
+#
+# This script will build the required rust language binding files (needed for C2PA signing) and create a framework out of them.
+#
+
 rustup target add aarch64-apple-ios
 rustup target add x86_64-apple-ios
 rustup target add aarch64-apple-ios-sim
@@ -13,7 +16,6 @@ NAME="c2pa_sign"
 STATIC_LIB_NAME="lib${NAME}.a"
 NEW_HEADER_DIR="bindings/include"
 
-#cargo build --target aarch64-apple-darwin --release
 cargo build --target aarch64-apple-ios --release
 cargo build --target x86_64-apple-ios --release
 cargo build --target aarch64-apple-ios-sim --release

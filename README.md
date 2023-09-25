@@ -2,7 +2,7 @@
 
 ## Manually Building 
 
-Note: to build, you need to grab the gomobile-iofs repo and build that for iOS, then place "Code.xcframework" in the /libraries folder.
+Note: to build, you need to have rust installed and first go into the /Rust folder and run build.sh, to build all required rust code bindings.
 
 ## Automated Builds
 
