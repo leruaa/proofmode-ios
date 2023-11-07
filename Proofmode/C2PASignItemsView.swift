@@ -69,7 +69,7 @@ struct C2PASignItemsView: View {
         
         DispatchQueue.global(qos: .default).async {
             if let item = ProofZipHelper.createProofZip(assets: self.assets, addMedia: sendMedia),
-               let data = try? Data(contentsOf: item.0), let signedData = try? signC2pa(data: data) {
+               let data = try? Data(contentsOf: item.0), let signedData = try? signC2paZip(zipData: data) {
                 print("Got it", signedData.count)
                 DispatchQueue.main.async {
                     statusText = "Verifying"

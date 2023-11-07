@@ -1017,7 +1017,7 @@
 				CODE_SIGN_ENTITLEMENTS = Proofmode/Proofmode.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
@@ -1056,7 +1056,7 @@
 				CODE_SIGN_ENTITLEMENTS = Proofmode/Proofmode.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEVELOPMENT_ASSET_PATHS = "\"Proofmode/Preview Content\"";
 				DEVELOPMENT_TEAM = QSU424W5UW;
 				ENABLE_BITCODE = NO;
