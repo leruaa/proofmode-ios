@@ -14,6 +14,20 @@ import LibProofMode
 import AppTrackingTransparency
 import CameraManager
 
+public extension ShapeStyle where Self == Color {
+    static var debug: Color {
+    #if DEBUG
+        return Color(
+            red: .random(in: 0...1),
+            green: .random(in: 0...1),
+            blue: .random(in: 0...1)
+        )
+    #else
+        return Color(.clear)
+    #endif
+    }
+}
+
 enum NavigationScreen {
     case home
     case media
@@ -120,7 +134,6 @@ struct ContentView: View {
     
     @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     var cameraItems = CameraItems(cameraItems: [])
-    
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
     
     var body: some View {
@@ -133,11 +146,15 @@ struct ContentView: View {
                 ZStack(alignment: .topLeading) {
                     GeometryReader { geo in
                         HStack(alignment: .top, spacing: 0) {
-                            activitiesView(geo: geo)
-                            if cameraAvailable {
-                                cameraView(geo: geo)
-                            }
+                                activitiesView
+                                    .frame(width: geo.size.width, height: geo.size.height)
+                                if cameraAvailable {
+                                    cameraView
+                                        .frame(width: geo.size.width, height: geo.size.height)
+                                }
                         }
+                        .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .if (cameraAvailable) { view in
                             view.modifier(DragGestureViewModifier(
                                 onUpdate: { val in
@@ -168,8 +185,6 @@ struct ContentView: View {
                             )
                             )
                         }
-                        .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .preferredColorScheme(self.showCamera ? .dark : .light)
                         .environment(\.onAssetTapped, { asset in
                             if self.selectedAssets.count > 0 {
@@ -197,7 +212,6 @@ struct ContentView: View {
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
             }
-            
             .environment(\.onNavigateToScreen, { screen in
                 navigationPath.append(screen)
             })
@@ -246,8 +260,8 @@ struct ContentView: View {
         }
     }
     
-    private func activitiesView(geo: GeometryProxy) -> some View {
-        return VStack {
+    private var activitiesView: some View {
+        VStack {
             HStack(alignment: .center) {
                 Spacer()
                 Button(action: { navigationPath.append(.more) }) {
@@ -267,14 +281,14 @@ struct ContentView: View {
             })
         }
         .background(.white)
-        .frame(width: geo.size.width, height: geo.size.height)
         .zIndex(0)
     }
     
-    private func cameraView(geo: GeometryProxy) -> some View {
+    private var cameraView: some View {
         return ZStack {
             CameraView(cameraManager: self.cameraManager,
                        cameraItems: self.cameraItems,
+                       showCamera: $showCamera,
                        onDone: { _ in
                 withAnimation {
                     showCamera = false
@@ -284,20 +298,18 @@ struct ContentView: View {
                     self.showCamera = false
                 }
             })
-            .frame(width: geo.size.width, height: geo.size.height)
             
             // This is just a small drag handle running along the left screen edge
             // so that screen swipes back to activity view will work smoothly.
             HStack {
                 ZStack {
                 }
-                .frame(width: 10, height: geo.size.height)
+                .frame(minWidth: 10, maxWidth: 10, minHeight: 0, maxHeight: .infinity)
                 .background(.black.opacity(0.01))
                 Spacer()
             }
-            .frame(width: geo.size.width, height: geo.size.height)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         }
-        .frame(width: geo.size.width, height: geo.size.height)
         .zIndex(1)
     }
     

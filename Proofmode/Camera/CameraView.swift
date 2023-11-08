@@ -19,6 +19,7 @@ open class OrientationFixedCameraManager: CameraManager {
 struct CameraView: View {
     @ObservedObject var cameraManager: CameraManagerObserver
     @ObservedObject var cameraItems: CameraItems
+    @Binding var showCamera: Bool
     var onDone: (([CameraItem]) -> Void)
     var onCancel: (() -> Void)
     
@@ -27,7 +28,7 @@ struct CameraView: View {
     var body: some View {
         ZStack(alignment: .top) {
             if cameraAuthStatus == .authorized {
-                CameraManagerView(cameraManager: cameraManager)
+                CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
                 CameraOverlayView(onItemCaptured: { cameraItem in
                     print("On item captured \(cameraItems.cameraItems.count)")
                     cameraItems.cameraItems.append(cameraItem)
@@ -90,10 +91,12 @@ struct CameraView: View {
 }
 
 struct CameraView_Previews: PreviewProvider {
+    @State static var showCamera: Bool = false
     static var previews: some View {
         CameraView(
             cameraManager: CameraManagerObserver(cameraManager: OrientationFixedCameraManager()),
-            cameraItems: CameraItems(cameraItems: [])
+            cameraItems: CameraItems(cameraItems: []),
+                                     showCamera: $showCamera
         )
         { items in
             
@@ -148,21 +151,33 @@ fileprivate class CameraViewController: UIViewController {
 
 struct CameraManagerView: UIViewControllerRepresentable {
     @ObservedObject var cameraManager: CameraManagerObserver
+    @Binding var showCamera: Bool
     
     func makeCoordinator() -> CameraManagerView.Coordinator {
         return Coordinator()
     }
     
     func makeUIViewController(context: UIViewControllerRepresentableContext<CameraManagerView>) -> UIViewController {
-        let viewController = CameraViewController(cameraManager: cameraManager.cameraManager)
-        cameraManager.cameraManager.addPreviewLayerToView(viewController.view)
-        return viewController
+        let uiViewController = CameraViewController(cameraManager: cameraManager.cameraManager)
+        return uiViewController
     }
     
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+        if showCamera {
+            if !context.coordinator.installed {
+                context.coordinator.installed = true
+                cameraManager.cameraManager.addLayerPreviewToView(uiViewController.view, newCameraOutputMode: cameraManager.cameraManager.cameraOutputMode, completion: {
+                    cameraManager.cameraManager.resumeCaptureSession()
+                })
+            }
+        } else if context.coordinator.installed {
+            context.coordinator.installed = false
+            cameraManager.cameraManager.stopCaptureSession()
+        }
     }
     
     class Coordinator: NSObject, UINavigationControllerDelegate {
+        var installed: Bool = false
     }
 }
 
