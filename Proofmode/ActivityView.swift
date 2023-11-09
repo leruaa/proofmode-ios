@@ -523,7 +523,7 @@ struct ActivitiesView : View {
             GeometryReader { geometry in
                 ScrollViewReader { scrollView in
                     ScrollView(.vertical, showsIndicators: false) {
-                        Spacer().id("topMarker")
+                        Spacer().id("topMarker").frame(height: 1)
                         
                             HStack(alignment: .center) {
                                 Text("Activity")
