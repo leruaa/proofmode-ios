@@ -31,7 +31,7 @@ struct CameraView: View {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
                 CameraOverlayView(onItemCaptured: { cameraItem in
                     print("On item captured \(cameraItems.cameraItems.count)")
-                    cameraItems.cameraItems.append(cameraItem)
+                    cameraItems.add(cameraItem)
                 }, cameraManager: cameraManager)
             } else {
                 GeometryReader { geo in
@@ -221,7 +221,9 @@ class CameraManagerObserver: ObservableObject {
     }
     
     public func update() {
-        self.objectWillChange.send()
+        DispatchQueue.main.async {
+            self.objectWillChange.send()
+        }
     }
 }
 

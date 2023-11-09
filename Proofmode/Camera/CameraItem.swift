@@ -233,10 +233,13 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
 
 class CameraItems: ObservableObject {
     @Published var cameraItems: [CameraItem]
-    private var cancellables = [AnyObject]()
     
     init(cameraItems:[CameraItem]) {
         self.cameraItems = cameraItems
+    }
+    
+    func add(_ cameraItem: CameraItem) {
+        self.cameraItems.append(cameraItem)
     }
 }
 
