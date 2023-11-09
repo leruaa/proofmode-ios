@@ -294,144 +294,137 @@ struct CameraOverlayView: View {
     @ObservedObject var cameraManager: CameraManagerObserver
     
     var body: some View {
-        GeometryReader { geoTop in
-            ZStack(alignment: .top) {
-                Color(.clear)
-                ZStack(alignment: .bottom) {
-                    Color.clear
-                    HStack(alignment: .center) {
-                        if self.cameraManager.cameraManager.cameraOutputMode == .stillImage {
-                            Button(action: {
-                                self.cameraManager.cameraManager.cameraOutputMode = .videoWithMic
-                                self.cameraManager.update()
-                            }) {
-                                Image("ic_cam_video")
-                                    .resizable()
-                                    .frame(width: 30, height: 30)
-                                    .tint(.white)
-                            }.padding(20)
-                            
-                        } else {
-                            Button(action: {
-                                self.cameraManager.cameraManager.cameraOutputMode = .stillImage
-                                self.cameraManager.update()
-                            }) {
-                                Image("ic_cam_photo")
-                                    .resizable()
-                                    .frame(width: 30, height: 30)
-                                    .tint(.white)
-                            }.padding(20).disabled(self.cameraManager.isRecording)
-                        }
-                        Spacer()
-                        if self.cameraManager.cameraManager.cameraOutputMode == .videoWithMic || self.cameraManager.cameraManager.cameraOutputMode == .videoOnly {
-                            if self.cameraManager.isRecording {
-                                Button(action: {
-                                    let uniqueImageId = Date.millisecondsNow()
-                                    self.cameraManager.startProcessing(uniqueImageId)
-                                    AudioServicesPlaySystemSound(1114)
-                                    self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
-                                        if let url = videoURL, error == nil {
-                                            let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
-                                                DispatchQueue.main.async {
-                                                    self.onItemCaptured(ci)
-                                                    self.cameraManager.endProcessing(uniqueImageId)
-                                                    self.cameraManager.update()
-                                                }
-                                            }
-                                        }
-                                    }
-                                    self.cameraManager.isRecording = false
-                                    self.cameraManager.update()
-                                }) {
-                                    ZStack(alignment: .center) {
-                                        RoundedRectangle(cornerRadius: 30)
-                                            .stroke(Color.white, lineWidth: 2)
-                                            .frame(width: 60, height: 60)
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .stroke(Color.clear, lineWidth: 0)
-                                            .background(.red).cornerRadius(4)
-                                            .frame(width: 28, height: 28)
-                                    }
-                                }
-                                
-                            } else {
-                                Button(action: {
-                                    self.cameraManager.cameraManager.startRecordingVideo()
-                                    self.cameraManager.isRecording = true
-                                    self.cameraManager.update()
-                                    AudioServicesPlaySystemSound(1113)
-                                }) {
-                                    ZStack(alignment: .center) {
-                                        RoundedRectangle(cornerRadius: 30)
-                                            .stroke(Color.white, lineWidth: 2)
-                                            .frame(width: 60, height: 60)
-                                        RoundedRectangle(cornerRadius: 24)
-                                            .stroke(Color.clear, lineWidth: 0)
-                                            .background(.red).cornerRadius(24)
-                                            .frame(width: 48, height: 48)
-                                    }
-                                }.frame(maxWidth: .infinity)
-                            }
-                        } else {
-                            Button(action: {
-                                let uniqueImageId = Date.millisecondsNow()
-                                self.cameraManager.startProcessing(uniqueImageId)
-                                self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
-                                    switch result {
-                                    case let .success(content):
-                                        DispatchQueue.global(qos: .userInitiated).async {
-                                            if let data = content.asData {
-                                                _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
-                                                    
-                                                    DispatchQueue.main.async {
-                                                        self.onItemCaptured(ci)
-                                                        self.cameraManager.endProcessing(uniqueImageId)
-                                                        self.cameraManager.update()
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        break
-                                    case .failure:
-                                        self.cameraManager.processingItems.remove(uniqueImageId)
-                                        self.cameraManager.update()
-                                        break
-                                    }
-                                }
-                                self.cameraManager.update()
-                            }) {
-                                ZStack(alignment: .center) {
-                                    RoundedRectangle(cornerRadius: 30)
-                                        .stroke(Color.white, lineWidth: 2)
-                                        .frame(width: 60, height: 60)
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .stroke(Color.clear, lineWidth: 0)
-                                        .background(.white).cornerRadius(20)
-                                        .frame(width: 40, height: 40)
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        Spacer()
+        VStack {
+            Spacer().allowsHitTesting(false)
+            HStack(alignment: .center) {
+                if self.cameraManager.cameraManager.cameraOutputMode == .stillImage {
+                    Button(action: {
+                        self.cameraManager.cameraManager.cameraOutputMode = .videoWithMic
+                        self.cameraManager.update()
+                    }) {
+                        Image("ic_cam_video")
+                            .resizable()
+                            .frame(width: 30, height: 30)
+                            .tint(.white)
+                    }.padding(20)
+                    
+                } else {
+                    Button(action: {
+                        self.cameraManager.cameraManager.cameraOutputMode = .stillImage
+                        self.cameraManager.update()
+                    }) {
+                        Image("ic_cam_photo")
+                            .resizable()
+                            .frame(width: 30, height: 30)
+                            .tint(.white)
+                    }.padding(20).disabled(self.cameraManager.isRecording)
+                }
+                Spacer()
+                if self.cameraManager.cameraManager.cameraOutputMode == .videoWithMic || self.cameraManager.cameraManager.cameraOutputMode == .videoOnly {
+                    if self.cameraManager.isRecording {
                         Button(action: {
-                            self.cameraManager.cameraManager.cameraDevice = self.cameraManager.cameraManager.cameraDevice == .front ? .back : .front
+                            let uniqueImageId = Date.millisecondsNow()
+                            self.cameraManager.startProcessing(uniqueImageId)
+                            AudioServicesPlaySystemSound(1114)
+                            self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
+                                if let url = videoURL, error == nil {
+                                    let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
+                                        DispatchQueue.main.async {
+                                            self.onItemCaptured(ci)
+                                            self.cameraManager.endProcessing(uniqueImageId)
+                                            self.cameraManager.update()
+                                        }
+                                    }
+                                }
+                            }
+                            self.cameraManager.isRecording = false
                             self.cameraManager.update()
                         }) {
-                            Image("ic_switch")
-                                .resizable()
-                                .frame(width: 30, height: 30)
-                                .tint(.white)
-                        }.padding(20).disabled(self.cameraManager.isRecording)
+                            ZStack(alignment: .center) {
+                                RoundedRectangle(cornerRadius: 30)
+                                    .stroke(Color.white, lineWidth: 2)
+                                    .frame(width: 60, height: 60)
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(Color.clear, lineWidth: 0)
+                                    .background(.red).cornerRadius(4)
+                                    .frame(width: 28, height: 28)
+                            }
+                        }
+                        
+                    } else {
+                        Button(action: {
+                            self.cameraManager.cameraManager.startRecordingVideo()
+                            self.cameraManager.isRecording = true
+                            self.cameraManager.update()
+                            AudioServicesPlaySystemSound(1113)
+                        }) {
+                            ZStack(alignment: .center) {
+                                RoundedRectangle(cornerRadius: 30)
+                                    .stroke(Color.white, lineWidth: 2)
+                                    .frame(width: 60, height: 60)
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(Color.clear, lineWidth: 0)
+                                    .background(.red).cornerRadius(24)
+                                    .frame(width: 48, height: 48)
+                            }
+                        }.frame(maxWidth: .infinity)
                     }
-                    .frame(width: nil, height: 100)
-                    .background(Color.black.opacity(0.2))
-                    .edgesIgnoringSafeArea([])
-                    
-                    
+                } else {
+                    Button(action: {
+                        let uniqueImageId = Date.millisecondsNow()
+                        self.cameraManager.startProcessing(uniqueImageId)
+                        self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
+                            switch result {
+                            case let .success(content):
+                                DispatchQueue.global(qos: .userInitiated).async {
+                                    if let data = content.asData {
+                                        _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                            
+                                            DispatchQueue.main.async {
+                                                self.onItemCaptured(ci)
+                                                self.cameraManager.endProcessing(uniqueImageId)
+                                                self.cameraManager.update()
+                                            }
+                                        }
+                                    }
+                                }
+                                break
+                            case .failure:
+                                self.cameraManager.processingItems.remove(uniqueImageId)
+                                self.cameraManager.update()
+                                break
+                            }
+                        }
+                        self.cameraManager.update()
+                    }) {
+                        ZStack(alignment: .center) {
+                            RoundedRectangle(cornerRadius: 30)
+                                .stroke(Color.white, lineWidth: 2)
+                                .frame(width: 60, height: 60)
+                            RoundedRectangle(cornerRadius: 20)
+                                .stroke(Color.clear, lineWidth: 0)
+                                .background(.white).cornerRadius(20)
+                                .frame(width: 40, height: 40)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-                .edgesIgnoringSafeArea([])
+                Spacer()
+                Button(action: {
+                    self.cameraManager.cameraManager.cameraDevice = self.cameraManager.cameraManager.cameraDevice == .front ? .back : .front
+                    self.cameraManager.update()
+                }) {
+                    Image("ic_switch")
+                        .resizable()
+                        .frame(width: 30, height: 30)
+                        .tint(.white)
+                }.padding(20).disabled(self.cameraManager.isRecording)
             }
+            .frame(width: nil, height: 100)
+            .background(Color.black.opacity(0.2))
+            .edgesIgnoringSafeArea([])
         }
+        .edgesIgnoringSafeArea([])
     }
 }
 
