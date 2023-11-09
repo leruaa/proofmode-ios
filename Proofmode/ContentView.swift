@@ -104,7 +104,7 @@ struct ContentView: View {
             if showCamera {
                 // Reset when shown
                 self.cameraItems.cameraItems = []
-                self.selectedAssets = []
+                clearSelectedAssets()
             }
         }
     }
@@ -133,6 +133,7 @@ struct ContentView: View {
     @State private var dragOffset: CGFloat = 0
     
     @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
+    
     var cameraItems = CameraItems(cameraItems: [])
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
     
@@ -222,7 +223,7 @@ struct ContentView: View {
             .environment(\.onBundleItems, onBundleItems)
             .environment(\.onC2PAShareItems, onC2PAShareItems)
             .environment(\.onImportMedia, {
-                selectedAssets = []
+                clearSelectedAssets()
                 self.showPhotoPicker = true
             })
             
@@ -234,7 +235,7 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showShareSheet, onDismiss: {
                 itemToShare = .shareNothing
-                selectedAssets = []
+                clearSelectedAssets()
             }) {
                 ShareSheetPopup(itemToShare: self.$itemToShare)
             }
@@ -320,6 +321,10 @@ struct ContentView: View {
             Activities.shared.addActivity(activity: activity)
             cameraItems.cameraItems = []
         }
+    }
+    
+    private func clearSelectedAssets() {
+        self.selectedAssets.removeAll()
     }
     
     private func toggleAssetSelected(_ asset: CameraItem) {
