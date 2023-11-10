@@ -57,10 +57,10 @@ struct SettingsView: View {
                     }
                     
                     HStack {
-                        SettingsTileView(imageName: "ic_phone", title: "Credentials", content: "Add Content Credentials (C2PA) to photos and videos", isSelected: self.$optionCredentials)
+                        SettingsTileView(imageName: "ic_user", title: "Credentials", content: "Add Content Credentials (C2PA) to photos and videos", isSelected: self.$optionCredentials)
                             .frame(width: geometry.size.width / 2, height: 200)
-                        SettingsTileView(imageName: "ic_network", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionAI)
-                            .disabled(self.settings.optionCredentials)
+                        SettingsTileView(imageName: "ic_flag", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionAI)
+                            .allowsHitTesting(self.settings.optionCredentials) // Not .disabled, that'll make the icon gray
                             .frame(width: geometry.size.width / 2, height: 200)
                     }
 
@@ -109,6 +109,7 @@ struct SettingsView: View {
                 selectAccountForCR()
             } else {
                 forgetAccountForCR()
+                settings.optionAI = UserDefaults.PREF_OPTION_AI_DEFAULT
             }
         }
         .alert(
