@@ -8,6 +8,7 @@
 import SwiftUI
 import AppTrackingTransparency
 import CoreLocation
+import AuthenticationServices
 
 struct SettingsView: View {
     @EnvironmentObject var settings: Settings
@@ -17,7 +18,10 @@ struct SettingsView: View {
     
     @State private var optionLocation: Bool = UserDefaults.PREF_OPTION_LOCATION_DEFAULT
     @State private var optionPhone: Bool = UserDefaults.PREF_OPTION_PHONE_DEFAULT
+    @State private var optionCredentials: Bool = UserDefaults.PREF_OPTION_CREDENTIALS_DEFAULT
 
+    @State private var accountPickerDelegate: AccountPickerDelegate? = nil
+    
     var body: some View {
         GeometryReader { geometry in
             ScrollView(.vertical, showsIndicators: false) {
@@ -51,6 +55,15 @@ struct SettingsView: View {
                         SettingsTileView(imageName: "ic_network", title: "Network", content: "Name of the network(s) you’re connected to", isSelected: self.$settings.optionNetwork)
                             .frame(width: geometry.size.width / 2, height: 200)
                     }
+                    
+                    HStack {
+                        SettingsTileView(imageName: "ic_phone", title: "Credentials", content: "Add Content Credentials (C2PA) to photos and videos", isSelected: self.$optionCredentials)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                        SettingsTileView(imageName: "ic_network", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionAI)
+                            .disabled(self.settings.optionCredentials)
+                            .frame(width: geometry.size.width / 2, height: 200)
+                    }
+
                 }
                 .frame(width: geometry.size.width, alignment: .top)
             }
@@ -61,6 +74,7 @@ struct SettingsView: View {
         .onAppear {
             self.optionLocation = settings.optionLocation
             self.optionPhone = settings.optionPhone
+            self.optionCredentials = settings.optionCredentials
         }
         .onChange(of: optionLocation) { newValue in
             if newValue {
@@ -87,6 +101,14 @@ struct SettingsView: View {
             }
             if newValue != settings.optionPhone {
                 settings.optionPhone = newValue
+            }
+        }
+        .onChange(of: optionCredentials) { newValue in
+            settings.optionCredentials = newValue
+            if newValue {
+                selectAccountForCR()
+            } else {
+                forgetAccountForCR()
             }
         }
         .alert(
@@ -127,6 +149,50 @@ struct SettingsView: View {
         } message: {
             Text("To enable this feature you need to allow app tracking access to the app in system settings.")
         }
+    }
+    
+    private func selectAccountForCR() {
+        let provider = ASAuthorizationAppleIDProvider()
+        if Settings.shared.credentialsPrimary != nil {
+            // Already set!
+            return
+        }
+        if accountPickerDelegate == nil {
+            accountPickerDelegate = AccountPickerDelegate(parent: self)
+        }
+        let request = provider.createRequest()
+        request.requestedScopes = [.fullName, .email]
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = accountPickerDelegate
+        controller.performRequests()
+    }
+    
+    private func forgetAccountForCR() {
+        Settings.shared.credentialsPrimary = nil
+    }
+}
+
+class AccountPickerDelegate: NSObject, ASAuthorizationControllerDelegate {
+    var parent: SettingsView?
+    init(parent: SettingsView) {
+        self.parent = parent
+    }
+    
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        switch authorization.credential {
+        case let appleIDCredential as ASAuthorizationAppleIDCredential:
+            let userIdentifier = appleIDCredential.user
+            let name = appleIDCredential.fullName
+            let _ = KeyChain.shared.set(val: userIdentifier, account: "userId")
+            Settings.shared.credentialsPrimary = String(describing: name) // TODO
+
+        default:
+            break
+        }
+    }
+    
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        Settings.shared.credentialsPrimary = nil
     }
 }
 

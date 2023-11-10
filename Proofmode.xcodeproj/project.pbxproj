@@ -25,6 +25,8 @@
 		9210219724BF149C006E597F /* MoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219624BF149C006E597F /* MoreView.swift */; };
 		9210219E24BFA218006E597F /* HowItWorksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9210219D24BFA217006E597F /* HowItWorksView.swift */; };
 		92334AC2298BC981001FB1BE /* OpenTimestampsNotarizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9274CADD28897E48005FE59D /* OpenTimestampsNotarizationProvider.swift */; };
+		9234509A2AFE74D8006FD9FB /* KeyChain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923450992AFE74D8006FD9FB /* KeyChain.swift */; };
+		9234509B2AFE74D8006FD9FB /* KeyChain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923450992AFE74D8006FD9FB /* KeyChain.swift */; };
 		923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 923D47B4289964F700310497 /* CoreBluetooth.framework */; };
 		923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923D47BC289AC03700310497 /* QrCodeImage.swift */; };
 		923E46CE29E03BC3008C1D60 /* DragOffsetViewModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 923E46CD29E03BC2008C1D60 /* DragOffsetViewModifier.swift */; };
@@ -157,6 +159,7 @@
 		9225881424C83B7C000B2B53 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9225881B24C87C16000B2B53 /* MediaWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaWatcher.swift; sourceTree = "<group>"; };
 		922D428F2AB45BE800C488BC /* librusttest.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = librusttest.a; path = Proofmode/Rust/librusttest.a; sourceTree = "<group>"; };
+		923450992AFE74D8006FD9FB /* KeyChain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyChain.swift; sourceTree = "<group>"; };
 		923D47B4289964F700310497 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
 		923D47BC289AC03700310497 /* QrCodeImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QrCodeImage.swift; sourceTree = "<group>"; };
 		923E46CD29E03BC2008C1D60 /* DragOffsetViewModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DragOffsetViewModifier.swift; sourceTree = "<group>"; };
@@ -385,6 +388,7 @@
 			children = (
 				92E51B5329CC9C4D004C522E /* Date+Proofmode+Shared.swift */,
 				924970252A0A558F00ACDFA2 /* EnvironmentValues+Proofmode+Shared.swift */,
+				923450992AFE74D8006FD9FB /* KeyChain.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -779,6 +783,7 @@
 				923E46CE29E03BC3008C1D60 /* DragOffsetViewModifier.swift in Sources */,
 				920201D629715E28003DE861 /* MediaWatcher.swift in Sources */,
 				9205589129D6EF7B00DA7922 /* EnvironmentValues+Proofmode.swift in Sources */,
+				9234509A2AFE74D8006FD9FB /* KeyChain.swift in Sources */,
 				920201D829715FCF003DE861 /* DeviceCheckNotarizationProvider.swift in Sources */,
 				928FF4FC29D5DA050097DA20 /* BundleItemsView.swift in Sources */,
 				920201D729715FCA003DE861 /* OpenTimestampsNotarizationProvider.swift in Sources */,
@@ -827,6 +832,7 @@
 				924970202A0A4B8000ACDFA2 /* ShareViewController.swift in Sources */,
 				924970212A0A549000ACDFA2 /* Activities.swift in Sources */,
 				9296FA2A29700EA200F268EE /* Styles.swift in Sources */,
+				9234509B2AFE74D8006FD9FB /* KeyChain.swift in Sources */,
 				924970222A0A54C000ACDFA2 /* CameraItem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

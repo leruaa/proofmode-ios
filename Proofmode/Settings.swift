@@ -10,6 +10,7 @@ import Photos
 import DeviceCheck
 import LibProofMode
 import AppTrackingTransparency
+import AuthenticationServices
 
 class Settings: ObservableObject {
     static let shared = Settings()
@@ -70,6 +71,35 @@ class Settings: ObservableObject {
     @Published var appIntegrityKey: String? = Settings.defaults.string(forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) {
         didSet { Settings.defaults.set(self.appIntegrityKey, forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) }
     }
+    @Published var optionCredentials: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_CREDENTIALS, defaultValue: UserDefaults.PREF_OPTION_CREDENTIALS_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionCredentials, forKey: UserDefaults.PREF_OPTION_CREDENTIALS) }
+    }
+    @Published var optionAI: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_AI, defaultValue: UserDefaults.PREF_OPTION_AI_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionAI, forKey: UserDefaults.PREF_OPTION_AI) }
+    }
+    var credentialsPrimary: String? {
+        get {
+            var prefCredsPrimary: String? = nil
+            if let userAccountId = KeyChain.shared.get(account: "userId") {
+                let provider = ASAuthorizationAppleIDProvider()
+                provider.getCredentialState(forUserID: userAccountId) { credentialState, error in
+                    switch credentialState {
+                    case .authorized:
+                        prefCredsPrimary = KeyChain.shared.get(account: "prefCredsPrimary")
+                    default: break
+                    }
+                }
+            }
+            return prefCredsPrimary
+        }
+        set {
+            let _ = KeyChain.shared.set(val: newValue, account: "prefCredsPrimary")
+            if newValue == nil {
+                // Removed. Remove the userId as well.
+                let _ = KeyChain.shared.delete(account: "userId")
+            }
+        }
+    }
 
     // Initialization
     private init() {
@@ -123,12 +153,16 @@ extension UserDefaults {
     static let PREF_OPTION_PHONE = "trackDeviceId"
     static let PREF_OPTION_NETWORK = "trackMobileNetwork"
     static let PREF_APP_INTEGRITY_KEY = "appIntegrityKey"
+    static let PREF_OPTION_CREDENTIALS = "addCR"
+    static let PREF_OPTION_AI = "blockAI"
     
     static let PREF_OPTION_NOTARY_DEFAULT = true
     static let PREF_OPTION_LOCATION_DEFAULT = false
     static let PREF_OPTION_PHONE_DEFAULT = true
     static let PREF_OPTION_NETWORK_DEFAULT = true
-    
+    static let PREF_OPTION_CREDENTIALS_DEFAULT = true
+    static let PREF_OPTION_AI_DEFAULT = true
+
     func boolWithDefault(_ key:String, defaultValue:Bool) -> Bool {
         if object(forKey: key) == nil {
             return defaultValue
