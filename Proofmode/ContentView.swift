@@ -91,6 +91,133 @@ struct NavigationContainer<Content: View>: View {
     }
 }
 
+struct MainView: View {
+    @Environment(\.onNavigateToScreen) private var onNavigateToScreen
+    @State var geo:GeometryProxy
+    @State private var dragOffset: CGFloat = 0
+    @Binding var showCamera:Bool
+    @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
+    
+    let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if showCamera && dragOffset == 1 {
+                Color.clear
+                    .frame(width: geo.size.width, height: geo.size.height)
+            } else {
+                activitiesView
+                    .frame(width: geo.size.width, height: geo.size.height)
+
+            }
+            if cameraAvailable {
+                cameraView
+                    .frame(width: geo.size.width, height: geo.size.height)
+            }
+        }
+        .frame(width: (cameraAvailable ? 2 : 1) * geo.size.width, height: geo.size.height)
+        .offset(x: -geo.size.width * dragOffset)
+        .if (cameraAvailable) { view in
+            view.modifier(DragGestureViewModifier(
+                onUpdate: { val in
+                    let offset = val.translation.width / geo.size.width
+                    dragOffset = max(0, min(1, (showCamera ? 1 : 0) - offset))
+                },
+                onEnd: { maybeVal in
+                    if let val = maybeVal, val.translation.width < -50, !showCamera {
+                        showCamera = true
+                    } else if let val = maybeVal, val.translation.width > 50, showCamera {
+                        showCamera = false
+                    } else {
+                        withAnimation(.spring()) {
+                            dragOffset = 0
+                        }
+                    }
+                }
+            )
+            )
+        }
+        .onChange(of: showCamera) { show in
+            if !show, self.cameraManager.processingItems.isEmpty {
+                saveCameraItems()
+            } else if show {
+                cameraManager.clear()
+            }
+            withAnimation {
+                dragOffset = show ? 1 : 0
+            }
+        }
+        .onChange(of: self.cameraManager.itemsBeingProcessed) { newValue in
+            if newValue == 0, !self.showCamera {
+                saveCameraItems()
+            }
+        }
+    }
+    
+    private var activitiesView: some View {
+        VStack {
+            HStack(alignment: .center) {
+                Spacer()
+                Button(action: { 
+                    onNavigateToScreen?(.more)
+                }) {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 32, height: 32)
+                        .foregroundColor(Color.black)
+                        .clipped()
+                }
+            }
+            .padding()
+            .frame(height: 50)
+            
+            ActivitiesView(onCameraButton: {
+                withAnimation {
+                    self.showCamera = true
+                }
+            })
+        }
+        .background(.white)
+        .zIndex(0)
+    }
+    
+    private var cameraView: some View {
+        return ZStack {
+            CameraView(cameraManager: self.cameraManager,
+                       showCamera: $showCamera,
+                       onDone: {
+                withAnimation {
+                    showCamera = false
+                }
+            }, onCancel: {
+                withAnimation {
+                    self.showCamera = false
+                }
+            })
+            
+            // This is just a small drag handle running along the left screen edge
+            // so that screen swipes back to activity view will work smoothly.
+            HStack {
+                ZStack {
+                }
+                .frame(minWidth: 10, maxWidth: 10, minHeight: 0, maxHeight: .infinity)
+                .background(.black.opacity(0.01))
+                Spacer()
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        }
+        .zIndex(1)
+    }
+    
+    private func saveCameraItems() {
+        if cameraManager.cameraItems.count > 0 {
+            // Save to activity log
+            let activity = Activity(type: .mediaCaptured(items: cameraManager.cameraItems), startTime: Date.now)
+            Activities.shared.addActivity(activity: activity)
+            cameraManager.clear()
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject<MediaItemCollection> var mediaItems: MediaItemCollection
     @EnvironmentObject var settings: Settings
@@ -103,7 +230,6 @@ struct ContentView: View {
         didSet {
             if showCamera {
                 // Reset when shown
-                self.cameraItems.cameraItems = []
                 clearSelectedAssets()
             }
         }
@@ -130,12 +256,6 @@ struct ContentView: View {
     @State var importInfoPending: ImportInfo = .nothing
     @State var selectedAsset: CameraItem? = nil
     @State var selectedAssets: [CameraItem] = []
-    @State private var dragOffset: CGFloat = 0
-    
-    @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
-    
-    var cameraItems = CameraItems(cameraItems: [])
-    let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
     
     var body: some View {
         if !self.settings.onboarded {
@@ -144,75 +264,34 @@ struct ContentView: View {
             }
         } else {
             NavigationContainer {
-                ZStack(alignment: .topLeading) {
                     GeometryReader { geo in
-                        HStack(alignment: .top, spacing: 0) {
-                                activitiesView
-                                    .frame(width: geo.size.width, height: geo.size.height)
-                                if cameraAvailable {
-                                    cameraView
-                                        .frame(width: geo.size.width, height: geo.size.height)
+                        MainView(geo: geo, showCamera: $showCamera)
+                            .preferredColorScheme(self.showCamera ? .dark : .light)
+                            .environment(\.onAssetTapped, { asset in
+                                if self.selectedAssets.count > 0 {
+                                    self.toggleAssetSelected(asset)
+                                } else {
+                                    self.selectedAsset = asset
+                                    self.navigationPath.append(.media)
                                 }
-                        }
-                        .offset(x: dragOffset + (self.showCamera ? -geo.size.width : 0))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .if (cameraAvailable) { view in
-                            view.modifier(DragGestureViewModifier(
-                                onUpdate: { val in
-                                    dragOffset = val.translation.width
-                                    if showCamera {
-                                        dragOffset = max(0, dragOffset)
-                                    } else {
-                                        dragOffset = min(0, dragOffset)
-                                    }
-                                },
-                                onEnd: { maybeVal in
-                                    if dragOffset < -50 && !showCamera {
-                                        withAnimation {
-                                            dragOffset = 0
-                                            showCamera = true
-                                        }
-                                    } else if dragOffset > 50 && showCamera {
-                                        withAnimation {
-                                            dragOffset = 0
-                                            showCamera = false
-                                        }
-                                    } else {
-                                        withAnimation(.spring()) {
-                                            dragOffset = 0
-                                        }
-                                    }
-                                }
-                            )
-                            )
-                        }
-                        .preferredColorScheme(self.showCamera ? .dark : .light)
-                        .environment(\.onAssetTapped, { asset in
-                            if self.selectedAssets.count > 0 {
+                            })
+                            .environment(\.onAssetLongTapped, { asset in
                                 self.toggleAssetSelected(asset)
-                            } else {
-                                self.selectedAsset = asset
-                                self.navigationPath.append(.media)
-                            }
-                        })
-                        .environment(\.onAssetLongTapped, { asset in
-                            self.toggleAssetSelected(asset)
-                        })
-                        .environment(\.selectedAssets, self.selectedAssets)
-                        
-                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
-                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
-                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "More")
-                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "More")
-                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "More")
-                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "More")
+                            })
+                            .environment(\.selectedAssets, self.selectedAssets)
                     }
-                }
-                .navigationBarHidden(true)
-                .navigationBarTitle("")
-                .navigationTitle("")
-                .navigationBarTitleDisplayMode(.inline)
+                    .navigationBarHidden(true)
+                    .navigationBarTitle("")
+                    .navigationTitle("")
+                    .navigationBarTitleDisplayMode(.inline)
+                navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
+                navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
+                navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "More")
+                navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "More")
+                navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "More")
+                navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "More")
             }
+            .id("mainNavigation")
             .environment(\.onNavigateToScreen, { screen in
                 navigationPath.append(screen)
             })
@@ -241,85 +320,12 @@ struct ContentView: View {
             }
             
             .modifier(ImportErrorModifier(importInfo: self.$importInfo))
-
-            .onChange(of: showCamera) { show in
-                if !show, self.cameraManager.processingItems.isEmpty {
-                    saveCameraItems()
-                }
-            }
-            .onChange(of: self.cameraManager.itemsBeingProcessed) { newValue in
-                if newValue == 0, !self.showCamera {
-                    saveCameraItems()
-                }
-            }
         }
     }
     
     private func navigationScreen(screen: NavigationScreen, destination: some View, backButtonTitle: String) -> some View {
         NavigationLink(destination: destination.customBackButton(title: backButtonTitle), isActive: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: screen)) {
             EmptyView()
-        }
-    }
-    
-    private var activitiesView: some View {
-        VStack {
-            HStack(alignment: .center) {
-                Spacer()
-                Button(action: { navigationPath.append(.more) }) {
-                    Image(systemName: "ellipsis")
-                        .frame(width: 32, height: 32)
-                        .foregroundColor(Color.black)
-                        .clipped()
-                }
-            }
-            .padding()
-            .frame(height: 50)
-            
-            ActivitiesView(onCameraButton: {
-                withAnimation {
-                    self.showCamera = true
-                }
-            })
-        }
-        .background(.white)
-        .zIndex(0)
-    }
-    
-    private var cameraView: some View {
-        return ZStack {
-            CameraView(cameraManager: self.cameraManager,
-                       cameraItems: self.cameraItems,
-                       showCamera: $showCamera,
-                       onDone: { _ in
-                withAnimation {
-                    showCamera = false
-                }
-            }, onCancel: {
-                withAnimation {
-                    self.showCamera = false
-                }
-            })
-            
-            // This is just a small drag handle running along the left screen edge
-            // so that screen swipes back to activity view will work smoothly.
-            HStack {
-                ZStack {
-                }
-                .frame(minWidth: 10, maxWidth: 10, minHeight: 0, maxHeight: .infinity)
-                .background(.black.opacity(0.01))
-                Spacer()
-            }
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-        }
-        .zIndex(1)
-    }
-    
-    private func saveCameraItems() {
-        if cameraItems.cameraItems.count > 0 {
-            // Save to activity log
-            let activity = Activity(type: .mediaCaptured(items: cameraItems.cameraItems), startTime: Date.now)
-            Activities.shared.addActivity(activity: activity)
-            cameraItems.cameraItems = []
         }
     }
     

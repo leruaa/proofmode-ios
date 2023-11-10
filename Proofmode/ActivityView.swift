@@ -310,11 +310,10 @@ struct FourItemsAssetRowView: View {
 }
 
 struct MediaCapturedOrImportedActivityView: View {
-    @Environment(\.isPreview) var isPreview
-    
     @State var proxy:GeometryProxy
     @State var items: [CameraItem]
     @State var capturedItems: Bool = true
+    @State var layoutedRows: [CapturedAssetRow] = []
     
     var body: some View {
         VStack(spacing: 0) {
@@ -337,7 +336,7 @@ struct MediaCapturedOrImportedActivityView: View {
             }
 
             VStack(spacing: assetsGutterSize) {
-                let rows = layoutRows()
+                let rows = layoutedRows
                 ForEach((0..<rows.count), id: \.self) { index in
                     switch rows[index] {
                     case .oneItem(let asset):
@@ -352,14 +351,13 @@ struct MediaCapturedOrImportedActivityView: View {
                 }
             }
         }
-        .onDisappear {
+        .task(id: items) {
+            layoutedRows = layoutRows()
         }
-        
     }
     
     func layoutRows() -> [CapturedAssetRow] {
         var array = Array(self.items).withDeletedItemsRemoved()
-
         var rows: [CapturedAssetRow] = []
         while (array.count > 0) {
             if array.count >= 7 {
@@ -382,8 +380,6 @@ struct MediaCapturedOrImportedActivityView: View {
 }
 
 struct MediaSharedActivityView: View {
-    @Environment(\.isPreview) var isPreview
-    
     @State var proxy:GeometryProxy
     @State var items: [CameraItem]
     @State var fileName: String
@@ -434,8 +430,6 @@ struct MediaSharedActivityView: View {
 }
 
 struct PublicKeySharedActivityView: View {
-    @Environment(\.isPreview) var isPreview
-    
     @State var proxy:GeometryProxy
     @State var publicKey: String
     
@@ -501,7 +495,6 @@ struct ActivityDateView: View {
 }
 
 struct ActivitiesView : View {
-    @Environment(\.isPreview) var isPreview
     @Environment(\.onShareItem) var onShareItem
     @Environment(\.onSharePublicKey) var onSharePublicKey
     @Environment(\.onBundleItems) var onBundleItems
@@ -526,7 +519,7 @@ struct ActivitiesView : View {
                         Spacer().id("topMarker").frame(height: 1)
                         
                             HStack(alignment: .center) {
-                                Text("Activity")
+                                Text("Proof Log")
                                     .font(Font.largeTitle)
                                     .fontWeight(.bold)
                                     .foregroundColor(Color("colorDarkGray"))

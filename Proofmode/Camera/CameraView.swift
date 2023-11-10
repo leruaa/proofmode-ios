@@ -18,9 +18,8 @@ open class OrientationFixedCameraManager: CameraManager {
 
 struct CameraView: View {
     @ObservedObject var cameraManager: CameraManagerObserver
-    @ObservedObject var cameraItems: CameraItems
     @Binding var showCamera: Bool
-    var onDone: (([CameraItem]) -> Void)
+    var onDone: (() -> Void)
     var onCancel: (() -> Void)
     
     @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
@@ -30,8 +29,8 @@ struct CameraView: View {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
                 CameraOverlayView(onItemCaptured: { cameraItem in
-                    print("On item captured \(cameraItems.cameraItems.count)")
-                    cameraItems.add(cameraItem)
+                    print("On item captured \(cameraManager.cameraItems.count)")
+                    cameraManager.add(cameraItem)
                 }, cameraManager: cameraManager)
             } else {
                 GeometryReader { geo in
@@ -68,7 +67,7 @@ struct CameraView: View {
                         Spacer()
                     } else {
                         Button(action: {
-                            onDone(self.cameraItems.cameraItems)
+                            onDone()
                         }) {
                             Text("Done")
                         }.padding(20)
@@ -95,13 +94,10 @@ struct CameraView_Previews: PreviewProvider {
     static var previews: some View {
         CameraView(
             cameraManager: CameraManagerObserver(cameraManager: OrientationFixedCameraManager()),
-            cameraItems: CameraItems(cameraItems: []),
-                                     showCamera: $showCamera
+            showCamera: $showCamera
         )
-        { items in
-            
+        {
         } onCancel: {
-            
         }
 
     }
@@ -201,6 +197,7 @@ class CameraManagerObserver: ObservableObject {
     @Published var recordedDisplayTime: String? = nil
     var processingItems: Set<String> = []
     @Published var itemsBeingProcessed: Int = 0
+    @Published var cameraItems: [CameraItem] = []
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -224,6 +221,14 @@ class CameraManagerObserver: ObservableObject {
         DispatchQueue.main.async {
             self.objectWillChange.send()
         }
+    }
+    
+    public func add(_ cameraItem: CameraItem) {
+        self.cameraItems.append(cameraItem)
+    }
+    
+    public func clear() {
+        self.cameraItems.removeAll()
     }
 }
 
