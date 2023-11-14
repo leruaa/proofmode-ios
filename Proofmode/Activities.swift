@@ -181,7 +181,6 @@ class Activities: ObservableObject {
         } else {
             self.load()
         }
-        print("Loaded \(self.activities.count) activities")
     }
     
     func getDocumentsDirectory() -> URL {
@@ -206,35 +205,42 @@ class Activities: ObservableObject {
 //        }
         
         guard !loaded else { return }
-        do {
-            let url = getDocumentsDirectory().appendingPathComponent("activities.log")
-            let data = try String(contentsOf: url, encoding: .utf8)
-            var jsonObjects = data.components(separatedBy: .newlines)
-            let decoder = ActivitiesJSONDecoder()
-
-            // Try to read header
-            var fileVersion = 0
-            if let header = jsonObjects.first, let data = header.data(using: .utf8), let activityLogHeader = try? decoder.decode(ActivityLogHeader.self, from: data) {
-                fileVersion = activityLogHeader.version
-                jsonObjects = Array(jsonObjects.dropFirst(1))
-            }
-
-            if fileVersion != Activities.currentFileVersion {
-                print("Migration needed")
-            }
-            decoder.fileVersion = fileVersion
-            
-            jsonObjects.forEach { s in
-                if let data = s.data(using: .utf8) {
-                    if let activity = try? decoder.decode(Activity.self, from: data) {
-                        self.activities.append(activity)
+        
+        var activities:[Activity] = []
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let url = self.getDocumentsDirectory().appendingPathComponent("activities.log")
+                let data = try String(contentsOf: url, encoding: .utf8)
+                var jsonObjects = data.components(separatedBy: .newlines)
+                let decoder = ActivitiesJSONDecoder()
+                
+                // Try to read header
+                var fileVersion = 0
+                if let header = jsonObjects.first, let data = header.data(using: .utf8), let activityLogHeader = try? decoder.decode(ActivityLogHeader.self, from: data) {
+                    fileVersion = activityLogHeader.version
+                    jsonObjects = Array(jsonObjects.dropFirst(1))
+                }
+                
+                if fileVersion != Activities.currentFileVersion {
+                    print("Migration needed")
+                }
+                decoder.fileVersion = fileVersion
+                
+                jsonObjects.forEach { s in
+                    if let data = s.data(using: .utf8) {
+                        if let activity = try? decoder.decode(Activity.self, from: data) {
+                            activities.append(activity)
+                        }
                     }
                 }
+            } catch {}
+            DispatchQueue.main.async {
+                self.activities = activities
+                self.loaded = true
+                print("Loaded \(self.activities.count) activities")
+                self.objectWillChange.send()
             }
-            self.loaded = true
-        } catch {}
-        self.consolidate()
-        self.objectWillChange.send()
+        }
     }
     
     func saveActivity(activity: Activity) {
@@ -262,7 +268,7 @@ class Activities: ObservableObject {
     /**
      Consolidate activities by grouping together consecutive "capture" activities that are taken on the same day.
      */
-    func consolidate() {
+    private func consolidate(activities: [Activity]) -> [Activity] {
         var updatedActivities: [Activity] = []
         
         func isSameDay(date1: Date, date2: Date) -> Bool {
@@ -274,7 +280,7 @@ class Activities: ObservableObject {
             }
         }
         
-        self.activities.forEach { activity in
+        activities.forEach { activity in
             var updatedActivity = activity
             switch activity.type {
             case .mediaCaptured(let items):
@@ -285,6 +291,7 @@ class Activities: ObservableObject {
                             // Join them, but only if not from today (for today we keep items separated so you can easily find "photos you just captured".
                             if !activity.startTime.isFromLatestDay() {
                                 updatedActivity = Activity(type: .mediaCaptured(items: prevItems + items), startTime: activity.startTime)
+                                updatedActivity.id = activity.id
                                 let _ = updatedActivities.popLast()
                             }
                         }
@@ -297,7 +304,13 @@ class Activities: ObservableObject {
             }
             updatedActivities.append(updatedActivity)
         }
-        self.activities = updatedActivities
+        return updatedActivities
+    }
+    
+    var activitiesGroupedForDisplay: [Activity] {
+        get {
+            return self.consolidate(activities: self.activities)
+        }
     }
     
     func getAllCapturedAndImportedItems() -> [CameraItem] {

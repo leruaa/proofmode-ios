@@ -102,14 +102,9 @@ struct MainView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            if showCamera && dragOffset == 1 {
-                Color.clear
-                    .frame(width: geo.size.width, height: geo.size.height)
-            } else {
-                activitiesView
-                    .frame(width: geo.size.width, height: geo.size.height)
+            activitiesView
+                .frame(width: geo.size.width, height: geo.size.height)
 
-            }
             if cameraAvailable {
                 cameraView
                     .frame(width: geo.size.width, height: geo.size.height)

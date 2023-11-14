@@ -507,12 +507,13 @@ struct ActivitiesView : View {
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
     @Environment(\.onC2PAShareItems) var onC2PAShareItems
     
-    @ObservedObject private var activities: Activities = Activities.shared
+    @StateObject private var activitiesObject: Activities = Activities.shared
     
     @State var scrollToTop: Bool = false
     @State var selectionMode: Bool = false
     @State var showShareOptions: Bool = false
     @State var showC2PAWarning: Bool = false
+    @State var activities: [Activity] = []
     
     var onCameraButton: (() -> Void)?
     
@@ -543,12 +544,17 @@ struct ActivitiesView : View {
                                 }
                             }.frame(height: 50)
                         
-                        if activities.activities.count == 0 {
+                        if !activitiesObject.loaded {
+                            ZStack(alignment: .center) {
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle())
+                            }.frame(height: max(100, geometry.size.height - 50))
+                        } else if activities.count == 0 {
                             // Nothing yet, show intro view!
                             self.emptyActivitiesView(proxy: geometry)
                         } else {
                             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                                ForEach(activities.activities.reversed(), id: \.id) { item in
+                                ForEach(activities, id: \.id) { item in
                                     Section(header: ActivityDateView(date: item.startTime,
                                                                      menu: activityMenu(activity: item)))
                                     {
@@ -609,9 +615,6 @@ struct ActivitiesView : View {
 
         }
         .padding()
-        .onChange(of: activities.activities) { _ in
-            scrollToTop = true
-        }
         .onChange(of: selectedAssets) { selection in
             self.selectionMode = (selection.count > 0)
         }
@@ -636,6 +639,21 @@ struct ActivitiesView : View {
             Button("Cancel", role: .cancel) {
             }
         }
+        .onChange(of: activitiesObject.activities) { _ in
+            self.updateActivities()
+            scrollToTop = true
+        }
+        .onChange(of: activitiesObject.loaded) { _ in
+            self.updateActivities()
+        }
+        .onAppear {
+            self.updateActivities()
+        }
+    }
+    
+    private func updateActivities() {
+        self.activities.removeAll()
+        self.activities.append(contentsOf: activitiesObject.activitiesGroupedForDisplay.reversed())
     }
     
     private func emptyActivitiesView(proxy: GeometryProxy) -> some View {

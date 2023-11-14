@@ -18,8 +18,6 @@ struct SingleAssetView_Previews: PreviewProvider {
         let settings = Settings.shared
         settings.onboarded = true
         settings.isOn = true
-        let cameraItems = CameraItems(cameraItems: [])
-        
         return Group {
             SingleAssetView(vm: SingleAssetViewViewModel())
                 .previewLayout(.sizeThatFits)
