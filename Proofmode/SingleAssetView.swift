@@ -367,6 +367,11 @@ struct SingleAssetView: View {
     }
 }
 
+struct MetadataEntry: Identifiable, Equatable {
+    public var id: String
+    public var value: String
+}
+    
 struct AssetMetadataView: View {
     @Binding var asset: CameraItem?
     @State var proofData: [String: String]?
@@ -380,6 +385,25 @@ struct AssetMetadataView: View {
                     metaLocation()
                     metaDevice()
                     metaConnection()
+                    
+                    if let data: [MetadataEntry] = proofData?.map({ MetadataEntry(id: $0.key, value: $0.value ) }).sorted(by: { (left: MetadataEntry, right: MetadataEntry) in
+                        return left.id < right.id
+                    }) {
+                        ForEach(data) { entry in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.id)
+                                    .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.black)
+                                Text(entry.value)
+                                    .font(Font.custom(Font.bodyFont, size: 15))
+                                    .fontWeight(.regular)
+                                    .multilineTextAlignment(.leading)
+                                    .foregroundColor(.black)
+                                    .padding([.bottom], 4)
+                            }.padding([.top], 10)
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
