@@ -81,8 +81,11 @@ class OpenTimestampsNotarizationProvider : NSObject, NotarizationProvider, WKScr
     }
     
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "callbackSuccess", let dict = message.body as? [String:String], let hash = dict["hash"], let resultJson =  dict["result"] {
-            if let d = resultJson.data(using: .utf8),
+        if message.name == "callbackSuccess" {
+            if let dict = message.body as? [String:String],
+               let hash = dict["hash"],
+               let resultJson =  dict["result"],
+               let d = resultJson.data(using: .utf8),
                let o = try? JSONSerialization.jsonObject(with: d) as? [String:[Int]],
                let b = o["bytes"] {
                 let data = Data(b.map { inputInteger in
