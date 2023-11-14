@@ -106,10 +106,6 @@ struct AssetView: View {
         }
     }
     
-    func isGeneratingProof() -> Bool {
-        return asset.isGeneratingProof
-    }
-    
     var body: some View {
         let isSelected = selectedAssets.contains(where: { a in
             a.uniqueIdentifier == self.asset.uniqueIdentifier
@@ -132,7 +128,9 @@ struct AssetView: View {
                         .cornerRadius(cornerRadius, corners: self.corners)
                 } else {
                     ZStack(alignment: .center) {
-                        ProgressView()
+                        if !isSaving() {
+                            ProgressView()
+                        }
                     }
                     .frame(width: gr.size.width, height: gr.size.height)
                     .background(.gray)
@@ -159,7 +157,7 @@ struct AssetView: View {
                     }
                 }
                 
-                if isGeneratingProof() || isSaving() {
+                if asset.isGeneratingProof || isSaving() {
                     ZStack(alignment: .bottomTrailing) {
                         Color.clear
                         ProgressView()
@@ -183,7 +181,7 @@ struct AssetView: View {
                     .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
             }
             .onAppear {
-                if thumbnail == nil {
+                if thumbnail == nil, !isSaving() {
                     thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
                         thumbnail = image
                     }
@@ -192,6 +190,13 @@ struct AssetView: View {
             .onDisappear {
                 thumbnailManager.unload(item: asset, id: id)
                 self.thumbnail = nil
+            }
+            .onChange(of: isSaving()) { newValue in
+                if thumbnail == nil, !newValue {
+                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                        thumbnail = image
+                    }
+                }
             }
         }
     }

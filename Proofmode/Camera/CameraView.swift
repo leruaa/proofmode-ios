@@ -29,7 +29,6 @@ struct CameraView: View {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
                 CameraOverlayView(onItemCaptured: { cameraItem in
-                    print("On item captured \(cameraManager.cameraItems.count)")
                     cameraManager.add(cameraItem)
                 }, cameraManager: cameraManager)
             } else {
@@ -195,9 +194,10 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     @Published var recordedDisplayTime: String? = nil
-    var processingItems: Set<String> = []
-    @Published var itemsBeingProcessed: Int = 0
-    @Published var cameraItems: [CameraItem] = []
+    private var processingItems: Set<String> = []
+    @Published var itemsBeingProcessed: Bool = false
+    var cameraItems: Set<CameraItem> = []
+    private var cancellables = [AnyObject]()
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -209,12 +209,12 @@ class CameraManagerObserver: ObservableObject {
     
     public func startProcessing(_ id: String) {
         processingItems.insert(id)
-        self.itemsBeingProcessed = processingItems.count
+        self.updateItemsBeingProcessed()
     }
     
     public func endProcessing(_ id: String) {
         processingItems.remove(id)
-        self.itemsBeingProcessed = processingItems.count
+        self.updateItemsBeingProcessed()
     }
     
     public func update() {
@@ -223,8 +223,28 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     
+    private func updateItemsBeingProcessed() {
+        self.itemsBeingProcessed = (processingItems.count > 0) || cameraItems.contains(where: { ci in
+            switch ci.state {
+            case .initial:
+                return true
+            case .saving:
+                return true
+            default: return false
+            }
+        })
+    }
+    
     public func add(_ cameraItem: CameraItem) {
-        self.cameraItems.append(cameraItem)
+        self.cameraItems.insert(cameraItem)
+        let c = cameraItem.objectWillChange.sink(receiveValue: {
+            self.updateItemsBeingProcessed()
+        })
+        
+        // Important: You have to keep the returned value allocated,
+        // otherwise the sink subscription gets cancelled
+        self.cancellables.append(c)
+        self.update()
     }
     
     public func clear() {
@@ -333,13 +353,12 @@ struct CameraOverlayView: View {
                             AudioServicesPlaySystemSound(1114)
                             self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                 if let url = videoURL, error == nil {
-                                    let _ = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
+                                    let ci = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
                                         DispatchQueue.main.async {
-                                            self.onItemCaptured(ci)
                                             self.cameraManager.endProcessing(uniqueImageId)
-                                            self.cameraManager.update()
                                         }
                                     }
+                                    self.onItemCaptured(ci)
                                 }
                             }
                             self.cameraManager.isRecording = false
@@ -381,26 +400,20 @@ struct CameraOverlayView: View {
                         self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
                             switch result {
                             case let .success(content):
-                                DispatchQueue.global(qos: .userInitiated).async {
-                                    if let data = content.asData {
-                                        _ = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
-                                            
-                                            DispatchQueue.main.async {
-                                                self.onItemCaptured(ci)
-                                                self.cameraManager.endProcessing(uniqueImageId)
-                                                self.cameraManager.update()
-                                            }
+                                if let data = content.asData {
+                                    let ci = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                        DispatchQueue.main.async {
+                                            self.cameraManager.endProcessing(uniqueImageId)
                                         }
                                     }
+                                    self.onItemCaptured(ci)
                                 }
                                 break
                             case .failure:
-                                self.cameraManager.processingItems.remove(uniqueImageId)
-                                self.cameraManager.update()
+                                self.cameraManager.endProcessing(uniqueImageId)
                                 break
                             }
                         }
-                        self.cameraManager.update()
                     }) {
                         ZStack(alignment: .center) {
                             RoundedRectangle(cornerRadius: 30)

@@ -96,7 +96,7 @@ struct MainView: View {
     @State var geo:GeometryProxy
     @State private var dragOffset: CGFloat = 0
     @Binding var showCamera:Bool
-    @ObservedObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
+    @StateObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
 
@@ -138,7 +138,7 @@ struct MainView: View {
             )
         }
         .onChange(of: showCamera) { show in
-            if !show, self.cameraManager.processingItems.isEmpty {
+            if !show, !cameraManager.itemsBeingProcessed {
                 saveCameraItems()
             } else if show {
                 cameraManager.clear()
@@ -147,8 +147,8 @@ struct MainView: View {
                 dragOffset = show ? 1 : 0
             }
         }
-        .onChange(of: self.cameraManager.itemsBeingProcessed) { newValue in
-            if newValue == 0, !self.showCamera {
+        .onChange(of: self.cameraManager.itemsBeingProcessed) { _ in
+            if !cameraManager.itemsBeingProcessed, !self.showCamera {
                 saveCameraItems()
             }
         }
@@ -211,7 +211,9 @@ struct MainView: View {
     private func saveCameraItems() {
         if cameraManager.cameraItems.count > 0 {
             // Save to activity log
-            let activity = Activity(type: .mediaCaptured(items: cameraManager.cameraItems), startTime: Date.now)
+            let activity = Activity(type: .mediaCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
+                (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
+            })), startTime: Date.now)
             Activities.shared.addActivity(activity: activity)
             cameraManager.clear()
         }

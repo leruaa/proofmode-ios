@@ -68,7 +68,9 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            self.save(whenSaved)
+            DispatchQueue.global(qos: .utility).async {
+                self.save(whenSaved)
+            }
         }
     }
     
@@ -77,7 +79,9 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            self.save(whenSaved)
+            DispatchQueue.global(qos: .utility).async {
+                self.save(whenSaved)
+            }
         }
     }
 
@@ -174,8 +178,8 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     }
     
     private func saveToLibrary(_ whenSaved: ((CameraItem) -> Void)?) {
-        if let data = self.data, let image = UIImage(data: data) {
-            storeImage(image: image) { assetIdentifier in
+        if let data = self.data, self.mediaType?.utType == .image {
+            storeImage(data: data) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
                     self.calculateHash { _, _ in
@@ -206,11 +210,11 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
-    private func storeImage(image:UIImage,completion:@escaping (String?) -> Void){
+    private func storeImage(data:Data, completion:@escaping (String?) -> Void){
         var createdObject: PHObjectPlaceholder?
-        
         PHPhotoLibrary.shared().performChanges({
-            let request = PHAssetChangeRequest.creationRequestForAsset(from: image)
+            let request = PHAssetCreationRequest.forAsset()
+            request.addResource(with: .photo, data: data, options: nil)
             createdObject = request.placeholderForCreatedAsset
             self.localAssetIdentifier = createdObject?.localIdentifier
         }) { saved, error in
