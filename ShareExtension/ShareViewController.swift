@@ -30,7 +30,6 @@ class ShareViewController: UIViewController {
         let dispatchGroup = DispatchGroup()
                 
         var items: [CameraItem] = []
-        let millisecondsNow = Date.millisecondsNow()
         var index = 0
         for item in (extensionContext?.inputItems as? [NSExtensionItem] ?? []) {
             for itemProvider in item.attachments ?? [] {
@@ -38,7 +37,7 @@ class ShareViewController: UIViewController {
                     if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
                         index += 1
                         dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { [index = index] (url, error) in
+                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { (url, error) in
                             if let shareURL = url as? URL {
                                 items.append(CameraItem(nil, mediaUrl: shareURL, mediaType: type))
                             }
