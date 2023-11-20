@@ -353,12 +353,20 @@ struct CameraOverlayView: View {
                             AudioServicesPlaySystemSound(1114)
                             self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                 if let url = videoURL, error == nil {
-                                    let ci = CameraItem(nil, mediaUrl: url, mediaType: UTType.video, save: true){ ci in
+                                    DispatchQueue.global(qos: .utility).async {
+                                        let filename = "\(uniqueImageId).mp4"
+                                        let signedUrl = Settings.shared.optionCredentials ? C2PAHelper.shared.signCreatedUrl(url: url, filename: filename) : url
+                                        let ci = CameraItem(nil, mediaUrl: signedUrl, mediaType: UTType.video, save: true){ ci in
+                                            DispatchQueue.main.async {
+                                                try? FileManager.default.removeItem(at: url)
+                                                try? FileManager.default.removeItem(at: signedUrl)
+                                                self.cameraManager.endProcessing(uniqueImageId)
+                                            }
+                                        }
                                         DispatchQueue.main.async {
-                                            self.cameraManager.endProcessing(uniqueImageId)
+                                            self.onItemCaptured(ci)
                                         }
                                     }
-                                    self.onItemCaptured(ci)
                                 }
                             }
                             self.cameraManager.isRecording = false
@@ -401,12 +409,18 @@ struct CameraOverlayView: View {
                             switch result {
                             case let .success(content):
                                 if let data = content.asData {
-                                    let ci = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: true) { ci in
+                                    DispatchQueue.global(qos: .utility).async {
+                                        let filename = "\(uniqueImageId).jpg"
+                                        let signedData = Settings.shared.optionCredentials ? C2PAHelper.shared.signCreatedData(data: data, filename: filename) : data
+                                        let ci = CameraItem(nil, mediaData: signedData, mediaType: UTType.image, save: true) { ci in
+                                            DispatchQueue.main.async {
+                                                self.cameraManager.endProcessing(uniqueImageId)
+                                            }
+                                        }
                                         DispatchQueue.main.async {
-                                            self.cameraManager.endProcessing(uniqueImageId)
+                                            self.onItemCaptured(ci)
                                         }
                                     }
-                                    self.onItemCaptured(ci)
                                 }
                                 break
                             case .failure:

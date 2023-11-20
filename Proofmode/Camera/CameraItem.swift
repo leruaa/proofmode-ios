@@ -214,7 +214,10 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         var createdObject: PHObjectPlaceholder?
         PHPhotoLibrary.shared().performChanges({
             let request = PHAssetCreationRequest.forAsset()
-            request.addResource(with: .photo, data: data, options: nil)
+            let options = PHAssetResourceCreationOptions()
+            options.uniformTypeIdentifier = self.mediaType?.utType?.identifier
+            options.shouldMoveFile = true
+            request.addResource(with: .photo, data: data, options: options)
             createdObject = request.placeholderForCreatedAsset
             self.localAssetIdentifier = createdObject?.localIdentifier
         }) { saved, error in

@@ -59,7 +59,7 @@ struct SettingsView: View {
                     HStack {
                         SettingsTileView(imageName: "ic_user", title: "Credentials", content: "Add Content Credentials (C2PA) to photos and videos", isSelected: self.$optionCredentials)
                             .frame(width: geometry.size.width / 2, height: 200)
-                        SettingsTileView(imageName: "ic_flag", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionAI)
+                        SettingsTileView(imageName: "ic_flag", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionBlockAI)
                             .allowsHitTesting(self.settings.optionCredentials) // Not .disabled, that'll make the icon gray
                             .frame(width: geometry.size.width / 2, height: 200)
                     }
@@ -109,7 +109,7 @@ struct SettingsView: View {
                 selectAccountForCR()
             } else {
                 forgetAccountForCR()
-                settings.optionAI = UserDefaults.PREF_OPTION_AI_DEFAULT
+                settings.optionBlockAI = UserDefaults.PREF_OPTION_AI_DEFAULT
             }
         }
         .alert(
@@ -184,8 +184,14 @@ class AccountPickerDelegate: NSObject, ASAuthorizationControllerDelegate {
         case let appleIDCredential as ASAuthorizationAppleIDCredential:
             let userIdentifier = appleIDCredential.user
             let name = appleIDCredential.fullName
+            let email = appleIDCredential.email
+            var namePart = ""
+            if let name = name {
+                namePart = name.formatted()
+            }
+            let emailPart = email != nil ? (namePart.count > 0 ? " (\(email!)" : email!) : ""
             let _ = KeyChain.shared.set(val: userIdentifier, account: "userId")
-            Settings.shared.credentialsPrimary = String(describing: name) // TODO
+            Settings.shared.credentialsPrimary = namePart + emailPart
 
         default:
             break

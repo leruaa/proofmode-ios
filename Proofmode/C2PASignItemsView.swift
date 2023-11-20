@@ -63,58 +63,58 @@ struct C2PASignItemsView: View {
     }
     
     func sendToProofSign() {
-        operationText = "Signing data..."
-        statusText = ""
-        showProgressView = true
-        
-        DispatchQueue.global(qos: .default).async {
-            if let item = ProofZipHelper.createProofZip(assets: self.assets, addMedia: sendMedia),
-               let data = try? Data(contentsOf: item.0), let signedData = try? signC2paZip(zipData: data) {
-                print("Got it", signedData.count)
-                DispatchQueue.main.async {
-                    statusText = "Verifying"
-                    
-                    // Save to hash directory
-                    if let archive = Archive(data: signedData, accessMode: .read) {
-                        for entry in archive {
-                            if entry.path.hasPrefix("c2pa-") {
-                                let index = entry.path.index(entry.path.startIndex, offsetBy: 5) // Strip the c2pa- part
-                                let entryFilename = String(entry.path[index...])
-                                if let mediaHash = item.1[entryFilename],
-                                   let mediaItem = self.assets.first(where: { asset in
-                                       mediaHash == (asset.mediaItemHash ?? "")
-                                   }),
-                                   let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
-                                    let dest = proofFolder.appendingPathComponent(entry.path, conformingTo: UTType.jpeg)
-                                    let _ = try? archive.extract(entry, to: dest, skipCRC32: true)
-                                }
-                            }
-                        }
-                        
-                        // Try to save it
-                        let signedZipUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
-                            ProcessInfo.processInfo.globallyUniqueString).appendingPathExtension(".zip")
-                        do {
-                            try signedData.write(to: signedZipUrl)
-                            self.onSigningDone(signedZipUrl)
-                        } catch {
-                            self.onSigningDone(signedData)
-                        }
-                    }
-                    else {
-                        statusText = "There was a problem verifying or generating content credentials."
-                        self.showProgressView = false
-                        self.onSigningFailed()
-                    }
-                }
-            } else {
-                DispatchQueue.main.async {
-                    statusText = "There was a problem verifying or generating content credentials."
-                    self.showProgressView = false
-                    self.onSigningFailed()
-                }
-            }
-        }
+//        operationText = "Signing data..."
+//        statusText = ""
+//        showProgressView = true
+//        
+//        DispatchQueue.global(qos: .default).async {
+//            if let item = ProofZipHelper.createProofZip(assets: self.assets, addMedia: sendMedia),
+//               let data = try? Data(contentsOf: item.0), let signedData = try? signC2paZip(zipData: data) {
+//                print("Got it", signedData.count)
+//                DispatchQueue.main.async {
+//                    statusText = "Verifying"
+//                    
+//                    // Save to hash directory
+//                    if let archive = Archive(data: signedData, accessMode: .read) {
+//                        for entry in archive {
+//                            if entry.path.hasPrefix("c2pa-") {
+//                                let index = entry.path.index(entry.path.startIndex, offsetBy: 5) // Strip the c2pa- part
+//                                let entryFilename = String(entry.path[index...])
+//                                if let mediaHash = item.1[entryFilename],
+//                                   let mediaItem = self.assets.first(where: { asset in
+//                                       mediaHash == (asset.mediaItemHash ?? "")
+//                                   }),
+//                                   let proofFolder = Proof.shared.proofFolder(for: mediaItem) {
+//                                    let dest = proofFolder.appendingPathComponent(entry.path, conformingTo: UTType.jpeg)
+//                                    let _ = try? archive.extract(entry, to: dest, skipCRC32: true)
+//                                }
+//                            }
+//                        }
+//                        
+//                        // Try to save it
+//                        let signedZipUrl = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
+//                            ProcessInfo.processInfo.globallyUniqueString).appendingPathExtension(".zip")
+//                        do {
+//                            try signedData.write(to: signedZipUrl)
+//                            self.onSigningDone(signedZipUrl)
+//                        } catch {
+//                            self.onSigningDone(signedData)
+//                        }
+//                    }
+//                    else {
+//                        statusText = "There was a problem verifying or generating content credentials."
+//                        self.showProgressView = false
+//                        self.onSigningFailed()
+//                    }
+//                }
+//            } else {
+//                DispatchQueue.main.async {
+//                    statusText = "There was a problem verifying or generating content credentials."
+//                    self.showProgressView = false
+//                    self.onSigningFailed()
+//                }
+//            }
+//        }
     }
 }
 

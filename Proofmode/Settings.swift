@@ -74,13 +74,15 @@ class Settings: ObservableObject {
     @Published var optionCredentials: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_CREDENTIALS, defaultValue: UserDefaults.PREF_OPTION_CREDENTIALS_DEFAULT) {
         didSet { Settings.defaults.set(self.optionCredentials, forKey: UserDefaults.PREF_OPTION_CREDENTIALS) }
     }
-    @Published var optionAI: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_AI, defaultValue: UserDefaults.PREF_OPTION_AI_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionAI, forKey: UserDefaults.PREF_OPTION_AI) }
+    @Published var optionBlockAI: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_AI, defaultValue: UserDefaults.PREF_OPTION_AI_DEFAULT) {
+        didSet { Settings.defaults.set(self.optionBlockAI, forKey: UserDefaults.PREF_OPTION_AI) }
     }
     var credentialsPrimary: String? {
         get {
             var prefCredsPrimary: String? = nil
+            let group = DispatchGroup()
             if let userAccountId = KeyChain.shared.get(account: "userId") {
+                group.enter()
                 let provider = ASAuthorizationAppleIDProvider()
                 provider.getCredentialState(forUserID: userAccountId) { credentialState, error in
                     switch credentialState {
@@ -88,8 +90,10 @@ class Settings: ObservableObject {
                         prefCredsPrimary = KeyChain.shared.get(account: "prefCredsPrimary")
                     default: break
                     }
+                    group.leave()
                 }
             }
+            group.wait()
             return prefCredsPrimary
         }
         set {
