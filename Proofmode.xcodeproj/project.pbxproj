@@ -53,9 +53,9 @@
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
-		92A4A3F12B07A55D00A9BDEA /* SimpleC2PA in Frameworks */ = {isa = PBXBuildFile; productRef = 92A4A3F02B07A55D00A9BDEA /* SimpleC2PA */; };
 		92A4A3F32B07A6E900A9BDEA /* C2PAHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */; };
 		92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B2097229E991F9001FD5D8 /* BackButton.swift */; };
+		92C589A02B21C9FC00A7409A /* SimpleC2PA in Frameworks */ = {isa = PBXBuildFile; productRef = 92C5899F2B21C9FC00A7409A /* SimpleC2PA */; };
 		92CA21A22ABDD0B4002DDB47 /* VideoPlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92CA21A12ABDD0B4002DDB47 /* VideoPlayerViewModel.swift */; };
 		92E1E322297AEECD007C0BF9 /* CameraItemPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E1E321297AEECD007C0BF9 /* CameraItemPicker.swift */; };
 		92E42B5324C1954B007332E4 /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
@@ -235,8 +235,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				923D47B5289964F700310497 /* CoreBluetooth.framework in Frameworks */,
-				92A4A3F12B07A55D00A9BDEA /* SimpleC2PA in Frameworks */,
 				AD586347A0454AC85E40BAC6 /* Pods_Proofmode.framework in Frameworks */,
+				92C589A02B21C9FC00A7409A /* SimpleC2PA in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -494,7 +494,7 @@
 			);
 			name = Proofmode;
 			packageProductDependencies = (
-				92A4A3F02B07A55D00A9BDEA /* SimpleC2PA */,
+				92C5899F2B21C9FC00A7409A /* SimpleC2PA */,
 			);
 			productName = Proofmode;
 			productReference = 9210217B24BEFA7F006E597F /* Proofmode.app */;
@@ -593,7 +593,7 @@
 			);
 			mainGroup = 9210217224BEFA7F006E597F;
 			packageReferences = (
-				92A4A3EF2B07A55D00A9BDEA /* XCRemoteSwiftPackageReference "simple-c2pa-ios" */,
+				92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */,
 			);
 			productRefGroup = 9210217C24BEFA7F006E597F /* Products */;
 			projectDirPath = "";
@@ -1284,20 +1284,20 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		92A4A3EF2B07A55D00A9BDEA /* XCRemoteSwiftPackageReference "simple-c2pa-ios" */ = {
+		92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://gitlab.com/guardianproject/proofmode/simple-c2pa-ios/";
+			repositoryURL = "https://gitlab.com/guardianproject/proofmode/simple-c2pa.git";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.0.13;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		92A4A3F02B07A55D00A9BDEA /* SimpleC2PA */ = {
+		92C5899F2B21C9FC00A7409A /* SimpleC2PA */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 92A4A3EF2B07A55D00A9BDEA /* XCRemoteSwiftPackageReference "simple-c2pa-ios" */;
+			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */;
 			productName = SimpleC2PA;
 		};
 /* End XCSwiftPackageProductDependency section */

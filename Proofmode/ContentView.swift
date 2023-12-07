@@ -242,6 +242,7 @@ struct ContentView: View {
             DispatchQueue.main.async {
                 if case .shareNothing = itemToShare {
                     showShareSheet = false
+                    clearSelectedAssets()
                 } else {
                     showShareSheet = true
                 }
@@ -311,7 +312,6 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showShareSheet, onDismiss: {
                 itemToShare = .shareNothing
-                clearSelectedAssets()
             }) {
                 ShareSheetPopup(itemToShare: self.$itemToShare)
             }
@@ -520,10 +520,27 @@ struct PhotoPicker: UIViewControllerRepresentable {
                     let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [localAssetIdentifier], options: nil)
                     if fetchResult.count > 0 {
                         DispatchQueue.main.async {
-                            let item = CameraItem(asset: fetchResult.object(at: 0))
-                            items.append(item)
-                            item.calculateHash { _, _ in
-                                dispatchGroup.leave()
+                            let asset = fetchResult.object(at: 0)
+                            let item = CameraItem(asset: asset)
+                            item.withData { data in
+                                if let data = data {
+                                    let fileName = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "imported"
+                                    let fileExtension = PHAssetResource.assetResources(for: asset).first?.originalFilename.components(separatedBy: ".").last
+                                    let signedData = C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
+                                    let utType = UTType(PHAssetResource.assetResources(for: asset).first?.uniformTypeIdentifier ?? "image/heic")
+                                    if let mediaHash = Proof.shared.sha256(data: signedData),
+                                       let path = Proof.shared.proofFilePath(mediaItem: item, hash: mediaHash, fileExtension: (fileExtension != nil) ? String(fileExtension!) : "JPG", fileSuffix: "_c2pa") {
+                                        do {
+                                            try signedData.write(to: path, options: [.atomic])
+                                            let signedItem = CameraItem(mediaHash, mediaUrl: path, mediaType: utType, save: false, fileName: nil)
+                                            items.append(signedItem)
+                                        } catch {
+                                        }
+                                        dispatchGroup.leave()
+                                    } else {
+                                        dispatchGroup.leave()
+                                    }
+                                }
                             }
                         }
                         continue

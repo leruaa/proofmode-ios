@@ -1,12 +1,12 @@
 {
   "pins" : [
     {
-      "identity" : "simple-c2pa-ios",
+      "identity" : "simple-c2pa",
       "kind" : "remoteSourceControl",
-      "location" : "https://gitlab.com/guardianproject/proofmode/simple-c2pa-ios/",
+      "location" : "https://gitlab.com/guardianproject/proofmode/simple-c2pa.git",
       "state" : {
-        "branch" : "main",
-        "revision" : "72985b25f7b09c8e86595a2f729c67c40ac49400"
+        "revision" : "a1af80d07717778228d44f0cda97bc361bf84cab",
+        "version" : "0.0.13"
       }
     }
   ],

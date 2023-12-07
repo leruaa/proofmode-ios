@@ -2,7 +2,7 @@ PODS:
   - CameraManager (5.1.3)
   - DeviceKit (4.7.0)
   - LegacyUTType (0.1.0)
-  - LibProofMode (0.1.7):
+  - LibProofMode (0.1.8):
     - DeviceKit (~> 4.0)
     - LegacyUTType (~> 0.1)
     - ObjectivePGP (~> 0.99)
@@ -12,7 +12,7 @@ PODS:
 DEPENDENCIES:
   - CameraManager (~> 5.1)
   - DeviceKit (~> 4.0)
-  - LibProofMode (from `https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git`, commit `f996bcff`)
+  - LibProofMode (from `https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git`, commit `7b1404b1`)
   - ObjectivePGP (~> 0.99)
   - ZIPFoundation (~> 0.9)
 
@@ -26,22 +26,22 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   LibProofMode:
-    :commit: f996bcff
+    :commit: 7b1404b1
     :git: https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git
 
 CHECKOUT OPTIONS:
   LibProofMode:
-    :commit: f996bcff
+    :commit: 7b1404b1
     :git: https://gitlab.com/guardianproject/proofmode/libproofmode-ios.git
 
 SPEC CHECKSUMS:
   CameraManager: 73936a52093081ba5e44914e8120ab511360f5d4
   DeviceKit: c870c34f7c0e0ac4caa6f052e6efe7ef1472c5a1
   LegacyUTType: 827291c20ad7361a47ace7bcdd1652a607fe4108
-  LibProofMode: 4dd8bc3daad7636bce35512b6d0b50773fc8801e
+  LibProofMode: adac835d0a7de1c5acc7a3080b86920dd3c8549a
   ObjectivePGP: 4ecece797bebcd4129e888180bb401c1d3be13b7
   ZIPFoundation: 063163dc828bf699c5be160eb4f58f676322d94f
 
-PODFILE CHECKSUM: f04643c52752af78e8405deaf071bab7b7283695
+PODFILE CHECKSUM: 57897f03ba9511c1bdcd307163b9c08a7e802cb4
 
 COCOAPODS: 1.11.3
