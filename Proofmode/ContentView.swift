@@ -14,6 +14,10 @@ import LibProofMode
 import AppTrackingTransparency
 import CameraManager
 
+extension Notification.Name {
+    static let selectionClearedNotification = Notification.Name("SelectionClearedNotification")
+}
+
 public extension ShapeStyle where Self == Color {
     static var debug: Color {
     #if DEBUG
@@ -328,6 +332,7 @@ struct ContentView: View {
     
     private func clearSelectedAssets() {
         self.selectedAssets.removeAll()
+        NotificationCenter.default.post(name: Notification.Name.selectionClearedNotification, object: nil)
     }
     
     private func toggleAssetSelected(_ asset: CameraItem) {

@@ -323,7 +323,7 @@ class Activities: ObservableObject {
                 // We might have imported same media earlier, so filter so there is only one!
                 return partialResult + items.filter({ ci in
                     !partialResult.contains(where: { c in
-                        c.localAssetIdentifier == ci.localAssetIdentifier
+                        c.localAssetIdentifier != nil && c.localAssetIdentifier == ci.localAssetIdentifier
                     })
                 })
             case .mediaShared(items: _, fileName: _):

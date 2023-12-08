@@ -115,7 +115,15 @@ struct SingleAssetView: View {
                     HStack {
                         Spacer()
                         Button(action: {
-                            self.showShareOptions = true
+                            // For now, remove any options, always share the zip.
+                            //self.showShareOptions = true
+                            var assets = selectedAssets
+                            if selectedAssets.count == 0, let selectedAsset = selectedAsset {
+                                assets = [selectedAsset]
+                            }
+                            if assets.count > 0 {
+                                self.onBundleItems?(assets)
+                            }
                         }) {
                             Image(systemName: "square.and.arrow.up").resizable().scaledToFit().frame(width: 24, height: 24)
                         }
@@ -177,6 +185,9 @@ struct SingleAssetView: View {
         .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
         .navigationBarItems(trailing: navigationButtonRight())
         .navigationBarTitleDisplayMode(.automatic)
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.selectionClearedNotification)) { _ in
+            selectedAssets = []
+          }
     }
     
     private func itemId(_ index: Int) -> String {
