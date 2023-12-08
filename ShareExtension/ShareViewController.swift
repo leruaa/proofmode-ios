@@ -16,6 +16,10 @@ class ShareViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
+        let proof = Proof.shared
+        proof.defaultDocumentFolder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
+        ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+
         let model = ShareExtensionViewModel()
         model.statusOperation = "Initializing..."
         model.statusText = ""
@@ -37,9 +41,24 @@ class ShareViewController: UIViewController {
                     if itemProvider.hasItemConformingToTypeIdentifier(type.identifier) {
                         index += 1
                         dispatchGroup.enter()
-                        itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { (url, error) in
+                        itemProvider.loadItem(forTypeIdentifier: type.identifier, options: nil) { (url, error) in
                             if let shareURL = url as? URL {
-                                items.append(CameraItem(nil, mediaUrl: shareURL, mediaType: type))
+                                let fileName = shareURL.lastPathComponent
+                                let fileExtension = fileName.components(separatedBy: ".").last
+                                let signedUrl = C2PAHelper.shared.signUrl(url: shareURL, filename: fileName, isCapture: false)
+                                if 
+                                    let signedData = try? Data(contentsOf: signedUrl),
+                                    let mediaHash = Proof.shared.sha256(data: signedData),
+                                    let emptyUrl = URL(string: "about:empty"),
+                                    let path = Proof.shared.proofFilePath(mediaItem: MediaItem(mediaUrl: emptyUrl), hash: mediaHash, fileExtension: fileExtension ?? "JPG", fileSuffix: "_c2pa") {
+                                    do {
+                                        try signedData.write(to: path, options: [.atomic])
+                                        let signedItem = CameraItem(mediaHash, mediaUrl: path, mediaType: type, save: false, fileName: fileName)
+                                        items.append(signedItem)
+                                    } catch {
+                                    }
+                                }
+                                try? FileManager.default.removeItem(at: signedUrl)
                             }
                             dispatchGroup.leave()
                         }

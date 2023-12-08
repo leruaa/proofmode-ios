@@ -102,7 +102,7 @@ open class C2PAHelper: NSObject {
         let outputPath = inputPath.deletingPathExtension().deletingLastPathComponent().appendingPathComponent(inputPath.deletingPathExtension().lastPathComponent + "_c2pa", isDirectory: false).appendingPathExtension(inputPath.pathExtension)
         do {
             try? FileManager.default.removeItem(at: outputPath)
-            try FileManager.default.moveItem(at: url, to: inputPath)
+            try FileManager.default.copyItem(at: url, to: inputPath)
             if signFile(inputPath: inputPath, inputData: nil, outputPath: outputPath, isCapture: isCapture) {
                 return outputPath
             }

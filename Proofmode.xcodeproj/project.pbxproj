@@ -53,6 +53,8 @@
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
+		929E39692B232467003C7827 /* C2PAHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */; };
+		929E396D2B2325F9003C7827 /* SimpleC2PA in Frameworks */ = {isa = PBXBuildFile; productRef = 929E396C2B2325F9003C7827 /* SimpleC2PA */; };
 		92A4A3F32B07A6E900A9BDEA /* C2PAHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */; };
 		92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B2097229E991F9001FD5D8 /* BackButton.swift */; };
 		92C589A02B21C9FC00A7409A /* SimpleC2PA in Frameworks */ = {isa = PBXBuildFile; productRef = 92C5899F2B21C9FC00A7409A /* SimpleC2PA */; };
@@ -188,7 +190,7 @@
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		9296FA202970018300F268EE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = C2PAHelper.swift; path = C2PA/C2PAHelper.swift; sourceTree = "<group>"; };
+		92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = C2PAHelper.swift; sourceTree = "<group>"; };
 		92B2097229E991F9001FD5D8 /* BackButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackButton.swift; sourceTree = "<group>"; };
 		92CA219B2ABCEC26002DDB47 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
 		92CA219D2ABCECCF002DDB47 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
@@ -252,6 +254,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				929E396D2B2325F9003C7827 /* SimpleC2PA in Frameworks */,
 				3978FC656423373253538429 /* Pods_ShareExtension.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -345,7 +348,6 @@
 				92F8C69F2A8F5ACF00EBC2FE /* ProofZipHelper.swift */,
 				927401902A9F42990078E034 /* View+Proofmode.swift */,
 				92CA21A12ABDD0B4002DDB47 /* VideoPlayerViewModel.swift */,
-				92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */,
 			);
 			path = Proofmode;
 			sourceTree = "<group>";
@@ -388,6 +390,7 @@
 				92E51B5329CC9C4D004C522E /* Date+Proofmode+Shared.swift */,
 				924970252A0A558F00ACDFA2 /* EnvironmentValues+Proofmode+Shared.swift */,
 				923450992AFE74D8006FD9FB /* KeyChain.swift */,
+				92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -534,6 +537,9 @@
 			dependencies = (
 			);
 			name = ShareExtension;
+			packageProductDependencies = (
+				929E396C2B2325F9003C7827 /* SimpleC2PA */,
+			);
 			productName = ShareExtension;
 			productReference = 9296FA192970018300F268EE /* ShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -827,6 +833,7 @@
 				9245B4112970177E00F2707B /* Settings.swift in Sources */,
 				924970282A0A55DA00ACDFA2 /* Date+Proofmode+Shared.swift in Sources */,
 				924970202A0A4B8000ACDFA2 /* ShareViewController.swift in Sources */,
+				929E39692B232467003C7827 /* C2PAHelper.swift in Sources */,
 				924970212A0A549000ACDFA2 /* Activities.swift in Sources */,
 				9296FA2A29700EA200F268EE /* Styles.swift in Sources */,
 				9234509B2AFE74D8006FD9FB /* KeyChain.swift in Sources */,
@@ -1157,6 +1164,7 @@
 				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -1188,6 +1196,7 @@
 				MARKETING_VERSION = 2.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = org.witness.proofmode.ios.ShareExtension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -1295,6 +1304,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		929E396C2B2325F9003C7827 /* SimpleC2PA */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */;
+			productName = SimpleC2PA;
+		};
 		92C5899F2B21C9FC00A7409A /* SimpleC2PA */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */;
