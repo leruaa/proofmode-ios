@@ -166,7 +166,8 @@ class Activities: ObservableObject {
     
     @Published var loaded = false
     @Published var activities: [Activity] = []
-   
+    var lastModifiedDate: Date = Date.now
+    
     init() {
         if EnvironmentValues.gIsPreview {
             var items: [CameraItem] = []
@@ -178,8 +179,6 @@ class Activities: ObservableObject {
             }
             activities.append(Activity(type: .mediaCaptured(items: items), startTime: Date.now))
             //activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
-        } else {
-            self.load()
         }
     }
     
@@ -204,11 +203,14 @@ class Activities: ObservableObject {
 //            print(logData)
 //        }
         
-        guard !loaded else { return }
+        let lastModified = self.lastModified() ?? Date.now
+        guard !loaded || lastModified.distance(to: Date.now) > 0 else { return }
         
         var activities:[Activity] = []
         DispatchQueue.global(qos: .userInitiated).async {
             do {
+                self.lastModifiedDate = lastModified
+                
                 let url = self.getDocumentsDirectory().appendingPathComponent("activities.log")
                 let data = try String(contentsOf: url, encoding: .utf8)
                 var jsonObjects = data.components(separatedBy: .newlines)
@@ -253,6 +255,7 @@ class Activities: ObservableObject {
                     try (headerString + "\n").appendToFile(url: url)
                 }
                 try (encodedString + "\n").appendToFile(url: url)
+                self.lastModifiedDate = Date.now
             }
         } catch {
             print("Failed to log activity")
@@ -336,6 +339,16 @@ class Activities: ObservableObject {
             if case .deleted(_) = item.state { return false }
             else { return true }
         })
+    }
+    
+    private func lastModified() -> Date? {
+        let url = getDocumentsDirectory().appendingPathComponent("activities.log")
+        do {
+            let attr = try FileManager.default.attributesOfItem(atPath: url.path)
+            return attr[FileAttributeKey.modificationDate] as? Date
+        } catch {
+            return nil
+        }
     }
 }
 
