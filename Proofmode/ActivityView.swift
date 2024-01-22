@@ -460,16 +460,16 @@ struct ActivityView: View {
     var proxy:GeometryProxy
     
     var body: some View {
-        switch activity.type {
-        case .mediaCaptured(items: let items):
-            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: true)
-        case .mediaImported(items: let items):
-            MediaCapturedOrImportedActivityView(proxy: proxy, items: items, capturedItems: false)
-        case .mediaShared(items: let items, fileName: let fileName):
-            MediaSharedActivityView(proxy: proxy, items: items, fileName: fileName)
-        case .publicKeyShared(key: let publicKey):
-            PublicKeySharedActivityView(proxy: proxy, publicKey: publicKey)
+        if let captured = activity.type as? ActivityTypeCaptured {
+            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items, capturedItems: true))
+        } else if let imported = activity.type as? ActivityTypeImported {
+            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items, capturedItems: false))
+        } else if let shared = activity.type as? ActivityTypeShared {
+            return AnyView(MediaSharedActivityView(proxy: proxy, items: shared.items, fileName: shared.fileName))
+        } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
+            return AnyView(PublicKeySharedActivityView(proxy: proxy, publicKey: publicKeyShared.key))
         }
+        return AnyView(EmptyView())
     }
 }
 
@@ -666,40 +666,36 @@ struct ActivitiesView : View {
     }
     
     private func activityMenu(activity: Activity) -> AnyView? {
-        switch activity.type {
-            
-        case .mediaCaptured(items: let items), .mediaImported(items: let items):
-            let itemCount = items.withDeletedItemsRemoved().count
+        if let captured = activity.type as? ActivityTypeCaptured {
+            let itemCount = captured.items.withDeletedItemsRemoved().count
             if itemCount > 0 {
                 return AnyView(Menu {
                     Button("Share these \(itemCount) items", action: {
-                        self.onBundleItems?(items)
+                        self.onBundleItems?(captured.items)
                     })
                 } label: {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 })
             }
-
-        case .mediaShared(items: let items, fileName: let fileName):
-            let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
+        } else if let shared = activity.type as? ActivityTypeShared {
+            let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(shared.fileName)
             if url.exists {
                 return AnyView(Menu {
                     Button("Re-share", action: {
-                        self.onShareItem?(url, items)
+                        self.onShareItem?(url, shared.items)
                     })
                 } label: {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 })
             }
-
-        case .publicKeyShared(key: let publicKey):
-                return AnyView(Menu {
-                    Button("Re-share", action: {
-                        self.onSharePublicKey?(publicKey)
-                    })
-                } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+        } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
+            return AnyView(Menu {
+                Button("Re-share", action: {
+                    self.onSharePublicKey?(publicKeyShared.key)
                 })
+            } label: {
+                Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+            })
         }
         return nil
     }

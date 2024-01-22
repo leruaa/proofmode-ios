@@ -95,7 +95,7 @@ class ShareViewController: UIViewController {
                     model.showSpinner = false
 
                     // Save to activity log
-                    let activity = Activity(type: .mediaImported(items: items), startTime: Date.now)
+                    let activity = Activities.createActivity(type: ActivityTypeImported(items: items), startTime: Date.now)
                     Activities.shared.addActivity(activity: activity)
                     
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: DispatchWorkItem(block: {

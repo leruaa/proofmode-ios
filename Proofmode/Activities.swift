@@ -9,6 +9,7 @@ import SwiftUI
 import Foundation
 import LibProofMode
 import UniformTypeIdentifiers
+import CoreData
 
 struct ActivityLogHeader: Codable {
     var version: Int
@@ -32,12 +33,12 @@ struct ActivityLogHeader: Codable {
     }
 }
 
-struct Activity: Identifiable, Codable, Equatable {
+@objc
+final class Activity: NSManagedObject, Identifiable, Codable {
     
-    public var id: String
-    
-    var type: ActivityType
-    var startTime: Date
+    @NSManaged public var id: String
+    @NSManaged var type: ActivityType
+    @NSManaged var startTime: Date
     
     enum CodingKeys: String, CodingKey {
         case id, type, startTime
@@ -54,13 +55,31 @@ struct Activity: Identifiable, Codable, Equatable {
         try container.encode(startTime, forKey: CodingKeys.startTime)
     }
     
-    init(type: ActivityType, startTime: Date) {
-        self.id = UUID().uuidString
-        self.type = type
-        self.startTime = startTime
+    override private init(entity: NSEntityDescription, insertInto context: NSManagedObjectContext?) {
+      super.init(entity: entity, insertInto: context)
     }
     
-    init(from decoder: Decoder) throws {
+    init(context managedObjectContext: NSManagedObjectContext, type: ActivityType, startTime: Date) {
+        guard let entity = NSEntityDescription.entity(forEntityName: "Activity", in: managedObjectContext) else {
+            fatalError("Failed to decode Activity")
+        }
+
+        super.init(entity: entity, insertInto: managedObjectContext)
+        self.id = UUID().uuidString
+        self.startTime = startTime
+        self.type = type
+    }
+    
+    required init(from decoder: Decoder) throws {
+        
+        guard let managedObjectKey = CodingUserInfoKey(rawValue: "context"),
+              let managedObjectContext = decoder.userInfo[managedObjectKey] as? NSManagedObjectContext,
+              let entity = NSEntityDescription.entity(forEntityName: "Activity", in: managedObjectContext) else {
+            fatalError("Failed to decode Activity")
+        }
+
+        super.init(entity: entity, insertInto: managedObjectContext)
+        
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(String.self, forKey: CodingKeys.id)
         self.type = try container.decode(ActivityType.self, forKey: CodingKeys.type)
@@ -68,12 +87,8 @@ struct Activity: Identifiable, Codable, Equatable {
     }
 }
 
-enum ActivityType: Codable {
-    case mediaCaptured(items: [CameraItem])
-    case mediaImported(items: [CameraItem])
-    case mediaShared(items: [CameraItem], fileName: String)
-    case publicKeyShared(key: String)
-    
+@objc
+class ActivityType: NSObject, Codable {
     enum CodingKeys: String, CodingKey {
         case capture, mediaImport, mediaShare, publicKeyShare
     }
@@ -85,49 +100,119 @@ enum ActivityType: Codable {
     enum KeyShareCodingKeys: String, CodingKey {
         case publicKey
     }
+    
+    override init() {
+        super.init()
+    }
+    
+    required public init(from decoder: Decoder) throws {
+        throw ActivityError.failedToDecodeActivity
+    }
+    
+    public func encode(to encoder: Encoder) throws {
+        throw ActivityError.failedToDecodeActivity
+    }
+}
 
-    public init(from decoder: Decoder) throws {
+class ActivityTypeCaptured: ActivityType {
+    var items: [CameraItem]
+    
+    init(items: [CameraItem]) {
+        self.items = items
+        super.init()
+    }
+    
+    required public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         if let capturedItems = try? container.decode([CameraItem].self, forKey: CodingKeys.capture) {
-            self = .mediaCaptured(items: capturedItems)
-            return
-        }
-        if let importedItems = try? container.decode([CameraItem].self, forKey: CodingKeys.mediaImport) {
-            self = .mediaImported(items: importedItems)
-            return
-        }
-        if let shareContainer = try? container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare) {
-            let sharedItems = try shareContainer.decode([CameraItem].self, forKey: MediaShareCodingKeys.items)
-            let fileName = try shareContainer.decode(String.self, forKey: MediaShareCodingKeys.filename)
-            self = .mediaShared(items: sharedItems, fileName: fileName)
-            return
-        }
-        if let shareContainer = try? container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare) {
-            let publicKey = try shareContainer.decode(String.self, forKey: KeyShareCodingKeys.publicKey)
-            self = .publicKeyShared(key: publicKey)
+            self.items = capturedItems
+            super.init()
             return
         }
         throw ActivityError.failedToDecodeActivity
     }
     
-    public func encode(to encoder: Encoder) throws {
-        switch (self) {
-        case .mediaCaptured(items: let items):
+    override public func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items, forKey: CodingKeys.capture)
-        case .mediaImported(items: let items):
+    }
+}
+
+class ActivityTypeImported: ActivityType {
+    var items: [CameraItem]
+
+    init(items: [CameraItem]) {
+        self.items = items
+        super.init()
+    }
+
+    required public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let importedItems = try? container.decode([CameraItem].self, forKey: CodingKeys.mediaImport) {
+            self.items = importedItems
+            super.init()
+            return
+        }
+        throw ActivityError.failedToDecodeActivity
+    }
+    
+    override public func encode(to encoder: Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(items, forKey: CodingKeys.mediaImport)
-        case .mediaShared(items: let items, fileName: let fileName):
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            var shareContainer = container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare)
-            try shareContainer.encode(items, forKey: MediaShareCodingKeys.items)
-            try shareContainer.encode(fileName, forKey: MediaShareCodingKeys.filename)
-        case .publicKeyShared(key: let publicKey):
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            var shareContainer = container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare)
-            try shareContainer.encode(publicKey, forKey: KeyShareCodingKeys.publicKey)
+    }
+}
+
+class ActivityTypeShared: ActivityType {
+    var items: [CameraItem]
+    var fileName: String
+    
+    init(items: [CameraItem], fileName: String) {
+        self.items = items
+        self.fileName = fileName
+        super.init()
+    }
+    
+    required public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let shareContainer = try? container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare) {
+            self.items = try shareContainer.decode([CameraItem].self, forKey: MediaShareCodingKeys.items)
+            self.fileName = try shareContainer.decode(String.self, forKey: MediaShareCodingKeys.filename)
+            super.init()
+            return
         }
+        throw ActivityError.failedToDecodeActivity
+    }
+    
+    override public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        var shareContainer = container.nestedContainer(keyedBy: MediaShareCodingKeys.self, forKey: CodingKeys.mediaShare)
+        try shareContainer.encode(items, forKey: MediaShareCodingKeys.items)
+        try shareContainer.encode(fileName, forKey: MediaShareCodingKeys.filename)
+    }
+}
+
+class ActivityTypePublicKeyShared: ActivityType {
+    var key: String
+    
+    init(key: String) {
+        self.key = key
+        super.init()
+    }
+    
+    required public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let shareContainer = try? container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare) {
+            self.key = try shareContainer.decode(String.self, forKey: KeyShareCodingKeys.publicKey)
+            super.init()
+            return
+        }
+        throw ActivityError.failedToDecodeActivity
+    }
+    
+    override public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        var shareContainer = container.nestedContainer(keyedBy: KeyShareCodingKeys.self, forKey: CodingKeys.publicKeyShare)
+        try shareContainer.encode(key, forKey: KeyShareCodingKeys.publicKey)
     }
 }
 
@@ -163,6 +248,8 @@ class ActivitiesJSONDecoder: JSONDecoder {
 class Activities: ObservableObject {
     static let shared = Activities()
     static let currentFileVersion: Int = 1
+   
+    private var activityDataController = ActivityDataController()
     
     @Published var loaded = false
     @Published var activities: [Activity] = []
@@ -177,7 +264,7 @@ class Activities: ObservableObject {
             if let data = UIImage(named: "img_home-on")?.pngData() {
                 items.append(CameraItem(nil, mediaData: data, mediaType: UTType.image))
             }
-            activities.append(Activity(type: .mediaCaptured(items: items), startTime: Date.now))
+            activities.append(Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: Date.now))
             //activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
         }
     }
@@ -237,7 +324,7 @@ class Activities: ObservableObject {
                 }
             } catch {}
             DispatchQueue.main.async {
-                self.activities = activities
+                //self.activities = activities
                 self.loaded = true
                 print("Loaded \(self.activities.count) activities")
                 self.objectWillChange.send()
@@ -246,25 +333,36 @@ class Activities: ObservableObject {
     }
     
     func saveActivity(activity: Activity) {
-        do {
-            let encoder = JSONEncoder()
-            let encoded = try encoder.encode(activity)
-            if let encodedString = String(data: encoded, encoding: .utf8) {
-                let url = getDocumentsDirectory().appendingPathComponent("activities.log")
-                if !((try? url.checkResourceIsReachable()) ?? false), let headerEncoded = try? encoder.encode(ActivityLogHeader(version: Activities.currentFileVersion)), let headerString = String(data: headerEncoded, encoding: .utf8) {
-                    try (headerString + "\n").appendToFile(url: url)
-                }
-                try (encodedString + "\n").appendToFile(url: url)
-                self.lastModifiedDate = Date.now
-            }
-        } catch {
-            print("Failed to log activity")
-        }
+//        do {
+//            let encoder = JSONEncoder()
+//            let encoded = try encoder.encode(activity)
+//            if let encodedString = String(data: encoded, encoding: .utf8) {
+//                let url = getDocumentsDirectory().appendingPathComponent("activities.log")
+//                if !((try? url.checkResourceIsReachable()) ?? false), let headerEncoded = try? encoder.encode(ActivityLogHeader(version: Activities.currentFileVersion)), let headerString = String(data: headerEncoded, encoding: .utf8) {
+//                    try (headerString + "\n").appendToFile(url: url)
+//                }
+//                try (encodedString + "\n").appendToFile(url: url)
+//                self.lastModifiedDate = Date.now
+//            }
+//        } catch {
+//            print("Failed to log activity")
+//        }
+    }
+    
+    static func createActivity(type: ActivityType, startTime: Date) -> Activity {
+        return Activity(context: self.shared.activityDataController.container.viewContext, type: type, startTime: startTime)
     }
     
     func addActivity(activity: Activity) {
         self.saveActivity(activity: activity)
         self.activities.append(activity)
+        DispatchQueue.main.async {
+            do {
+                try self.activityDataController.container.viewContext.save()
+            } catch {
+                print(error)
+            }
+        }
     }
     
     
@@ -285,25 +383,19 @@ class Activities: ObservableObject {
         
         activities.forEach { activity in
             var updatedActivity = activity
-            switch activity.type {
-            case .mediaCaptured(let items):
+            if let mediaCaptured = activity.type as? ActivityTypeCaptured {
                 if let previous = updatedActivities.last {
-                    switch previous.type {
-                    case .mediaCaptured(let prevItems):
+                    if let previousCaptured = previous.type as? ActivityTypeCaptured {
                         if isSameDay(date1: activity.startTime, date2: previous.startTime) {
                             // Join them, but only if not from today (for today we keep items separated so you can easily find "photos you just captured".
                             if !activity.startTime.isFromLatestDay() {
-                                updatedActivity = Activity(type: .mediaCaptured(items: prevItems + items), startTime: activity.startTime)
+                                updatedActivity = Activity(context: self.activityDataController.container.viewContext, type: ActivityTypeCaptured(items: previousCaptured.items + mediaCaptured.items), startTime: activity.startTime)
                                 updatedActivity.id = activity.id
                                 let _ = updatedActivities.popLast()
                             }
                         }
-                        break
-                    default: break
                     }
                 }
-                break
-            default: break
             }
             updatedActivities.append(updatedActivity)
         }
@@ -319,20 +411,17 @@ class Activities: ObservableObject {
     func getAllCapturedAndImportedItems() -> [CameraItem] {
         // TODO - cache
         self.activities.reduce([], { partialResult, a in
-            switch a.type {
-            case .mediaCaptured(let items):
-                return partialResult + items
-            case .mediaImported(let items):
+            if let captured = a.type as? ActivityTypeCaptured {
+                return partialResult + captured.items
+            } else if let imported = a.type as? ActivityTypeImported {
                 // We might have imported same media earlier, so filter so there is only one!
-                return partialResult + items.filter({ ci in
+                return partialResult + imported.items.filter({ ci in
                     !partialResult.contains(where: { c in
                         c.localAssetIdentifier != nil && c.localAssetIdentifier == ci.localAssetIdentifier
                     })
                 })
-            case .mediaShared(items: _, fileName: _):
-                return partialResult
-            default: return partialResult
             }
+            return partialResult
         })
         // Remove deleted
         .filter({ item in

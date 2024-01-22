@@ -48,6 +48,10 @@
 		9274CAE028897FCB005FE59D /* opentimestamps.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 9274CADF28897FCB005FE59D /* opentimestamps.min.js */; };
 		927D0A94297FD316004EBB20 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A93297FD316004EBB20 /* CameraView.swift */; };
 		927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927D0A96297FEC0D004EBB20 /* CameraItem.swift */; };
+		928BCD522B234854003BDB69 /* ActivityDataModel.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 928BCD502B234854003BDB69 /* ActivityDataModel.xcdatamodeld */; };
+		928BCD532B234854003BDB69 /* ActivityDataModel.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 928BCD502B234854003BDB69 /* ActivityDataModel.xcdatamodeld */; };
+		928BCD552B2349DD003BDB69 /* ActivityDataValueTransformer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928BCD542B2349DD003BDB69 /* ActivityDataValueTransformer.swift */; };
+		928BCD562B2349DD003BDB69 /* ActivityDataValueTransformer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928BCD542B2349DD003BDB69 /* ActivityDataValueTransformer.swift */; };
 		928FF4FC29D5DA050097DA20 /* BundleItemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928FF4FB29D5DA040097DA20 /* BundleItemsView.swift */; };
 		9296885F29C8C340004F04FD /* SingleAssetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9296885E29C8C340004F04FD /* SingleAssetView.swift */; };
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
@@ -184,6 +188,8 @@
 		927D0A96297FEC0D004EBB20 /* CameraItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraItem.swift; sourceTree = "<group>"; };
 		92838AD229A8F29F00C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		92838AD329A8F2A000C30172 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/MainInterface.strings; sourceTree = "<group>"; };
+		928BCD512B234854003BDB69 /* ActivityDataModel.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = ActivityDataModel.xcdatamodel; sourceTree = "<group>"; };
+		928BCD542B2349DD003BDB69 /* ActivityDataValueTransformer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityDataValueTransformer.swift; sourceTree = "<group>"; };
 		928FF4FB29D5DA040097DA20 /* BundleItemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundleItemsView.swift; sourceTree = "<group>"; };
 		9296885E29C8C340004F04FD /* SingleAssetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleAssetView.swift; sourceTree = "<group>"; };
 		9296FA192970018300F268EE /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -391,6 +397,8 @@
 				924970252A0A558F00ACDFA2 /* EnvironmentValues+Proofmode+Shared.swift */,
 				923450992AFE74D8006FD9FB /* KeyChain.swift */,
 				92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */,
+				928BCD502B234854003BDB69 /* ActivityDataModel.xcdatamodeld */,
+				928BCD542B2349DD003BDB69 /* ActivityDataValueTransformer.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -779,6 +787,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				928BCD552B2349DD003BDB69 /* ActivityDataValueTransformer.swift in Sources */,
 				92E1E322297AEECD007C0BF9 /* CameraItemPicker.swift in Sources */,
 				9210217F24BEFA7F006E597F /* AppDelegate.swift in Sources */,
 				927D0A97297FEC0D004EBB20 /* CameraItem.swift in Sources */,
@@ -796,6 +805,7 @@
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */,
+				928BCD522B234854003BDB69 /* ActivityDataModel.xcdatamodeld in Sources */,
 				92E42B5324C1954B007332E4 /* Styles.swift in Sources */,
 				9210219724BF149C006E597F /* MoreView.swift in Sources */,
 				92E42B5724C1B212007332E4 /* DataLegendView.swift in Sources */,
@@ -828,6 +838,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				928BCD562B2349DD003BDB69 /* ActivityDataValueTransformer.swift in Sources */,
 				924970272A0A558F00ACDFA2 /* EnvironmentValues+Proofmode+Shared.swift in Sources */,
 				92334AC2298BC981001FB1BE /* OpenTimestampsNotarizationProvider.swift in Sources */,
 				9245B4112970177E00F2707B /* Settings.swift in Sources */,
@@ -836,6 +847,7 @@
 				929E39692B232467003C7827 /* C2PAHelper.swift in Sources */,
 				924970212A0A549000ACDFA2 /* Activities.swift in Sources */,
 				9296FA2A29700EA200F268EE /* Styles.swift in Sources */,
+				928BCD532B234854003BDB69 /* ActivityDataModel.xcdatamodeld in Sources */,
 				9234509B2AFE74D8006FD9FB /* KeyChain.swift in Sources */,
 				924970222A0A54C000ACDFA2 /* CameraItem.swift in Sources */,
 			);
@@ -1315,6 +1327,19 @@
 			productName = SimpleC2PA;
 		};
 /* End XCSwiftPackageProductDependency section */
+
+/* Begin XCVersionGroup section */
+		928BCD502B234854003BDB69 /* ActivityDataModel.xcdatamodeld */ = {
+			isa = XCVersionGroup;
+			children = (
+				928BCD512B234854003BDB69 /* ActivityDataModel.xcdatamodel */,
+			);
+			currentVersion = 928BCD512B234854003BDB69 /* ActivityDataModel.xcdatamodel */;
+			path = ActivityDataModel.xcdatamodeld;
+			sourceTree = "<group>";
+			versionGroupType = wrapper.xcdatamodel;
+		};
+/* End XCVersionGroup section */
 	};
 	rootObject = 9210217324BEFA7F006E597F /* Project object */;
 }

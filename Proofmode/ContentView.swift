@@ -97,6 +97,7 @@ struct NavigationContainer<Content: View>: View {
 
 struct MainView: View {
     @Environment(\.onNavigateToScreen) private var onNavigateToScreen
+    @Environment(\.managedObjectContext) private var moc
     @State var geo:GeometryProxy
     @State private var dragOffset: CGFloat = 0
     @Binding var showCamera:Bool
@@ -210,11 +211,13 @@ struct MainView: View {
     private func saveCameraItems() {
         if cameraManager.cameraItems.count > 0 {
             // Save to activity log
-            let activity = Activity(type: .mediaCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
-                (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
-            })), startTime: Date.now)
-            Activities.shared.addActivity(activity: activity)
-            cameraManager.clear()
+            DispatchQueue.main.async {
+                let activity = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
+                    (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
+                })), startTime: Date.now)
+                Activities.shared.addActivity(activity: activity)
+                cameraManager.clear()
+            }
         }
     }
 }
@@ -393,7 +396,7 @@ struct ContentView: View {
             }
             
             // Save to activity log
-            let activity = Activity(type: .mediaImported(items: items), startTime: Date.now)
+            let activity = Activities.createActivity(type: ActivityTypeImported(items: items), startTime: Date.now)
             Activities.shared.addActivity(activity: activity)
             break
         default:

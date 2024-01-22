@@ -23,11 +23,11 @@ struct ShareSheetPopup: View {
                 Text("").withDetents(fraction: 0.0) // Basically hide the "Bundling items" view
             } else if let url = url, url.exists {
                 Text("").withDetents(fraction: 0.0).onAppear {
-                    showSystemShareSheet(item: url, activityType: .mediaShared(items: assets, fileName: url.lastPathComponent))
+                    showSystemShareSheet(item: url, activityType: ActivityTypeShared(items: assets, fileName: url.lastPathComponent))
                 }
             } else {
                 BundleItemsView(onBundlingDone: { item, fileName in
-                    showSystemShareSheet(item: item, activityType: .mediaShared(items: assets, fileName: fileName), deleteFileOnCancel: true)
+                    showSystemShareSheet(item: item, activityType: ActivityTypeShared(items: assets, fileName: fileName), deleteFileOnCancel: true)
                 }, onBundlingFailed: {
                     // TODO - Close popup?
                 })
@@ -55,7 +55,7 @@ struct ShareSheetPopup: View {
             
         case .sharePublicKey(let item):
             Text("").withDetents(fraction: 0.0).onAppear {
-                showSystemShareSheet(item: item, activityType: .publicKeyShared(key: item))
+                showSystemShareSheet(item: item, activityType: ActivityTypePublicKeyShared(key: item))
             }
         }
     }
@@ -73,7 +73,7 @@ struct ShareSheetPopup: View {
         controller.completionWithItemsHandler = { chosenActivityType, success, returnedItems, error in
             if success, let activityType = activityType {
                 // Store the share activity to the log
-                let activity = Activity(type: activityType, startTime: Date.now)
+                let activity = Activities.createActivity(type: activityType, startTime: Date.now)
                 Activities.shared.addActivity(activity: activity)
             }
             else if !success, deleteFileOnCancel, let url = item as? URL, url.exists {
