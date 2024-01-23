@@ -510,13 +510,13 @@ struct ActivitiesView : View {
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
     @Environment(\.onC2PAShareItems) var onC2PAShareItems
     
-    @StateObject private var activitiesObject: Activities = Activities.shared
+    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)])
+    var activities: FetchedResults<Activity>
     
     @State var scrollToTop: Bool = false
     @State var selectionMode: Bool = false
     @State var showShareOptions: Bool = false
     @State var showC2PAWarning: Bool = false
-    @State var activities: [Activity] = []
     
     var onCameraButton: (() -> Void)?
     
@@ -547,7 +547,7 @@ struct ActivitiesView : View {
                                 }
                             }.frame(height: 50)
                         
-                        if !activitiesObject.loaded {
+                        if !Activities.shared.loaded {
                             ZStack(alignment: .center) {
                                 ProgressView()
                                     .progressViewStyle(CircularProgressViewStyle())
@@ -642,21 +642,23 @@ struct ActivitiesView : View {
             Button("Cancel", role: .cancel) {
             }
         }
-        .onChange(of: activitiesObject.activities) { _ in
-            self.updateActivities()
+        .task(id: activities.count) {
             scrollToTop = true
         }
-        .onChange(of: activitiesObject.loaded) { _ in
-            self.updateActivities()
-        }
-        .onAppear {
-            self.updateActivities()
-        }
+//        .onChange(of: Activities.shared.activities) { _ in
+//            self.updateActivities()
+//        }
+//        .onChange(of: Activities.shared.loaded) { _ in
+//            self.updateActivities()
+//        }
+//        .onAppear {
+//            self.updateActivities()
+//        }
     }
     
     private func updateActivities() {
-        self.activities.removeAll()
-        self.activities.append(contentsOf: activitiesObject.activitiesGroupedForDisplay.reversed())
+//        self.activities.removeAll()
+//        self.activities.append(contentsOf: activitiesObject.activitiesGroupedForDisplay.reversed())
     }
     
     private func emptyActivitiesView(proxy: GeometryProxy) -> some View {

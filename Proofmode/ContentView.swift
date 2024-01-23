@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 import LibProofMode
 import AppTrackingTransparency
 import CameraManager
+import CoreData
 
 extension Notification.Name {
     static let selectionClearedNotification = Notification.Name("SelectionClearedNotification")
@@ -105,10 +106,18 @@ struct MainView: View {
     
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
 
+    @State var childMoc: NSManagedObjectContext = {
+        let managedObjectContext = Activities.shared.container.viewContext
+        let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+        childContext.parent = managedObjectContext
+        return childContext
+    }()
+    
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             activitiesView
                 .frame(width: geo.size.width, height: geo.size.height)
+                .environment(\.managedObjectContext, childMoc)
 
             if cameraAvailable {
                 cameraView
@@ -138,8 +147,18 @@ struct MainView: View {
             )
         }
         .onChange(of: showCamera) { show in
-            if !show, !cameraManager.itemsBeingProcessed {
-                saveCameraItems()
+            if !show {
+                if !cameraManager.itemsBeingProcessed {
+                    saveCameraItems()
+                } else if cameraManager.cameraItems.count > 0 {
+                    // Insert temporary placeholder in UI, while
+                    // we sign and save and get the correct assets identifiers.
+                    DispatchQueue.main.async {
+                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
+                            (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
+                        })), startTime: Date.now, context: self.childMoc)
+                    }
+                }
             } else if show {
                 //cameraManager.clear()
             }
@@ -212,10 +231,9 @@ struct MainView: View {
         if cameraManager.cameraItems.count > 0 {
             // Save to activity log
             DispatchQueue.main.async {
-                let activity = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
+                let _ = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
                     (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
                 })), startTime: Date.now)
-                Activities.shared.addActivity(activity: activity)
                 cameraManager.clear()
             }
         }
@@ -396,8 +414,7 @@ struct ContentView: View {
             }
             
             // Save to activity log
-            let activity = Activities.createActivity(type: ActivityTypeImported(items: items), startTime: Date.now)
-            Activities.shared.addActivity(activity: activity)
+            let _ = Activities.createActivity(type: ActivityTypeImported(items: items), startTime: Date.now)
             break
         default:
             break

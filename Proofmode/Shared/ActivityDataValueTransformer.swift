@@ -7,43 +7,6 @@
 
 import CoreData
 
-class ActivityDataController: ObservableObject {
-    let container = NSPersistentContainer(name: "ActivityDataModel")
-
-    init() {
-        ActivityTypeTransformer.register()
-        
-        let documentsDirectory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
-             ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        
-        let storeURL = documentsDirectory.appendingPathComponent("proofmode2.sqlite")
-        let storeDescription = NSPersistentStoreDescription(url: storeURL)
-               
-        container.persistentStoreDescriptions = [storeDescription]
-        container.loadPersistentStores { description, error in
-            if let error = error {
-                print("Core Data failed to load: \(error.localizedDescription)")
-            }
-            
-            let managedObjectContext = self.container.viewContext
-            let fetchRequest = NSFetchRequest<Activity>(entityName: "Activity")
-            let sortDescriptor1 = NSSortDescriptor(key: "startTime", ascending: true)
-            fetchRequest.sortDescriptors = [sortDescriptor1]
-            DispatchQueue.main.async {
-                do {
-                    let activities: [Activity] = try managedObjectContext.fetch(fetchRequest)
-                    for activity in activities {
-                        print("ACT")
-                    }
-                    
-                } catch let error {
-                    print(error)
-                }
-            }
-        }
-    }
-}
-
 @objc(ActivityTypeTransformer)
 class ActivityTypeTransformer: ValueTransformer {
     override class func transformedValueClass() -> AnyClass {

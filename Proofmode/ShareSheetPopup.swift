@@ -73,8 +73,7 @@ struct ShareSheetPopup: View {
         controller.completionWithItemsHandler = { chosenActivityType, success, returnedItems, error in
             if success, let activityType = activityType {
                 // Store the share activity to the log
-                let activity = Activities.createActivity(type: activityType, startTime: Date.now)
-                Activities.shared.addActivity(activity: activity)
+                let _ = Activities.createActivity(type: activityType, startTime: Date.now)
             }
             else if !success, deleteFileOnCancel, let url = item as? URL, url.exists {
                 // Delete the zip file, it was never used
