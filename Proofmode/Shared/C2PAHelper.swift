@@ -81,7 +81,7 @@ open class C2PAHelper: NSObject {
         return (email: identity, emailDisplay: identity, pgpFingerprint: Proof.shared.publicKeyFingerprint(), nil)
     }
     
-    public func signData(data: Data, filename: String, isCapture: Bool) -> Data {
+    public func signData(data: Data, filename: String, isCapture: Bool) -> (URL?, Data?) {
         let tempDirectoryURL = FileManager.default.temporaryDirectory
         let imagePath = tempDirectoryURL.appendingPathComponent(filename)
         let outputPath = imagePath.deletingPathExtension().deletingLastPathComponent().appendingPathComponent(imagePath.deletingPathExtension().lastPathComponent + "_c2pa", isDirectory: false).appendingPathExtension(imagePath.pathExtension)
@@ -90,10 +90,10 @@ open class C2PAHelper: NSObject {
             try data.write(to: imagePath, options: [.atomic])
             if signFile(inputPath: imagePath, inputData: data, outputPath: outputPath, isCapture: isCapture) {
                 let output = try? Data(contentsOf: outputPath, options: [.uncached])
-                return output ?? data
+                return (outputPath, output ?? data)
             }
         } catch {}
-        return data
+        return (nil, data)
     }
 
     public func signUrl(url: URL, filename: String, isCapture: Bool) -> URL {
@@ -114,7 +114,7 @@ open class C2PAHelper: NSObject {
         guard let (_, userCert) = getCertificates() else { return false }
         let signingIdentity = C2PAHelper.shared.getSigningIdentity()
         do {
-            let fileData = try FileData(path: inputPath.path, bytes: inputData ?? Data(contentsOf: inputPath), fileName: inputPath.lastPathComponent)
+            let fileData = FileData(path: inputPath.path, bytes: inputData, fileName: inputPath.lastPathComponent)
             
             let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "ProofMode"
             let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""

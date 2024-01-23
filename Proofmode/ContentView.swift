@@ -140,7 +140,7 @@ struct MainView: View {
             if !show, !cameraManager.itemsBeingProcessed {
                 saveCameraItems()
             } else if show {
-                cameraManager.clear()
+                //cameraManager.clear()
             }
             withAnimation {
                 dragOffset = show ? 1 : 0
@@ -531,9 +531,10 @@ struct PhotoPicker: UIViewControllerRepresentable {
                                 if let data = data {
                                     let fileName = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "imported"
                                     let fileExtension = PHAssetResource.assetResources(for: asset).first?.originalFilename.components(separatedBy: ".").last
-                                    let signedData = C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
+                                    let (_, signedData) = C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
                                     let utType = UTType(PHAssetResource.assetResources(for: asset).first?.uniformTypeIdentifier ?? "image/heic")
-                                    if let mediaHash = Proof.shared.sha256(data: signedData),
+                                    if let signedData = signedData,
+                                        let mediaHash = Proof.shared.sha256(data: signedData),
                                        let path = Proof.shared.proofFilePath(mediaItem: item, hash: mediaHash, fileExtension: (fileExtension != nil) ? String(fileExtension!) : "JPG", fileSuffix: "_c2pa") {
                                         do {
                                             try signedData.write(to: path, options: [.atomic])

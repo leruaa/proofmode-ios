@@ -359,6 +359,9 @@ struct MediaCapturedOrImportedActivityView: View {
         .task(id: items) {
             layoutedRows = layoutRows()
         }
+        .onAppear {
+            layoutedRows = layoutRows()
+        }
     }
     
     func layoutRows() -> [CapturedAssetRow] {

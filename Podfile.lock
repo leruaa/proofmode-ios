@@ -6,7 +6,7 @@ PODS:
     - DeviceKit (~> 4.0)
     - LegacyUTType (~> 0.1)
     - ObjectivePGP (~> 0.99)
-  - ObjectivePGP (0.99.2)
+  - ObjectivePGP (0.99.4)
   - ZIPFoundation (0.9.15)
 
 DEPENDENCIES:
@@ -39,7 +39,7 @@ SPEC CHECKSUMS:
   DeviceKit: c870c34f7c0e0ac4caa6f052e6efe7ef1472c5a1
   LegacyUTType: 827291c20ad7361a47ace7bcdd1652a607fe4108
   LibProofMode: adac835d0a7de1c5acc7a3080b86920dd3c8549a
-  ObjectivePGP: 4ecece797bebcd4129e888180bb401c1d3be13b7
+  ObjectivePGP: 5b023e0a73c9edb89a5d333e5e9ce89ec7740772
   ZIPFoundation: 063163dc828bf699c5be160eb4f58f676322d94f
 
 PODFILE CHECKSUM: d77b838e71602624e6ac235361490dc4b228fdea

@@ -68,7 +68,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            DispatchQueue.global(qos: .utility).async {
+            DispatchQueue.global(qos: .userInitiated).async {
                 self.save(whenSaved)
             }
         }
@@ -79,7 +79,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         self.mediaItemHash = mediaItemHash
         setProofFolder()
         if save {
-            DispatchQueue.global(qos: .utility).async {
+            DispatchQueue.global(qos: .userInitiated).async {
                 self.save(whenSaved)
             }
         }
@@ -191,6 +191,20 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
                     whenSaved?(self)
                 }
             }
+        } else if let url = self.mediaUrl, self.mediaType?.utType == .image {
+            storeImageFromFile(url: url) { assetIdentifier in
+                if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
+                    self.asset = asset
+                    self.calculateHash { _, _ in
+                        whenSaved?(self)
+                        self.setState(.savedToLibrary(assetIdentifier))
+                    }
+                } else {
+                    self.setState(.failed("Failed to save"))
+                    whenSaved?(self)
+                }
+            }
+
         } else if let url = self.mediaUrl {
             storeVideo(video: url) { assetIdentifier in
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
@@ -218,6 +232,21 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
             options.uniformTypeIdentifier = self.mediaType?.utType?.identifier
             options.shouldMoveFile = true
             request.addResource(with: .photo, data: data, options: options)
+            createdObject = request.placeholderForCreatedAsset
+            self.localAssetIdentifier = createdObject?.localIdentifier
+        }) { saved, error in
+            completion(saved ? createdObject?.localIdentifier : nil)
+        }
+    }
+
+    private func storeImageFromFile(url:URL, completion:@escaping (String?) -> Void){
+        var createdObject: PHObjectPlaceholder?
+        PHPhotoLibrary.shared().performChanges({
+            let request = PHAssetCreationRequest.forAsset()
+            let options = PHAssetResourceCreationOptions()
+            options.uniformTypeIdentifier = self.mediaType?.utType?.identifier
+            options.shouldMoveFile = true
+            request.addResource(with: .photo, fileURL: url, options: options)
             createdObject = request.placeholderForCreatedAsset
             self.localAssetIdentifier = createdObject?.localIdentifier
         }) { saved, error in
