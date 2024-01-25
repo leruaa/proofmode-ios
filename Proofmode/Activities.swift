@@ -356,8 +356,18 @@ class Activities: ObservableObject {
         }
     }
         
-    static func createActivity(type: ActivityType, startTime: Date) -> Activity {
-        return Activity(context: Activities.shared.container.viewContext, type: type, startTime: startTime)
+    static func createActivity(type: ActivityType, startTime: Date) -> Void {
+        DispatchQueue.main.async {
+            do {
+                let _ = Activity(context: Activities.shared.container.viewContext, type: type, startTime: startTime)
+                if Activities.shared.container.viewContext.hasChanges {
+                    try Activities.shared.container.viewContext.save()
+                }
+                //Activities.shared.objectWillChange.send()
+            } catch {
+                print(error)
+            }
+        }
     }
 
     static func createTempActivity(type: ActivityType, startTime: Date, context: NSManagedObjectContext) -> Activity {

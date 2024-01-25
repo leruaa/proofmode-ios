@@ -110,6 +110,7 @@ struct MainView: View {
         let managedObjectContext = Activities.shared.container.viewContext
         let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
         childContext.parent = managedObjectContext
+        childContext.automaticallyMergesChangesFromParent = true
         return childContext
     }()
     
@@ -139,7 +140,7 @@ struct MainView: View {
                         showCamera = false
                     } else {
                         withAnimation(.spring()) {
-                            dragOffset = 0
+                            dragOffset = showCamera ? 1 : 0
                         }
                     }
                 }
@@ -148,27 +149,38 @@ struct MainView: View {
         }
         .onChange(of: showCamera) { show in
             if !show {
-                if !cameraManager.itemsBeingProcessed {
-                    saveCameraItems()
-                } else if cameraManager.cameraItems.count > 0 {
+                let session = cameraManager.currentSession
+                if session.itemsBeingProcessed {
                     // Insert temporary placeholder in UI, while
                     // we sign and save and get the correct assets identifiers.
+                    let items = session.cameraItemsOrdered
+                    print("TEMP ITEMS \(items.count) \(session.count)")
+                    guard items.count > 0 else { return }
+                    var startTime = Date.now
+                    if let item = items.first, let startDate = item.modifiedDate {
+                        startTime = startDate
+                    }
                     DispatchQueue.main.async {
-                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
-                            (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
-                        })), startTime: Date.now, context: self.childMoc)
+                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: self.childMoc)
                     }
                 }
+                session.whenSaved { items in
+                    guard items.count > 0 else { return }
+                    
+                    var startTime = Date.now
+                    if let item = items.first, let startDate = item.modifiedDate {
+                        startTime = startDate
+                    }
+//                    DispatchQueue.main.async {
+//                        let _ = Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
+//                    }
+                }
             } else if show {
-                //cameraManager.clear()
+                // Start new session
+                cameraManager.startNewCaptureSession()
             }
             withAnimation {
                 dragOffset = show ? 1 : 0
-            }
-        }
-        .onChange(of: self.cameraManager.itemsBeingProcessed) { _ in
-            if !cameraManager.itemsBeingProcessed, !self.showCamera {
-                saveCameraItems()
             }
         }
     }
@@ -207,10 +219,6 @@ struct MainView: View {
                 withAnimation {
                     showCamera = false
                 }
-            }, onCancel: {
-                withAnimation {
-                    self.showCamera = false
-                }
             })
             
             // This is just a small drag handle running along the left screen edge
@@ -228,15 +236,15 @@ struct MainView: View {
     }
     
     private func saveCameraItems() {
-        if cameraManager.cameraItems.count > 0 {
-            // Save to activity log
-            DispatchQueue.main.async {
-                let _ = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
-                    (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
-                })), startTime: Date.now)
-                cameraManager.clear()
-            }
-        }
+//        if cameraManager.cameraItems.count > 0 {
+//            // Save to activity log
+//            DispatchQueue.main.async {
+//                let _ = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
+//                    (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
+//                })), startTime: Date.now)
+//                cameraManager.clear()
+//            }
+//        }
     }
 }
 

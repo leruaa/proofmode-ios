@@ -183,6 +183,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
                     self.calculateHash { _, _ in
+                        self.setProofFolder()
                         whenSaved?(self)
                         self.setState(.savedToLibrary(assetIdentifier))
                     }
@@ -196,6 +197,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
                     self.calculateHash { _, _ in
+                        self.setProofFolder()
                         whenSaved?(self)
                         self.setState(.savedToLibrary(assetIdentifier))
                     }
@@ -210,6 +212,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
                 if let assetIdentifier = assetIdentifier, let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil).firstObject {
                     self.asset = asset
                     self.calculateHash { _, _ in
+                        self.setProofFolder()
                         whenSaved?(self)
                         self.setState(.savedToLibrary(assetIdentifier))
                     }

@@ -20,7 +20,6 @@ struct CameraView: View {
     @ObservedObject var cameraManager: CameraManagerObserver
     @Binding var showCamera: Bool
     var onDone: (() -> Void)
-    var onCancel: (() -> Void)
     
     @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     
@@ -28,9 +27,7 @@ struct CameraView: View {
         ZStack(alignment: .top) {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
-                CameraOverlayView(onItemCaptured: { cameraItem in
-                    cameraManager.add(cameraItem)
-                }, cameraManager: cameraManager)
+                CameraOverlayView(cameraManager: cameraManager)
             } else {
                 GeometryReader { geo in
                     ZStack(alignment: .center) {
@@ -96,9 +93,7 @@ struct CameraView_Previews: PreviewProvider {
             showCamera: $showCamera
         )
         {
-        } onCancel: {
         }
-
     }
 }
 
@@ -194,10 +189,7 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     @Published var recordedDisplayTime: String? = nil
-    private var processingItems: Set<String> = []
-    @Published var itemsBeingProcessed: Bool = false
-    var cameraItems: Set<CameraItem> = []
-    private var cancellables = [AnyObject]()
+    @State var currentSession: CameraSession = CameraSession()
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -207,49 +199,14 @@ class CameraManagerObserver: ObservableObject {
         cameraManager.shouldKeepViewAtOrientationChanges = true
     }
     
-    public func startProcessing(_ id: String) {
-        processingItems.insert(id)
-        self.updateItemsBeingProcessed()
-    }
-    
-    public func endProcessing(_ id: String) {
-        processingItems.remove(id)
-        self.updateItemsBeingProcessed()
-    }
-    
     public func update() {
         DispatchQueue.main.async {
             self.objectWillChange.send()
         }
     }
     
-    private func updateItemsBeingProcessed() {
-        self.itemsBeingProcessed = (processingItems.count > 0) || cameraItems.contains(where: { ci in
-            switch ci.state {
-            case .initial:
-                return true
-            case .saving:
-                return true
-            default: return false
-            }
-        })
-    }
-    
-    public func add(_ cameraItem: CameraItem) {
-        self.cameraItems.insert(cameraItem)
-        let c = cameraItem.objectWillChange.sink(receiveValue: {
-            self.updateItemsBeingProcessed()
-        })
-        
-        // Important: You have to keep the returned value allocated,
-        // otherwise the sink subscription gets cancelled
-        self.cancellables.append(c)
-        self.update()
-    }
-    
-    public func clear() {
-        self.cameraItems.removeAll()
-        self.cancellables.removeAll()
+    public func startNewCaptureSession() {
+        self.currentSession = CameraSession()
     }
 }
 
@@ -315,7 +272,6 @@ struct CameraLibraryWarningView_Previews: PreviewProvider {
 
 struct CameraOverlayView: View {
     @Environment(\.isPreview) var isPreview
-    var onItemCaptured: ((CameraItem) -> Void)
     
     @ObservedObject var cameraManager: CameraManagerObserver
     
@@ -349,25 +305,12 @@ struct CameraOverlayView: View {
                 if self.cameraManager.cameraManager.cameraOutputMode == .videoWithMic || self.cameraManager.cameraManager.cameraOutputMode == .videoOnly {
                     if self.cameraManager.isRecording {
                         Button(action: {
-                            let uniqueImageId = Date.millisecondsNow()
-                            self.cameraManager.startProcessing(uniqueImageId)
+                            let uniqueImageId = Date.millisecondsNowAsInt()
+                            self.cameraManager.currentSession.addItem(uniqueImageId, type: UTType.video)
                             AudioServicesPlaySystemSound(1114)
                             self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                 if let url = videoURL, error == nil {
-                                    DispatchQueue.global(qos: .utility).async {
-                                        let filename = "\(uniqueImageId).mp4"
-                                        let signedUrl = Settings.shared.optionCredentials ? C2PAHelper.shared.signUrl(url: url, filename: filename, isCapture: true) : url
-                                        let ci = CameraItem(nil, mediaUrl: signedUrl, mediaType: UTType.video, save: true){ ci in
-                                            DispatchQueue.main.async {
-                                                try? FileManager.default.removeItem(at: url)
-                                                try? FileManager.default.removeItem(at: signedUrl)
-                                                self.cameraManager.endProcessing(uniqueImageId)
-                                            }
-                                        }
-                                        DispatchQueue.main.async {
-                                            self.onItemCaptured(ci)
-                                        }
-                                    }
+                                    self.cameraManager.currentSession.addVideoItem(id: uniqueImageId, url: url)
                                 }
                             }
                             self.cameraManager.isRecording = false
@@ -404,45 +347,10 @@ struct CameraOverlayView: View {
                     }
                 } else {
                     Button(action: {
-                        let uniqueImageId = Date.millisecondsNow()
-                        self.cameraManager.startProcessing(uniqueImageId)
+                        let uniqueImageId = Date.millisecondsNowAsInt()
+                        self.cameraManager.currentSession.addItem(uniqueImageId, type: UTType.image)
                         self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
-                            switch result {
-                            case let .success(content):
-                                if let data = content.asData {
-                                    DispatchQueue.global(qos: .utility).async {
-                                        
-//                                        if let imageSource = CGImageSourceCreateWithData(data as CFData, nil) {
-//                                            let imageProperties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil)
-//                                            if let dict = imageProperties as? [String: Any] {
-//                                                print(dict)
-//                                            }
-//                                        }
-                                        
-                                        let filename = "\(uniqueImageId).jpg"
-                                        let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: filename, isCapture: true) : (nil, data)
-                                        let ci = (signedUrl != nil) ? CameraItem(nil, mediaUrl: signedUrl!, mediaType: UTType.image, save: true) { ci in
-                                            DispatchQueue.main.async {
-                                                try? FileManager.default.removeItem(at: signedUrl!)
-                                                self.cameraManager.endProcessing(uniqueImageId)
-                                            }
-                                        } : CameraItem(nil, mediaData: signedData!, mediaType: UTType.image, save: true) { ci in
-                                            DispatchQueue.main.async {
-                                                self.cameraManager.endProcessing(uniqueImageId)
-                                            }
-                                        }
-                                        DispatchQueue.main.async {
-                                            self.onItemCaptured(ci)
-                                        }
-                                    }
-                                }
-                                break
-                            case .failure:
-                                DispatchQueue.main.async {
-                                    self.cameraManager.endProcessing(uniqueImageId)
-                                }
-                                break
-                            }
+                            self.cameraManager.currentSession.setItemData(id: uniqueImageId, captureResult: result)
                         }
                     }) {
                         ZStack(alignment: .center) {

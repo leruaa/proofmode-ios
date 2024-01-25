@@ -15,6 +15,10 @@ extension Date {
     static func millisecondsNow() -> String {
         return "\(Int(Date().timeIntervalSince1970 * 1000))"
     }
+
+    static func millisecondsNowAsInt() -> Int64 {
+        return Int64(Date().timeIntervalSince1970 * 1000)
+    }
     
     func isToday() -> Bool {
         return Calendar.current.isDateInToday(self)
