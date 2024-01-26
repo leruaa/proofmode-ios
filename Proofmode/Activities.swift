@@ -81,7 +81,7 @@ final class Activity: NSManagedObject, Identifiable, Codable {
             print("Activity \(id) is already migrated!")
             throw ActivityError.alreadyMigrated
         }
-
+        
         self.init(context: managedObjectContext)
         self.id = id
         if let captured = try? container.decode(ActivityTypeCaptured.self, forKey: CodingKeys.type) {
@@ -263,32 +263,34 @@ class Activities: ObservableObject {
     let container = NSPersistentContainer(name: "ActivityDataModel")
 
     @Published var loaded = false
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: true)])
-    var activities: FetchedResults<Activity>
-    
+    //@Published var lastUpdated: Date = Date.now
+        
     init() {
         ActivityTypeTransformer.register()
-
-        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmode4.sqlite")
+        
+        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmode8.sqlite")
         let storeDescription = NSPersistentStoreDescription(url: storeURL)
-               
+        
         container.persistentStoreDescriptions = [storeDescription]
         container.loadPersistentStores { description, error in
+            print("Loaded stores!")
             if let error = error {
                 print("Core Data failed to load: \(error.localizedDescription)")
             }
-//
-//            let fetchRequest = NSFetchRequest<Activity>(entityName: "Activity")
-//            let sortDescriptor1 = NSSortDescriptor(key: "startTime", ascending: true)
-//            fetchRequest.sortDescriptors = [sortDescriptor1]
-            DispatchQueue.main.async {
-//                do {
-//                    self.activities = try managedObjectContext.fetch(fetchRequest)
-//                } catch let error {
-//                    print(error)
+            
+//                let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
+//                request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: false)]
+//                let result = try? self.container.viewContext.fetch<Activity>(request)
+//                if let result = result {
+//                    result.forEach { a in
+//                        print("A \(a.id)")
+//                    }
 //                }
+            
+            DispatchQueue.main.async {
                 self.loaded = true
                 self.migrateToDBObjects()
+                //NotificationCenter.default.addObserver(self, selector: #selector(self.managedObjectContextUpdated(_:)), name: Notification.Name.NSManagedObjectContextDidSave, object: nil)
             }
         }
         
@@ -301,9 +303,14 @@ class Activities: ObservableObject {
                 items.append(CameraItem(nil, mediaData: data, mediaType: UTType.image))
             }
             Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: Date.now)
-            //activities.append(Activity(id: "2", type: .mediaShared(hash: "23"), startTime: Date.now))
         }
     }
+    
+//    @objc
+    // TODO
+//    func managedObjectContextUpdated(_ notification: Notification) {
+//        self.lastUpdated = Date.now
+//    }
     
     func getDocumentsDirectory() -> URL {
         return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
@@ -374,11 +381,10 @@ class Activities: ObservableObject {
         return Activity(context: context, type: type, startTime: startTime)
     }
 
-    
     /**
      Consolidate activities by grouping together consecutive "capture" activities that are taken on the same day.
      */
-    private func consolidate(activities: FetchedResults<Activity>) -> [Activity] {
+    public func groupedForDisplay(activities: FetchedResults<Activity>) -> [Activity] {
         var updatedActivities: [Activity] = []
         
         func isSameDay(date1: Date, date2: Date) -> Bool {
@@ -390,7 +396,7 @@ class Activities: ObservableObject {
             }
         }
         
-        activities.forEach { activity in
+        activities.reversed().forEach { activity in
             var updatedActivity = activity
             if let mediaCaptured = activity.type as? ActivityTypeCaptured {
                 if let previous = updatedActivities.last {
@@ -399,7 +405,7 @@ class Activities: ObservableObject {
                             // Join them, but only if not from today (for today we keep items separated so you can easily find "photos you just captured".
                             if !activity.startTime.isFromLatestDay() {
                                 updatedActivity = Activity(context: Activities.shared.container.viewContext, type: ActivityTypeCaptured(items: previousCaptured.items + mediaCaptured.items), startTime: activity.startTime)
-                                updatedActivity.id = activity.id
+                                updatedActivity.id = UUID().uuidString
                                 let _ = updatedActivities.popLast()
                             }
                         }
@@ -408,35 +414,26 @@ class Activities: ObservableObject {
             }
             updatedActivities.append(updatedActivity)
         }
-        return updatedActivities
+        return updatedActivities.reversed()
     }
-    
-    var activitiesGroupedForDisplay: [Activity] {
-        get {
-            return self.consolidate(activities: self.activities)
-        }
-    }
-    
-    func getAllCapturedAndImportedItems() -> [CameraItem] {
+        
+    func getAllCapturedAndImportedItems(activities: FetchedResults<Activity>) -> [CameraItem] {
+        var seen: Set<String> = []
+
         // TODO - cache
-        self.activities.reduce([], { partialResult, a in
-            if let captured = a.type as? ActivityTypeCaptured {
+        let items:[CameraItem]? = try? activities.reversed().reduce<[CameraItem]>([], { partialResult, item in
+            if let captured = item.type as? ActivityTypeCaptured {
                 return partialResult + captured.items
-            } else if let imported = a.type as? ActivityTypeImported {
-                // We might have imported same media earlier, so filter so there is only one!
-                return partialResult + imported.items.filter({ ci in
-                    !partialResult.contains(where: { c in
-                        c.localAssetIdentifier != nil && c.localAssetIdentifier == ci.localAssetIdentifier
-                    })
-                })
+            } else if let imported = item.type as? ActivityTypeImported {
+                return partialResult + imported.items
             }
             return partialResult
         })
-        // Remove deleted
-        .filter({ item in
+        // Return unique and remove deleted
+        return items?.filter({ item in
             if case .deleted(_) = item.state { return false }
+            else if let identifier = item.localAssetIdentifier { return seen.insert(identifier).inserted }
             else { return true }
-        })
+        }) ?? []
     }
-
 }

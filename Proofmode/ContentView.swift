@@ -283,6 +283,9 @@ struct ContentView: View {
         }
     }
     
+    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)])
+    var activities: FetchedResults<Activity>
+
     @State var importInfo: ImportInfo = .nothing
     @State var importInfoPending: ImportInfo = .nothing
     @State var selectedAsset: CameraItem? = nil
@@ -393,7 +396,7 @@ struct ContentView: View {
         get {
             return _singleAssetView
                 .onAppear {
-                    let assets = Activities.shared.getAllCapturedAndImportedItems()
+                    let assets = Activities.shared.getAllCapturedAndImportedItems(activities: self.activities)
                     var index = 0
                     if let asset = self.selectedAsset {
                         index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in

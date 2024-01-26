@@ -37,6 +37,7 @@ class CameraSession: ObservableObject {
     public func addItem(_ id: Int64, type: UTType) {
         let ci = CameraItem(nil, mediaData: Data(), mediaType: type, save: false)
         ci.modifiedDate = Date(milliseconds: id)
+        ci.state = .saving
         ci.fileName =  "\(id).\(type == UTType.video ? "mp4" : "jpg")"
         self.processingItems.updateValue(ci, forKey: id)
         self.updateItemsBeingProcessed()
