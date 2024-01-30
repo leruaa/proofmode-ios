@@ -42,6 +42,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
+    var id: String = ""
     var localAssetIdentifier: String? = nil
     
     init(mediaItemHash: String?, assetIdentifier: String) {

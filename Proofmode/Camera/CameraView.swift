@@ -24,6 +24,7 @@ struct CameraView: View {
     @State var cameraAuthStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     
     var body: some View {
+        let _ = Self._printChanges()
         ZStack(alignment: .top) {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)

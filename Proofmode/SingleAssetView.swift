@@ -192,7 +192,7 @@ struct SingleAssetView: View {
     
     private func itemId(_ index: Int) -> String {
         if index >= 0, index < self.vm.allAssets.count {
-            return "list_item_\(self.vm.allAssets[index].uniqueIdentifier)"
+            return "list_item_\(self.vm.allAssets[index].id)"
         }
         return "\(index)"
     }
@@ -260,7 +260,7 @@ struct SingleAssetView: View {
                             
                             AssetView(asset: item, corners: [], contain: true, selectionVisualization: .checkmark)
                                 .frame(width: itemWidth)
-                                .id(item.uniqueIdentifier)
+                                .id(item.id)
                                 .highPriorityGesture(tap.simultaneously(with: longPress))
                                 .environment(\.selectedAssets, self.selectedAssets)
                         } else {
@@ -329,14 +329,14 @@ struct SingleAssetView: View {
         return ScrollViewReader { scrollView in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
-                    ForEach(Array(vm.allAssets.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                    ForEach(Array(vm.allAssets.enumerated()), id: \.element.id) { index, item in
                         HStack(spacing: 0) {
                             if index == selectedIndex {
                                 Color.white.frame(width: 8)
                             }
                             AssetView(asset: item, corners: [])
                                 .frame(width: 40, height: 64)
-                                .id(item.uniqueIdentifier)
+                                .id(item.id)
                                 .highPriorityGesture(TapGesture()
                                     .onEnded {
                                         self.vm.selectedIndex = index
@@ -353,12 +353,12 @@ struct SingleAssetView: View {
             .onChange(of: selectedIndex) { newValue in
                 // Scroll to current item
                 if newValue >= 0 && newValue < vm.allAssets.count {
-                    scrollView.scrollTo(vm.allAssets[newValue].uniqueIdentifier, anchor: .center)
+                    scrollView.scrollTo(vm.allAssets[newValue].id, anchor: .center)
                 }
             }
             .onAppear {
                 if selectedIndex >= 0 && selectedIndex < vm.allAssets.count {
-                    scrollView.scrollTo(vm.allAssets[selectedIndex].uniqueIdentifier, anchor: .center)
+                    scrollView.scrollTo(vm.allAssets[selectedIndex].id, anchor: .center)
                 }
             }
         }

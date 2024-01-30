@@ -48,6 +48,8 @@ enum NavigationScreen {
         }, set: { val in
             if (navigationPath.wrappedValue.last == screen) {
                 let _ = navigationPath.wrappedValue.popLast()
+            } else {
+                navigationPath.wrappedValue.append(screen)
             }
         })
     }
@@ -106,25 +108,26 @@ struct MainView: View {
     
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
 
-    @State var childMoc: NSManagedObjectContext = {
-        let managedObjectContext = Activities.shared.container.viewContext
-        let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-        childContext.parent = managedObjectContext
-        childContext.automaticallyMergesChangesFromParent = true
-        return childContext
-    }()
+//    @State var childMoc: NSManagedObjectContext = {
+//        let managedObjectContext = Activities.shared.container.viewContext
+//        let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
+//        childContext.parent = managedObjectContext
+//        childContext.automaticallyMergesChangesFromParent = true
+//        return childContext
+//    }()
     
     var body: some View {
+        let _ = Self._printChanges()
         HStack(alignment: .top, spacing: 0) {
             activitiesView
                 .frame(width: geo.size.width, height: geo.size.height)
-                .environment(\.managedObjectContext, childMoc)
 
             if cameraAvailable {
                 cameraView
                     .frame(width: geo.size.width, height: geo.size.height)
             }
         }
+        .id("mainView")
         .frame(width: (cameraAvailable ? 2 : 1) * geo.size.width, height: geo.size.height)
         .offset(x: -geo.size.width * dragOffset)
         .if (cameraAvailable) { view in
@@ -161,7 +164,7 @@ struct MainView: View {
                         startTime = startDate
                     }
                     DispatchQueue.main.async {
-                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: self.childMoc)
+                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: moc)
                     }
                 }
                 session.whenSaved { items in
@@ -189,7 +192,7 @@ struct MainView: View {
         VStack {
             HStack(alignment: .center) {
                 Spacer()
-                Button(action: { 
+                Button(action: {
                     onNavigateToScreen?(.more)
                 }) {
                     Image(systemName: "ellipsis")
@@ -207,6 +210,7 @@ struct MainView: View {
                 }
             })
         }
+        .id("activitiesView")
         .background(.white)
         .zIndex(0)
     }
@@ -217,9 +221,9 @@ struct MainView: View {
                        showCamera: $showCamera,
                        onDone: {
                 withAnimation {
-                    showCamera = false
-                }
-            })
+                    self.showCamera = false
+                }})
+            .id("cameraView")
             
             // This is just a small drag handle running along the left screen edge
             // so that screen swipes back to activity view will work smoothly.
@@ -283,8 +287,8 @@ struct ContentView: View {
         }
     }
     
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)])
-    var activities: FetchedResults<Activity>
+//    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)])
+//    var activities: FetchedResults<Activity>
 
     @State var importInfo: ImportInfo = .nothing
     @State var importInfoPending: ImportInfo = .nothing
@@ -292,6 +296,7 @@ struct ContentView: View {
     @State var selectedAssets: [CameraItem] = []
     
     var body: some View {
+        let _ = Self._printChanges()
         if !self.settings.onboarded {
             NavigationContainer {
                 HowItWorksView(onboarding: true)
@@ -326,9 +331,8 @@ struct ContentView: View {
                 navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "More")
             }
             .id("mainNavigation")
-            .environment(\.onNavigateToScreen, { screen in
-                navigationPath.append(screen)
-            })
+            .environment(\.managedObjectContext, Activities.shared.tempMoc)
+            .environment(\.onNavigateToScreen, self.onNavigateToScreen(screen:))
             .environment(\.onShareItem, onShareItem)
             .environment(\.onSharePublicKey, { publicKey in
                 itemToShare = .sharePublicKey(item: publicKey)
@@ -354,6 +358,10 @@ struct ContentView: View {
             
             .modifier(ImportErrorModifier(importInfo: self.$importInfo))
         }
+    }
+    
+    private func onNavigateToScreen(screen: NavigationScreen) {
+        navigationPath.append(screen)
     }
     
     private func navigationScreen(screen: NavigationScreen, destination: some View, backButtonTitle: String) -> some View {
@@ -396,7 +404,17 @@ struct ContentView: View {
         get {
             return _singleAssetView
                 .onAppear {
-                    let assets = Activities.shared.getAllCapturedAndImportedItems(activities: self.activities)
+                    
+                    let request: NSFetchRequest<DbItem> = NSFetchRequest(entityName: "DbItem")
+                    request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
+                    let result = try? Activities.shared.container.viewContext.fetch<DbItem>(request)
+                    if let result = result {
+                        result.forEach { a in
+                            print("A \(a.id)")
+                        }
+                    }
+                    
+                    let assets = Activities.shared.allCapturedAndImportedItems
                     var index = 0
                     if let asset = self.selectedAsset {
                         index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
