@@ -158,7 +158,6 @@ struct MainView: View {
                     // Insert temporary placeholder in UI, while
                     // we sign and save and get the correct assets identifiers.
                     let items = session.cameraItemsOrdered
-                    print("TEMP ITEMS \(items.count) \(session.count)")
                     guard items.count > 0 else { return }
                     var startTime = Date.now
                     if let item = items.first, let startDate = item.modifiedDate {
@@ -170,8 +169,6 @@ struct MainView: View {
                 }
                 session.whenSaved { items in
                     guard items.count > 0 else { return }
-                    
-                    print("Create permanent entry and remove temp entry!")
                     var startTime = Date.now                            
                     if let item = items.first, let startDate = item.modifiedDate {
                         startTime = startDate

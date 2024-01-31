@@ -101,7 +101,7 @@ class Activity: NSManagedObject, Codable {
             }
             self.activityType = ActivityTypeEnum.captured.rawValue
             self.items = NSSet(array: items)
-        } else if let imported = type as? ActivityTypeImported { // TODO!
+        } else if let imported = type as? ActivityTypeImported {
             let items = imported.items.map { ci in
                 let item = DbItem(context: self.managedObjectContext ?? Activities.shared.container.viewContext)
                 item.date = ci.creationDate ?? self.startTime
@@ -361,8 +361,6 @@ class Activities: ObservableObject {
     @Published var lastUpdated: Date = Date.now
         
     init() {
-        ActivityTypeTransformer.register()
-        
         groupedForDisplayMoc = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
         groupedForDisplayMoc.parent = container.viewContext
         groupedForDisplayMoc.automaticallyMergesChangesFromParent = false
@@ -371,26 +369,16 @@ class Activities: ObservableObject {
         tempMoc.parent = container.viewContext
         tempMoc.automaticallyMergesChangesFromParent = true
 
-        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmode18.sqlite") // TODO
+        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmodedb.sqlite")
         let storeDescription = NSPersistentStoreDescription(url: storeURL)
         
 
         
         container.persistentStoreDescriptions = [storeDescription]
         container.loadPersistentStores { description, error in
-            print("Loaded stores!")
             if let error = error {
                 print("Core Data failed to load: \(error.localizedDescription)")
             }
-            
-//                let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
-//                request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: false)]
-//                let result = try? self.container.viewContext.fetch<Activity>(request)
-//                if let result = result {
-//                    result.forEach { a in
-//                        print("A \(a.id)")
-//                    }
-//                }
             self.updateActivitiesGroupedForDisplay()
             self.updateAllCapturedAndImportedItems()
 
@@ -456,6 +444,8 @@ class Activities: ObservableObject {
                         }
                     }
                 }
+                
+                try FileManager.default.removeItem(atPath: url.path)
             } catch {}
             DispatchQueue.main.async {
                 do {
