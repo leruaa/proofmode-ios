@@ -529,7 +529,6 @@ struct ActivitiesView : View {
     @State var onCameraButton: (() -> Void)?
     
     var body: some View {
-        let _ = Self._printChanges()
         VStack(spacing: 0) {
             GeometryReader { geometry in
                 ScrollViewReader { scrollView in

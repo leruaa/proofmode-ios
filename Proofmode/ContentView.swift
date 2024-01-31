@@ -107,17 +107,8 @@ struct MainView: View {
     @StateObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
-
-//    @State var childMoc: NSManagedObjectContext = {
-//        let managedObjectContext = Activities.shared.container.viewContext
-//        let childContext = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-//        childContext.parent = managedObjectContext
-//        childContext.automaticallyMergesChangesFromParent = true
-//        return childContext
-//    }()
     
     var body: some View {
-        let _ = Self._printChanges()
         HStack(alignment: .top, spacing: 0) {
             activitiesView
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -302,7 +293,6 @@ struct ContentView: View {
     @State var selectedAssets: [CameraItem] = []
     
     var body: some View {
-        let _ = Self._printChanges()
         if !self.settings.onboarded {
             NavigationContainer {
                 HowItWorksView(onboarding: true)
