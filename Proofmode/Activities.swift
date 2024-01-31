@@ -75,13 +75,13 @@ class Activity: NSManagedObject, Codable {
 
     private func initializeType() {
         if self.activityType == ActivityTypeEnum.captured.rawValue {
-            let items = (self.items as? Set<DbItem>) ?? Set<DbItem>()
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
             self.type = ActivityTypeCaptured(items: items.compactMap({ $0.cameraItem }))
         } else if self.activityType == ActivityTypeEnum.imported.rawValue {
-            let items = (self.items as? Set<DbItem>) ?? Set<DbItem>()
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
             self.type = ActivityTypeImported(items: items.compactMap({ $0.cameraItem }))
         } else if self.activityType == ActivityTypeEnum.shared.rawValue, let fileName = self.fileName {
-            let items = (self.items as? Set<DbItem>) ?? Set<DbItem>()
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
             self.type = ActivityTypeShared(items: items.compactMap({ $0.cameraItem }), fileName: fileName)
         } else if self.activityType == ActivityTypeEnum.sharePublicKey.rawValue, let key = self.data {
             self.type = ActivityTypePublicKeyShared(key: key)
@@ -92,7 +92,7 @@ class Activity: NSManagedObject, Codable {
         if let captured = type as? ActivityTypeCaptured {
             let items = captured.items.map { ci in
                 let item = DbItem(context: self.managedObjectContext ?? Activities.shared.container.viewContext)
-                item.date = self.startTime
+                item.date = ci.creationDate ?? self.startTime
                 item.assetIdentifier = ci.localAssetIdentifier
                 item.mediaItemHash = ci.mediaItemHash
                 item.mediaType = ci.mediaType?.identifier ?? UTType.image.identifier
@@ -104,7 +104,7 @@ class Activity: NSManagedObject, Codable {
         } else if let imported = type as? ActivityTypeImported { // TODO!
             let items = imported.items.map { ci in
                 let item = DbItem(context: self.managedObjectContext ?? Activities.shared.container.viewContext)
-                item.date = self.startTime
+                item.date = ci.creationDate ?? self.startTime
                 item.assetIdentifier = ci.localAssetIdentifier
                 item.mediaItemHash = ci.mediaItemHash
                 item.mediaType = ci.mediaType?.identifier ?? UTType.image.identifier
@@ -116,7 +116,7 @@ class Activity: NSManagedObject, Codable {
         } else if let shared = type as? ActivityTypeShared {
             let items = shared.items.map { ci in
                 let item = DbItem(context: self.managedObjectContext ?? Activities.shared.container.viewContext)
-                item.date = self.startTime
+                item.date = ci.creationDate ?? self.startTime
                 item.assetIdentifier = ci.localAssetIdentifier
                 item.mediaItemHash = ci.mediaItemHash
                 item.mediaType = ci.mediaType?.identifier ?? UTType.image.identifier
@@ -149,6 +149,7 @@ class Activity: NSManagedObject, Codable {
         self.id = id
         self.startTime = startTime
         self.type = type
+        self.toDb()
     }
     
     required init(from decoder: Decoder) throws {
@@ -352,7 +353,12 @@ class Activities: ObservableObject {
     var tempMoc: NSManagedObjectContext
     
     @Published var loaded = false
-    //@Published var lastUpdated: Date = Date.now
+    
+    /**
+        A date value, that acts as an event for us to "scrollToTop" in the activities view. We update this whenever a scroll needs to happen, like when we add temp activity or
+     when scene codes to the foreground.
+     */
+    @Published var lastUpdated: Date = Date.now
         
     init() {
         ActivityTypeTransformer.register()
@@ -365,7 +371,7 @@ class Activities: ObservableObject {
         tempMoc.parent = container.viewContext
         tempMoc.automaticallyMergesChangesFromParent = true
 
-        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmode16.sqlite") // TODO
+        let storeURL = getDocumentsDirectory().appendingPathComponent("proofmode18.sqlite") // TODO
         let storeDescription = NSPersistentStoreDescription(url: storeURL)
         
 
@@ -409,9 +415,8 @@ class Activities: ObservableObject {
     
     @objc
     func managedObjectContextUpdated(_ notification: Notification) {
-        print("MANAGED CONTEXT UPDATED!!!")
-        //self.lastUpdated = Date.now // TODO
         self.updateActivitiesGroupedForDisplay()
+        self.updateAllCapturedAndImportedItems()
     }
     
     func getDocumentsDirectory() -> URL {
@@ -483,6 +488,7 @@ class Activities: ObservableObject {
         let act = Activity(context: context, type: type, startTime: startTime)
         Self.shared.updateActivitiesGroupedForDisplay()
         Self.shared.updateAllCapturedAndImportedItems()
+        Self.shared.lastUpdated = Date.now
         return act
     }
 
@@ -501,8 +507,6 @@ class Activities: ObservableObject {
         
         let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
         request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: true)]
-        
-        print("Fetching!")
         let activities = (try? tempMoc.fetch<Activity>(request)) ?? []
         
         var updatedActivities: [Activity] = []
@@ -533,17 +537,6 @@ class Activities: ObservableObject {
             }
             updatedActivities.append(updatedActivity)
         }
-        
-        print("Consolidated \(activities.count) to \(updatedActivities.count)")
-//        activities.forEach { a in
-//            print("Activity \(a.activityType): \(a.startTime)  \(a.items?.count ?? 0) \(a.id)")
-//        }
-//
-//        print("----")
-//        updatedActivities.forEach { a in
-//            print("Activity \(a.activityType): \(a.startTime) \(a.items?.count ?? 0) \(a.id)")
-//        }
-
         self.activitiesGroupedForDisplay = updatedActivities.reversed()
     }
     
@@ -554,9 +547,8 @@ class Activities: ObservableObject {
         let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
         request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: true)]
         
-        print("Fetching!")
         let activities = (try? tempMoc.fetch<Activity>(request)) ?? []
-        let items:[CameraItem]? = try? activities.reversed().reduce<[CameraItem]>([], { partialResult, item in
+        let items:[CameraItem]? = try? activities.reduce<[CameraItem]>([], { partialResult, item in
             if let captured = item.type as? ActivityTypeCaptured {
                 return partialResult + captured.items
             } else if let imported = item.type as? ActivityTypeImported {
@@ -571,14 +563,4 @@ class Activities: ObservableObject {
             else { return true }
         }) ?? []
     }
-    
-//    public var request = FetchRequest<Activity>(
-//        sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)],
-//         animation: .default)
-//
-////     public var activities: FetchedResults<Activity> {
-//////          request.wrappedValue.nsPredicate = NSPredicate(format: "team = %@", team) // setting the same predicate again does not seem to cause a refetch (according to SQL debug output)
-////          // here you could also update the sort from a state.
-////         return request.wrappedValue
-////     }
 }

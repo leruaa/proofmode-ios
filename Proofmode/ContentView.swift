@@ -153,6 +153,7 @@ struct MainView: View {
         .onChange(of: showCamera) { show in
             if !show {
                 let session = cameraManager.currentSession
+                var tempActivity: Activity? = nil
                 if session.itemsBeingProcessed {
                     // Insert temporary placeholder in UI, while
                     // we sign and save and get the correct assets identifiers.
@@ -164,19 +165,27 @@ struct MainView: View {
                         startTime = startDate
                     }
                     DispatchQueue.main.async {
-                        let _ = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: moc)
+                        tempActivity = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: moc)
                     }
                 }
                 session.whenSaved { items in
                     guard items.count > 0 else { return }
                     
-                    var startTime = Date.now
+                    print("Create permanent entry and remove temp entry!")
+                    var startTime = Date.now                            
                     if let item = items.first, let startDate = item.modifiedDate {
                         startTime = startDate
                     }
-//                    DispatchQueue.main.async {
-//                        let _ = Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
-//                    }
+                    DispatchQueue.main.async {
+                        if let tempActivity = tempActivity {
+                            moc.delete(tempActivity)
+                        }
+                        let _ = Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
+                        if tempActivity == nil {
+                            // If no temp was created, scroll to top now (since we did not do it earlier)
+                            Activities.shared.lastUpdated = Date.now
+                        }
+                    }
                 }
             } else if show {
                 // Start new session
@@ -404,21 +413,11 @@ struct ContentView: View {
         get {
             return _singleAssetView
                 .onAppear {
-                    
-                    let request: NSFetchRequest<DbItem> = NSFetchRequest(entityName: "DbItem")
-                    request.sortDescriptors = [NSSortDescriptor(key: "date", ascending: true)]
-                    let result = try? Activities.shared.container.viewContext.fetch<DbItem>(request)
-                    if let result = result {
-                        result.forEach { a in
-                            print("A \(a.id)")
-                        }
-                    }
-                    
                     let assets = Activities.shared.allCapturedAndImportedItems
                     var index = 0
                     if let asset = self.selectedAsset {
                         index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
-                            return e.localAssetIdentifier == asset.localAssetIdentifier
+                            return (asset.localAssetIdentifier != nil && e.localAssetIdentifier == asset.localAssetIdentifier) || (asset.mediaUrl != nil && e.mediaUrl == asset.mediaUrl)
                         }) ?? 0
                     }
                     _singleAssetView.update(assets: assets, index: index)

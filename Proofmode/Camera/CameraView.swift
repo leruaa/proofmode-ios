@@ -190,7 +190,7 @@ class CameraManagerObserver: ObservableObject {
         }
     }
     @Published var recordedDisplayTime: String? = nil
-    @State var currentSession: CameraSession = CameraSession()
+    @Published var currentSession: CameraSession = CameraSession()
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -311,7 +311,7 @@ struct CameraOverlayView: View {
                             AudioServicesPlaySystemSound(1114)
                             self.cameraManager.cameraManager.stopVideoRecording { videoURL, error in
                                 if let url = videoURL, error == nil {
-                                    self.cameraManager.currentSession.addVideoItem(id: uniqueImageId, url: url)
+                                    self.cameraManager.currentSession.setItemUrl(id: uniqueImageId, url: url)
                                 }
                             }
                             self.cameraManager.isRecording = false

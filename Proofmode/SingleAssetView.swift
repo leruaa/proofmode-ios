@@ -182,7 +182,7 @@ struct SingleAssetView: View {
                 }
             }
         }
-        .navigationTitle(selectedAsset?.asset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
+        .navigationTitle(selectedAsset?.creationDate?.formatted(.dateTime.day().month().year()) ?? "")
         .navigationBarItems(trailing: navigationButtonRight())
         .navigationBarTitleDisplayMode(.automatic)
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.selectionClearedNotification)) { _ in

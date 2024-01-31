@@ -64,7 +64,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneWillEnterForeground(_ scene: UIScene) {
         // Called as the scene transitions from the background to the foreground.
         // Use this method to undo the changes made on entering the background.
-        //Activities.shared.load()
+        if Activities.shared.loaded {
+            Activities.shared.updateActivitiesGroupedForDisplay()
+            Activities.shared.updateAllCapturedAndImportedItems()
+            Activities.shared.lastUpdated = Date.now
+        }
     }
     
     func sceneDidEnterBackground(_ scene: UIScene) {

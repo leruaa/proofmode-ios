@@ -57,33 +57,47 @@ class CameraSession: ObservableObject {
         if case .success(let content) = captureResult, let data = content.asData {
             cameraItem.data = data
             DispatchQueue.main.async {
-                print("Data is changing!")
                 cameraItem.objectWillChange.send()
             }
             
             // Sign and save
-                DispatchQueue.global(qos: .utility).async {
-                    let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: cameraItem.filenameOrDefault, isCapture: true) : (nil, data)
-                    cameraItem.mediaUrl = signedUrl
-                    cameraItem.data = signedData
-                    cameraItem.save { _ in
-                        DispatchQueue.main.async {
-                            if let signedUrl = signedUrl {
-                                try? FileManager.default.removeItem(at: signedUrl)
-                            }
-                            self.processingItems.removeValue(forKey: id)
-                            self.updateItemsBeingProcessed()
-                            cameraItem.objectWillChange.send()
+            DispatchQueue.global(qos: .utility).async {
+                let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: cameraItem.filenameOrDefault, isCapture: true) : (nil, data)
+                cameraItem.mediaUrl = signedUrl
+                cameraItem.data = signedData
+                cameraItem.save { _ in
+                    DispatchQueue.main.async {
+                        if let signedUrl = signedUrl {
+                            try? FileManager.default.removeItem(at: signedUrl)
                         }
+                        self.updateItemsBeingProcessed()
+                        cameraItem.objectWillChange.send()
                     }
                 }
             }
-            else {
+        }
+        else {
+            DispatchQueue.main.async {
+                self.processingItems.removeValue(forKey: id)
+                self.updateItemsBeingProcessed()
+            }
+        }
+    }
+    
+    public func setItemUrl(id: Int64, url: URL) {
+        guard let cameraItem = self.processingItems[id] else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let signedUrl = Settings.shared.optionCredentials ? C2PAHelper.shared.signUrl(url: url, filename: cameraItem.filenameOrDefault, isCapture: true) : url
+            cameraItem.mediaUrl = signedUrl
+            cameraItem.save { _ in
                 DispatchQueue.main.async {
-                    self.processingItems.removeValue(forKey: id)
+                    try? FileManager.default.removeItem(at: url)
+                    try? FileManager.default.removeItem(at: signedUrl)
                     self.updateItemsBeingProcessed()
+                    cameraItem.objectWillChange.send()
                 }
             }
+        }
     }
     
     public func update() {
@@ -108,101 +122,6 @@ class CameraSession: ObservableObject {
                 callback(self.cameraItemsOrdered)
             }
         }
-    }
-    
-    private func add(id: Int64, _ cameraItem: CameraItem) {
-//        cameraItem.modifiedDate = Date(milliseconds: id)
-//        self.cameraItems.insert(cameraItem)
-//        let c = cameraItem.objectWillChange.sink(receiveValue: {
-//            self.updateItemsBeingProcessed()
-//        })
-//        
-//        // Important: You have to keep the returned value allocated,
-//        // otherwise the sink subscription gets cancelled
-//        self.cancellables.append(c)
-//        self.update()
-    }
-    
-    public func addPhotoItemRemove(id: Int64, captureResult: CaptureResult) {
-//        if case .success(let content) = captureResult, let data = content.asData {
-//            let filename = "\(id).jpg"
-//            let ci = CameraItem(nil, mediaData: data, mediaType: UTType.image, save: false)
-//            self.add(id: id, ci)
-//            
-//            // Sign and save
-//            DispatchQueue.global(qos: .utility).async {
-//                let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: filename, isCapture: true) : (nil, data)
-//                ci.mediaUrl = signedUrl
-//                ci.data = signedData
-//                ci.save { _ in
-//                    DispatchQueue.main.async {
-//                        if let signedUrl = signedUrl {
-//                            try? FileManager.default.removeItem(at: signedUrl)
-//                        }
-//                        self.processingItems.remove(id)
-//                        self.updateItemsBeingProcessed()
-//                    }
-//                }
-//            }
-//        }
-//        else {
-//            DispatchQueue.main.async {
-//                self.processingItems.remove(id)
-//                self.updateItemsBeingProcessed()
-//            }
-//        }
-////        if case .success(let content) = captureResult, let data = content.asData {
-////            //DispatchQueue.global(qos: .userInitiated).async {
-////                //                                        if let imageSource = CGImageSourceCreateWithData(data as CFData, nil) {
-////                //                                            let imageProperties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil)
-////                //                                            if let dict = imageProperties as? [String: Any] {
-////                //                                                print(dict)
-////                //                                            }
-////                //                                        }
-////
-////                let filename = "\(id).jpg"
-////                let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: filename, isCapture: true) : (nil, data)
-////                let ci = (signedUrl != nil) ? CameraItem(nil, mediaUrl: signedUrl!, mediaType: UTType.image, save: true) { ci in
-////                    DispatchQueue.main.async {
-////                        try? FileManager.default.removeItem(at: signedUrl!)
-////                        self.processingItems.remove(id)
-////                        self.updateItemsBeingProcessed()
-////                    }
-////                } : CameraItem(nil, mediaData: signedData!, mediaType: UTType.image, save: true) { ci in
-////                    DispatchQueue.main.async {
-////                        self.processingItems.remove(id)
-////                        self.updateItemsBeingProcessed()
-////                    }
-////                }
-////                DispatchQueue.main.async {
-////                    self.add(id: id, ci)
-////                }
-////            //}
-////        }
-////        else {
-////            DispatchQueue.main.async {
-////                self.processingItems.remove(id)
-////                self.updateItemsBeingProcessed()
-////            }
-////        }
-    }
-    
-    public func addVideoItem(id: Int64, url: URL) {
-//        DispatchQueue.global(qos: .userInitiated).async {
-//            let filename = "\(id).mp4"
-//            let signedUrl = Settings.shared.optionCredentials ? C2PAHelper.shared.signUrl(url: url, filename: filename, isCapture: true) : url
-//            let ci = CameraItem(nil, mediaUrl: signedUrl, mediaType: UTType.video, save: true){ ci in
-//                DispatchQueue.main.async {
-//                    try? FileManager.default.removeItem(at: url)
-//                    try? FileManager.default.removeItem(at: signedUrl)
-//                    self.processingItems.remove(id)
-//                    self.updateItemsBeingProcessed()
-//                }
-//            }
-//            DispatchQueue.main.async {
-//                self.add(id: id, ci)
-//            }
-//        }
     }
     
     /***

@@ -35,7 +35,7 @@ struct DragGestureViewModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(DragGesturePriorityModifier(highPriority: highPriority, gesture:
-                DragGesture(minimumDistance: 1)
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .updating($isDragging) { _, isDragging, _ in
                         isDragging = true
                     }

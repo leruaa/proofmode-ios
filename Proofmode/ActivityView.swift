@@ -8,6 +8,7 @@
 import SwiftUI
 import Photos
 import LibProofMode
+import CoreData
 
 private let assetsGutterSize = CGFloat(10)
 private let assetsCornerRadius = CGFloat(20)
@@ -42,6 +43,8 @@ class ThumbnailManager {
                     loaded(nil)
                 }
             }
+        } else if let imageData = item.data, let image = UIImage(data: imageData) {
+            loaded(image)
         }
     }
     
@@ -90,7 +93,7 @@ struct AssetView: View {
     
     var id = UUID().uuidString
     
-    @StateObject var asset: CameraItem
+    @ObservedObject var asset: CameraItem
     
     @State var thumbnail: UIImage? = nil
     @State var corners: UIRectCorner = .allCorners
@@ -190,6 +193,13 @@ struct AssetView: View {
             .onDisappear {
                 thumbnailManager.unload(item: asset, id: id)
                 self.thumbnail = nil
+            }
+            .task(id: asset.data) {
+                if thumbnail == nil {
+                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                        thumbnail = image
+                    }
+                }
             }
             .onChange(of: isSaving()) { newValue in
                 if thumbnail == nil, !newValue {
@@ -461,11 +471,11 @@ struct ActivityView: View {
     
     var body: some View {
         if let captured = activity.type as? ActivityTypeCaptured {
-            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items, capturedItems: true))
+            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items.reversed(), capturedItems: true))
         } else if let imported = activity.type as? ActivityTypeImported {
-            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items, capturedItems: false))
+            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items.reversed(), capturedItems: false))
         } else if let shared = activity.type as? ActivityTypeShared {
-            return AnyView(MediaSharedActivityView(proxy: proxy, items: shared.items, fileName: shared.fileName))
+            return AnyView(MediaSharedActivityView(proxy: proxy, items: shared.items.reversed(), fileName: shared.fileName))
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
             return AnyView(PublicKeySharedActivityView(proxy: proxy, publicKey: publicKeyShared.key))
         }
@@ -510,17 +520,16 @@ struct ActivitiesView : View {
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
     @Environment(\.onC2PAShareItems) var onC2PAShareItems
     
-    @FetchRequest(sortDescriptors: [NSSortDescriptor(key: "startTime", ascending: false)])
-    var activities: FetchedResults<Activity>
-    
+    @StateObject var activitiesContainer: Activities = Activities.shared
+
     @State var scrollToTop: Bool = false
     @State var selectionMode: Bool = false
     @State var showShareOptions: Bool = false
     @State var showC2PAWarning: Bool = false
-    
-    var onCameraButton: (() -> Void)?
+    @State var onCameraButton: (() -> Void)?
     
     var body: some View {
+        let _ = Self._printChanges()
         VStack(spacing: 0) {
             GeometryReader { geometry in
                 ScrollViewReader { scrollView in
@@ -547,7 +556,8 @@ struct ActivitiesView : View {
                                 }
                             }.frame(height: 50)
                         
-                        if !Activities.shared.loaded {
+                        let activities = activitiesContainer.activitiesGroupedForDisplay
+                        if !activitiesContainer.loaded {
                             ZStack(alignment: .center) {
                                 ProgressView()
                                     .progressViewStyle(CircularProgressViewStyle())
@@ -642,23 +652,9 @@ struct ActivitiesView : View {
             Button("Cancel", role: .cancel) {
             }
         }
-        .task(id: activities.count) {
-            scrollToTop = true
+        .onChange(of: Activities.shared.lastUpdated) { _ in
+            self.scrollToTop = true
         }
-//        .onChange(of: Activities.shared.activities) { _ in
-//            self.updateActivities()
-//        }
-//        .onChange(of: Activities.shared.loaded) { _ in
-//            self.updateActivities()
-//        }
-//        .onAppear {
-//            self.updateActivities()
-//        }
-    }
-    
-    private func updateActivities() {
-//        self.activities.removeAll()
-//        self.activities.append(contentsOf: activitiesObject.activitiesGroupedForDisplay.reversed())
     }
     
     private func emptyActivitiesView(proxy: GeometryProxy) -> some View {
