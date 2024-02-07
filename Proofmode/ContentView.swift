@@ -173,6 +173,9 @@ struct MainView: View {
                             // If no temp was created, scroll to top now (since we did not do it earlier)
                             Activities.shared.lastUpdated = Date.now
                         }
+                        items.forEach { ci in
+                            ci.generateProof()
+                        }
                     }
                 }
             } else if show {

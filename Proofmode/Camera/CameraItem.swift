@@ -22,14 +22,8 @@ enum CameraItemState {
 class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     var state: CameraItemState = .initial {
         didSet {
-            switch self.state {
-            case .savedToLibrary(_):
-                // Saved, now generate proof!
-                Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions()) { _ in
-                    // Send change event, so UI can stop showing spinner etc.
-                    self.objectWillChange.send()
-                }
-            default: break
+            DispatchQueue.main.async {
+                self.objectWillChange.send()
             }
         }
     }
@@ -39,6 +33,13 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
             DispatchQueue.main.async {
                 self.objectWillChange.send()
             }
+        }
+    }
+    
+    func generateProof() {
+        Proof.shared.process(mediaItem: self, options: Settings.shared.toProofGenerationOptions()) { _ in
+            // Send change event, so UI can stop showing spinner etc.
+            self.objectWillChange.send()
         }
     }
     

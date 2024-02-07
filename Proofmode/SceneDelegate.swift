@@ -37,9 +37,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window.makeKeyAndVisible()
         }
         
+        // Call this here to make sure CLLocationManager is created on the main thread!
+        let _ = LocationManager.shared.cll
+        
         //let _ = MediaWatcher.shared // Touch this to start listening
         let proof = Proof.shared
-        proof.processingQueue.qualityOfService = .utility
         proof.defaultDocumentFolder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
         ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     }
