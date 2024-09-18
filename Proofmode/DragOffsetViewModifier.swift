@@ -12,17 +12,6 @@ import SwiftUI
 //
 // Modified the code from https://developer.apple.com/forums/thread/123034
 
-struct DragGesturePriorityModifier: ViewModifier {
-    @State var highPriority: Bool = false
-    @State var gesture: any Gesture
-    
-    func body(content: Content) -> some View {
-        highPriority ?
-        AnyView(content.simultaneousGesture(gesture)) :
-        AnyView(content.gesture(gesture))
-    }
-}
-
 struct DragGestureViewModifier: ViewModifier {
     @GestureState private var isDragging: Bool = false
     @State var gestureState: GestureStatus = .idle
@@ -34,14 +23,24 @@ struct DragGestureViewModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .modifier(DragGesturePriorityModifier(highPriority: highPriority, gesture:
-                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .if (highPriority) { view in
+                view.simultaneousGesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .updating($isDragging) { _, isDragging, _ in
                         isDragging = true
                     }
                     .onChanged(onDragChange(_:))
                     .onEnded(onDragEnded(_:))
-            ))
+                )
+            }
+            .if (!highPriority) { view in
+                view.gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .updating($isDragging) { _, isDragging, _ in
+                        isDragging = true
+                    }
+                    .onChanged(onDragChange(_:))
+                    .onEnded(onDragEnded(_:))
+                )
+            }
             .onChange(of: gestureState) { state in
                 guard state == .started else { return }
                 gestureState = .active
