@@ -46,9 +46,12 @@ enum NavigationScreen {
         return Binding(get: {
             return navigationPath.wrappedValue.last == screen
         }, set: { val in
-            if (navigationPath.wrappedValue.last == screen) {
+            if (!val && navigationPath.wrappedValue.last == screen) {
                 let _ = navigationPath.wrappedValue.popLast()
-            } else {
+            }
+            else if (val && !navigationPath.wrappedValue.contains(where: { s in
+                s == screen
+            })) {
                 navigationPath.wrappedValue.append(screen)
             }
         })
@@ -302,6 +305,7 @@ struct ContentView: View {
             }
         } else {
             NavigationContainer {
+                if #available(iOS 16.0, *) {
                     GeometryReader { geo in
                         MainView(geo: geo, showCamera: $showCamera)
                             .preferredColorScheme(self.showCamera ? .dark : .light)
@@ -322,12 +326,53 @@ struct ContentView: View {
                     .navigationBarTitle("")
                     .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
-                navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
-                navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
-                navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "More")
-                navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "More")
-                navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "More")
-                navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "More")
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .media)) {
+                        self.singleAssetView
+                    }
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .more)) {
+                        MoreView().customBackButton(title: "")
+                    }
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .settings)) {
+                        SettingsView().customBackButton(title: "More")
+                    }
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .howItWorks)) {
+                        HowItWorksView(onboarding: false).customBackButton(title: "More")
+                    }
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .dataLegend)) {
+                        DataLegendView().customBackButton(title: "More")
+                    }
+                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .digitalSignatures)) {
+                        DigitalSignaturesView().customBackButton(title: "More")
+                    }
+                } else {
+                    // Fallback on earlier versions
+                    GeometryReader { geo in
+                        MainView(geo: geo, showCamera: $showCamera)
+                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
+                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
+                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "")
+                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "")
+                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "")
+                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "")
+                            .preferredColorScheme(self.showCamera ? .dark : .light)
+                            .environment(\.onAssetTapped, { asset in
+                                if self.selectedAssets.count > 0 {
+                                    self.toggleAssetSelected(asset)
+                                } else {
+                                    self.selectedAsset = asset
+                                    self.navigationPath.append(.media)
+                                }
+                            })
+                            .environment(\.onAssetLongTapped, { asset in
+                                self.toggleAssetSelected(asset)
+                            })
+                            .environment(\.selectedAssets, self.selectedAssets)
+                    }
+                    .navigationBarHidden(true)
+                    .navigationBarTitle("")
+                    .navigationTitle("")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
             }
             .id("mainNavigation")
             .environment(\.managedObjectContext, Activities.shared.tempMoc)
@@ -360,14 +405,22 @@ struct ContentView: View {
     }
     
     private func onNavigateToScreen(screen: NavigationScreen) {
-        navigationPath.append(screen)
+        if #available(iOS 16.0, *) {
+            if (!navigationPath.contains(where: { s in
+                s == screen
+            })) {
+                navigationPath.append(screen)
+            }
+        } else {
+            navigationPath = [screen]
+        }
     }
     
     private func navigationScreen(screen: NavigationScreen, destination: some View, backButtonTitle: String) -> some View {
         NavigationLink(destination: destination.customBackButton(title: backButtonTitle), isActive: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: screen)) {
             EmptyView()
         }
-    }
+   }
     
     private func clearSelectedAssets() {
         self.selectedAssets.removeAll()
