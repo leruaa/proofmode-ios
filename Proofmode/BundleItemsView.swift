@@ -20,6 +20,9 @@ struct BundleItemsView: View {
     @State var statusText: String = ""
 
     @State var sendMedia: Bool = true
+    @State private var fileName = ""
+    @State private var showOptionalBundleNameDialog: Bool = false
+
     var onBundlingDone: ((Any, String) -> Void)
     var onBundlingFailed: (() -> Void)
 
@@ -54,6 +57,20 @@ struct BundleItemsView: View {
                 
             }
             )
+            .alert(
+                "Optional Filename",
+                isPresented: self.$showOptionalBundleNameDialog
+            ) {
+                TextField("", text: $fileName)
+                Button("Cancel") {
+                    createZip(name: nil)
+                }
+                Button("OK") {
+                    createZip(name: fileName)
+                }.disabled($fileName.wrappedValue.isEmpty)
+            } message: {
+                Text("Set a custom name for the proof zip")
+            }
             .onAppear {
                 processItems()
             }
@@ -101,10 +118,16 @@ struct BundleItemsView: View {
     }
     
     func proofBuilt() {
+        operationText = ""
+        statusText = ""
+        showOptionalBundleNameDialog = true
+    }
+    
+    func createZip(name: String?) {
         operationText = "Bundling files"
         statusText = ""
         DispatchQueue.global(qos: .userInitiated).async {
-            if let item = ProofZipHelper.createProofZip(assets: self.selectedAssets, addMedia: self.sendMedia) {
+            if let item = ProofZipHelper.createProofZip(fileName: fileName, assets: self.selectedAssets, addMedia: self.sendMedia) {
                 DispatchQueue.main.async {
                     self.onBundlingDone(item.0, item.0.lastPathComponent)
                 }
@@ -114,7 +137,7 @@ struct BundleItemsView: View {
                 }
             }
         }
-    }    
+    }
 }
 
 struct BundleItemsView_Previews: PreviewProvider {

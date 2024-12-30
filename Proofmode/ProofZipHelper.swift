@@ -11,7 +11,7 @@ import LibProofMode
 import ZIPFoundation
 
 class ProofZipHelper {
-    static func createProofZip(assets: [CameraItem], addMedia: Bool) -> (URL, [String:String])? {
+    static func createProofZip(fileName: String?, assets: [CameraItem], addMedia: Bool) -> (URL, [String:String])? {
         let fileManager = FileManager.default
         let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
         let directoryUrl = urls[0]
@@ -19,7 +19,8 @@ class ProofZipHelper {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd-HH-mm-ssz"
         let fingerprint = Proof.shared.publicKeyFingerprint()
-        let fileName = "proofmode-\(fingerprint ?? "")-\(dateFormatter.string(from: Date())).zip"
+        let prefix = fileName ?? "proofmode"
+        let fileName = "\(prefix)-\(fingerprint ?? "")-\(dateFormatter.string(from: Date())).zip"
         let destinationURL = directoryUrl.appendingPathComponent(fileName)
         if fileManager.fileExists(atPath: destinationURL.path) {
             // Zip exists
