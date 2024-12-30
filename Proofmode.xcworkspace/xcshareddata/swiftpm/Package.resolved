@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://gitlab.com/guardianproject/proofmode/simple-c2pa.git",
       "state" : {
-        "revision" : "577b20fc291b94fa2051a5e39f382700399ce2db",
-        "version" : "0.0.14"
+        "revision" : "03081bdad2137ddc005049d77b1add89fb1fa685",
+        "version" : "0.0.15"
       }
     }
   ],
