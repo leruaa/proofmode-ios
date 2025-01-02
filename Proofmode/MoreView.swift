@@ -87,6 +87,7 @@ struct MoreView: View {
                 }
                 .padding(.top, 8)
             }
+            .accessibilityIdentifier("more_settingsButton")
             
             Button(action: { onNavigateToScreen?(.howItWorks) }) {
                 HStack {

@@ -173,4 +173,16 @@ extension UserDefaults {
         }
         return bool(forKey: key)
     }
+    
+    func reset() {
+        removeObject(forKey: UserDefaults.PREF_ONBOARDED)
+        removeObject(forKey: UserDefaults.PREF_OPTION_ON)
+        removeObject(forKey: UserDefaults.PREF_OPTION_NOTARY)
+        removeObject(forKey: UserDefaults.PREF_OPTION_LOCATION)
+        removeObject(forKey: UserDefaults.PREF_OPTION_PHONE)
+        removeObject(forKey: UserDefaults.PREF_OPTION_NETWORK)
+        removeObject(forKey: UserDefaults.PREF_APP_INTEGRITY_KEY)
+        removeObject(forKey: UserDefaults.PREF_OPTION_CREDENTIALS)
+        removeObject(forKey: UserDefaults.PREF_OPTION_AI)
+    }
 }

@@ -17,6 +17,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("UI_TEST_MODE_RESET_SETTINGS") {
+            // For testing mode, reset all settings!
+            let defaults = UserDefaults(suiteName: "group.org.witness.proofmode.ios") ?? UserDefaults.standard
+            defaults.reset()
+        }
+        #endif
+        
         // Override point for customization after application launch.
         Proof.shared.initializeWithDefaultKeys()
         Proof.shared.synchronousNotarization = false

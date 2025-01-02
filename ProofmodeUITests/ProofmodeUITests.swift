@@ -8,22 +8,24 @@
 import XCTest
 
 final class ProofmodeUITests: XCTestCase {
+    let app = XCUIApplication()
+    let timeout = TimeInterval(5)
+            
     override func setUpWithError() throws {
         continueAfterFailure = false
+        app.terminate()
     }
 
     override func tearDownWithError() throws {
     }
 
-    func testOnboarding() throws {
-        let app = XCUIApplication()
-        let timeout = TimeInterval(5)
-        
-        app.uninstall()
-        
+    func test001_Onboarding() throws {
+        app.resetAuthorizationStatus(for: .userTracking)
+        app.resetAuthorizationStatus(for: .camera)
+        app.resetAuthorizationStatus(for: .photos)
         XCUIApplication().launchArguments += ["-AppleLanguages", "(en)"]
         XCUIApplication().launchArguments += ["-AppleLocale", "en_US"]
-        
+        app.launchArguments = ["UI_TEST_MODE_RESET_SETTINGS"]
         app.launch()
         
         addUIInterruptionMonitor(withDescription: "Photos Access Alert") { (alert) -> Bool in
@@ -31,9 +33,13 @@ final class ProofmodeUITests: XCTestCase {
                 alert.buttons["Allow Access to All Photos"].tap()
                 return true
             }
+            if alert.label == "“Proofmode” Would Like to Access the Camera" {
+                alert.buttons["Allow"].tap()
+                return true
+            }
             return false
         }
-                
+        
         let getStartedButton = app.buttons["Get Started"]
         if getStartedButton.waitForExistence(timeout: timeout) {
             getStartedButton.tap()
@@ -42,6 +48,7 @@ final class ProofmodeUITests: XCTestCase {
         }
         
         let nextButton = app.buttons["next"]
+        let _ = nextButton.waitForExistence(timeout: timeout)
         XCTAssertTrue(nextButton.exists)
         nextButton.tap()
         nextButton.tap()
@@ -49,19 +56,36 @@ final class ProofmodeUITests: XCTestCase {
         nextButton.tap()
         
         let continueButton = app.buttons["Continue"]
+        let _ = continueButton.waitForExistence(timeout: timeout)
         XCTAssertTrue(continueButton.exists)
         continueButton.tap()
         
-        let title = app.staticTexts["Activities"]
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allowButton = springboard.buttons["Allow"]
+        let _ = allowButton.waitForExistence(timeout: timeout)
+        XCTAssertTrue(allowButton.exists)
+        allowButton.tap()
+        
+        let title = app.staticTexts["Proof Log"]
+        let _ = title.waitForExistence(timeout: timeout)
         XCTAssertTrue(title.exists, "Expected main app status!")
+        
+        sleep(2)
+        let _ = allowButton.waitForExistence(timeout: timeout)
+        XCTAssertTrue(allowButton.exists)
+        allowButton.tap()
     }
     
-    func testCameraWithNoPhotoLibPermission() throws {
-        let app = XCUIApplication()
-        let timeout = TimeInterval(5)
-       
+    func test002_CameraWithNoPhotoLibPermission() throws {
+        app.resetAuthorizationStatus(for: .camera)
         app.resetAuthorizationStatus(for: .photos)
+        XCUIApplication().launchArguments += ["-AppleLanguages", "(en)"]
+        XCUIApplication().launchArguments += ["-AppleLocale", "en_US"]
         app.launch()
+
+        let title = app.staticTexts["Proof Log"]
+        let _ = title.waitForExistence(timeout: timeout)
+        XCTAssertTrue(title.exists, "Expected main app status!")
 
         // Wait for photo lib alert and press 'Don´t Allow´
         // Apple bug: Can't use "label == 'Don´t Allow'" in the predicate below, they probably
@@ -74,8 +98,34 @@ final class ProofmodeUITests: XCTestCase {
         } else {
             XCTFail("Did not find the 'Don´t Allow' option in the photo library access dialog")
         }
+    }
+    
+    func test003_OpenSettings() throws {
+        XCUIApplication().launchArguments += ["-AppleLanguages", "(en)"]
+        XCUIApplication().launchArguments += ["-AppleLocale", "en_US"]
+        app.launch()
+
+        let title = app.staticTexts["Proof Log"]
+        let _ = title.waitForExistence(timeout: timeout)
+        XCTAssertTrue(title.exists, "Expected main app status!")
         
-        
+        let menuButton = app.buttons["menuButton"]
+        if menuButton.waitForExistence(timeout: timeout) {
+            menuButton.tap()
+        } else {
+            XCTFail("Failed to find menu button")
+        }
+
+        let settingsButton = app.buttons["more_settingsButton"]
+        if settingsButton.waitForExistence(timeout: timeout) {
+            settingsButton.tap()
+        } else {
+            XCTFail("Failed to find settings button")
+        }
+
+        let settingsTitle = app.staticTexts["Choose your settings"]
+        let _ = settingsTitle.waitForExistence(timeout: timeout)
+        XCTAssertTrue(settingsTitle.exists, "Expected settings screen!")
     }
 }
 

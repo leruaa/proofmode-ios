@@ -202,7 +202,7 @@ struct MainView: View {
                         .frame(width: 32, height: 32)
                         .foregroundColor(Color.black)
                         .clipped()
-                }
+                }.accessibilityIdentifier("menuButton")
             }
             .padding()
             .frame(height: 50)
