@@ -42,6 +42,54 @@ class SingleAssetViewViewModel: ObservableObject {
     }
 }
 
+class MetaData: NSObject {
+    init(assetId: String, proof: [String : String]? = nil) {
+        self.assetId = assetId
+        self.proof = proof
+    }
+    var assetId: String
+    var proof: [String:String]?
+}
+
+
+struct MetadataQueue {
+    private static let metaDataCache: NSCache<NSString, MetaData> = {
+        let cache = NSCache<NSString, MetaData>()
+        cache.countLimit = 4
+        return cache
+    }()
+
+    private static let queue: OperationQueue = {
+        let q = OperationQueue()
+        q.name = "Fetch metadata queue"
+        q.maxConcurrentOperationCount = 1
+        return q
+    }()
+    
+    public static func getMetadata(asset: CameraItem, done: @escaping (MetaData) -> Void) {
+        print("Get metadata for \(asset.id)")
+        if let meta = metaDataCache.object(forKey: asset.id as NSString) {
+            print("Get metadata for \(asset.id) - found cached")
+            DispatchQueue.main.async {
+                done(meta)
+            }
+            return
+        }
+        queue.addOperation {
+            print("Get metadata for \(asset.id) - fetching...")
+            asset.getProofMetaData { data in
+                let data = data ?? [:]
+                let meta = MetaData(assetId: asset.id, proof: data)
+                metaDataCache.setObject(meta, forKey: asset.id as NSString)
+                DispatchQueue.main.async {
+                    print("Get metadata for \(asset.id) - fetched")
+                    done(meta)
+                }
+            }
+        }
+    }
+}
+
 struct SingleAssetView: View {
     @Environment(\.isPreview) var isPreview
     @Environment(\.onBundleItems) var onBundleItems
@@ -58,6 +106,9 @@ struct SingleAssetView: View {
     @State var metadataOpacity: CGFloat = 0
     @State var showShareOptions: Bool = false
     @State var showC2PAWarning: Bool = false
+
+    @State var isSwiping: Bool = false
+    @State var isSwipingY: Bool = false
     
     public func update(assets: [CameraItem], index: Int) {
         self.vm.allAssets = assets
@@ -77,24 +128,33 @@ struct SingleAssetView: View {
                                 // Swipe up/down to enter/leave metadata mode
                                     view.modifier(DragGestureViewModifier(
                                         highPriority: true,
+                                        minimumDistance: CGFloat(10.0),
                                         onUpdate: { val in
-                                            metadataOpacity = max(min(1.0, (showMetadata ? 1 : 0) - (val.translation.height / (geo.size.height / 3))), 0)
+                                            if !isSwiping, !isSwipingY, abs(val.translation.height) > abs(val.translation.width) {
+                                                isSwipingY = true
+                                            }
+                                            if isSwipingY {
+                                                metadataOpacity = max(min(1.0, (showMetadata ? 1 : 0) - (val.translation.height / (geo.size.height / 3))), 0)
+                                            }
                                         },
                                         onEnd: { maybeVal in
-                                            withAnimation(.spring()) {
-                                                if metadataOpacity > 0.2 && !showMetadata {
-                                                    showMetadata = true
-                                                } else if metadataOpacity < 0.8 && showMetadata {
-                                                    showMetadata = false
+                                            if isSwipingY {
+                                                withAnimation(.spring()) {
+                                                    if metadataOpacity > 0.2 && !showMetadata {
+                                                        showMetadata = true
+                                                    } else if metadataOpacity < 0.8 && showMetadata {
+                                                        showMetadata = false
+                                                    }
+                                                    metadataOpacity = showMetadata ? 1 : 0
                                                 }
-                                                metadataOpacity = showMetadata ? 1 : 0
                                             }
+                                            isSwipingY = false
                                         }))
                             }
 
                         VStack {
                             Spacer()
-                            AssetMetadataView(asset: $selectedAsset)
+                            AssetMetadataView(asset: $selectedAsset, metadataOpacity: $metadataOpacity)
                                 .opacity(metadataOpacity)
                                 .frame(width: geo.size.width, height: topHeight / 2)
                         }
@@ -274,13 +334,19 @@ struct SingleAssetView: View {
                 .offset(x: offsetX)
                 .modifier(DragGestureViewModifier(
                     highPriority: false,
+                    minimumDistance: CGFloat(10),
                     onUpdate: { val in
-                        let offset: CGFloat = val.location.x - val.startLocation.x
-                        let partialIndex: CGFloat = offset / itemWidthPlusMargin
-                        vm.selectedIndexAnimated = CGFloat(vm.selectedIndex) - partialIndex
+                        if !isSwiping, !isSwipingY, abs(val.translation.height) <= abs(val.translation.width) {
+                            isSwiping = true
+                        }
+                        if isSwiping {
+                            let offset: CGFloat = val.location.x - val.startLocation.x
+                            let partialIndex: CGFloat = offset / itemWidthPlusMargin
+                            vm.selectedIndexAnimated = CGFloat(vm.selectedIndex) - partialIndex
+                        }
                     },
                     onEnd: { maybeVal in
-                        if let val = maybeVal {
+                        if isSwiping, let val = maybeVal {
                             let offset: CGFloat = val.location.x - val.startLocation.x
                             let partialIndex: CGFloat = offset / itemWidthPlusMargin
                             vm.selectedIndexAnimated = CGFloat(vm.selectedIndex) - partialIndex
@@ -290,10 +356,11 @@ struct SingleAssetView: View {
                             } else if offset < -50 && vm.selectedIndex < (vm.allAssets.count - 1) {
                                 vm.selectedIndex = vm.selectedIndex + 1
                             }
-                            withAnimation(.spring()) {
+                            withAnimation(.easeOut(duration: 0.5)) {
                                 vm.selectedIndexAnimated = CGFloat(vm.selectedIndex)
                             }
                         }
+                        isSwiping = false
                     }))
                 .highPriorityGesture(TapGesture(), including: .subviews)
                 
@@ -383,7 +450,8 @@ struct MetadataEntry: Identifiable, Equatable {
     
 struct AssetMetadataView: View {
     @Binding var asset: CameraItem?
-    @State var proofData: [String: String]?
+    @Binding var metadataOpacity: CGFloat
+    @State var metaData: MetaData?
     @State var locationDisplayName: String = ""
     
     var body: some View {
@@ -395,7 +463,7 @@ struct AssetMetadataView: View {
                     metaDevice()
                     metaConnection()
                     
-                    if let data: [MetadataEntry] = proofData?.map({ MetadataEntry(id: $0.key, value: $0.value ) }).sorted(by: { (left: MetadataEntry, right: MetadataEntry) in
+                    if let data: [MetadataEntry] = metaData?.proof?.map({ MetadataEntry(id: $0.key, value: $0.value ) }).sorted(by: { (left: MetadataEntry, right: MetadataEntry) in
                         return left.id < right.id
                     }) {
                         ForEach(data) { entry in
@@ -419,6 +487,10 @@ struct AssetMetadataView: View {
         }
         .padding(16)
         .task(id: asset) {
+            self.metaData = nil
+            update()
+        }
+        .onChange(of: metadataOpacity) { _ in
             update()
         }
     }
@@ -432,46 +504,46 @@ struct AssetMetadataView: View {
         }
     }
     
-    private func metaLocation() -> AnyView {
-        if let proofData = proofData,
+    @ViewBuilder private func metaLocation() -> some View {
+        if let proofData = metaData?.proof,
            let latVal = proofData["Location.Latitude"],
            let lat = Float(latVal),
            let lonVal = proofData["Location.Longitude"],
            let lon = Float(lonVal)
         {
-            return metadataView("ic_location", title: "", text: "\(String(format:"%.1f", lat)) lat, \(String(format:"%.1f", lon)) long")
+            metadataView("ic_location", title: "", text: "\(String(format:"%.1f", lat)) lat, \(String(format:"%.1f", lon)) long")
         } else {
-            return AnyView(EmptyView())
+            EmptyView()
         }
     }
     
-    private func metaDevice() -> AnyView {
-        if let proofData = proofData
+    @ViewBuilder private func metaDevice() -> some View {
+        if let proofData = metaData?.proof
         {
             let hw = proofData["Hardware"] ?? ""
             let man = proofData["Manufacturer"] ?? ""
             let lang = proofData["Language"] ?? ""
             let locale = proofData["Locale"] ?? ""
-            return metadataView("ic_device", title: "\(man) \(hw)", text: "\(lang) \((!lang.isEmpty && !locale.isEmpty) ? ", " : "") \(locale)")
+            metadataView("ic_device", title: "\(man) \(hw)", text: "\(lang) \((!lang.isEmpty && !locale.isEmpty) ? ", " : "") \(locale)")
         } else {
-            return AnyView(EmptyView())
+            EmptyView()
         }
     }
     
-    private func metaConnection() -> AnyView {
-        if let proofData = proofData
+    @ViewBuilder  private func metaConnection() -> some View {
+        if let proofData = metaData?.proof
         {
             let network = proofData["Network"] ?? ""
             let networkType = proofData["NetworkType"] ?? ""
             let cellInfo = proofData["CellInfo"] ?? ""
-            return metadataView("ic_connection", title: "\(network) \(networkType)", text: "\(cellInfo)")
+            metadataView("ic_connection", title: "\(network) \(networkType)", text: "\(cellInfo)")
         } else {
-            return AnyView(EmptyView())
+            EmptyView()
         }
     }
     
-    private func metadataView(_ icon: String, title: String, text: String) -> AnyView {
-        return AnyView(HStack {
+    private func metadataView(_ icon: String, title: String, text: String) -> some View {
+        return HStack {
             Image(icon)
                 .frame(width: metadataIconSize, height: metadataIconSize).padding(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 8))
             VStack(alignment: .leading) {
@@ -482,17 +554,22 @@ struct AssetMetadataView: View {
                     Text(text)
                 }
             }.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
-        })
+        }
     }
     
     
     private func update() {
         if let asset = asset {
-            asset.getProofData { proofData in
-                self.proofData = proofData
+            if self.metaData == nil, metadataOpacity > 0 {
+                MetadataQueue.getMetadata(asset: asset) { meta in
+                    if meta.assetId == asset.id {
+                        print("eeee meta \(meta.assetId) \(asset.id)")
+                        self.metaData = meta
+                    }
+                }
             }
         } else {
-            self.proofData = nil
+            self.metaData = nil
         }
         
         locationDisplayName = ""

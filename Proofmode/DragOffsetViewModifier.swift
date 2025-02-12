@@ -16,6 +16,7 @@ struct DragGestureViewModifier: ViewModifier {
     @GestureState private var isDragging: Bool = false
     @State var gestureState: GestureStatus = .idle
     @State var highPriority: Bool = false
+    @State var minimumDistance: CGFloat = 1
     
     var onStart: (() -> Void)?
     var onUpdate: ((DragGesture.Value) -> Void)?
@@ -24,7 +25,7 @@ struct DragGestureViewModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .if (highPriority) { view in
-                view.simultaneousGesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                view.simultaneousGesture(DragGesture(minimumDistance: minimumDistance, coordinateSpace: .global)
                     .updating($isDragging) { _, isDragging, _ in
                         isDragging = true
                     }
@@ -33,7 +34,7 @@ struct DragGestureViewModifier: ViewModifier {
                 )
             }
             .if (!highPriority) { view in
-                view.gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                view.gesture(DragGesture(minimumDistance: minimumDistance, coordinateSpace: .global)
                     .updating($isDragging) { _, isDragging, _ in
                         isDragging = true
                     }

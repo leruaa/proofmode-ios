@@ -91,9 +91,9 @@ struct AssetView: View {
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
     @Environment(\.thumbnailManager) var thumbnailManager: ThumbnailManager
     
-    var id = UUID().uuidString
-    
     @ObservedObject var asset: CameraItem
+    
+    var uniqueViewId = UUID().uuidString
     
     @State var thumbnail: UIImage? = nil
     @State var corners: UIRectCorner = .allCorners
@@ -185,25 +185,25 @@ struct AssetView: View {
             }
             .onAppear {
                 if thumbnail == nil, !isSaving() {
-                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
                         thumbnail = image
                     }
                 }
             }
             .onDisappear {
-                thumbnailManager.unload(item: asset, id: id)
+                thumbnailManager.unload(item: asset, id: uniqueViewId)
                 self.thumbnail = nil
             }
             .task(id: asset.data) {
                 if thumbnail == nil {
-                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
                         thumbnail = image
                     }
                 }
             }
             .onChange(of: isSaving()) { newValue in
                 if thumbnail == nil, !newValue {
-                    thumbnailManager.load(item: asset, id: id, size: gr.size) { image in
+                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
                         thumbnail = image
                     }
                 }
@@ -220,6 +220,7 @@ struct OneItemAssetRowView: View {
     var body: some View {
         AssetView(asset: asset, fileTypeIndicator: .bottomRight)
             .frame(width: proxy.size.width, height: (9 * proxy.size.width) / 16)
+            .id(asset.id)
     }
 }
 
@@ -241,10 +242,12 @@ struct TwoItemsAssetRowView: View {
         LazyHStack(spacing: assetsGutterSize) {
             AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-            
+                .id(assets[0].id)
+
             AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-            
+                .id(assets[1].id)
+
         }
         .frame(width: proxy.size.width, height: columnHeight)
     }
@@ -274,14 +277,17 @@ struct ThreeItemsAssetRowView: View {
         LazyHStack(spacing: assetsGutterSize) {
             AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: column1, height: column2Height)
-            
+                .id(assets[0].id)
+
             
             VStack() {
                 AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
-                
+                    .id(assets[1].id)
+
                 AssetView(asset: assets[2], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
+                    .id(assets[2].id)
             }
             .frame(width: column2Width)
         }
@@ -307,18 +313,22 @@ struct FourItemsAssetRowView: View {
         HStack(spacing: assetsGutterSize) {
             AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-            
+                .id(assets[0].id)
+
             VStack() {
                 AssetView(asset: assets[1], corners: [.topLeft, .topRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
-                
+                    .id(assets[1].id)
+
                 AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
+                    .id(assets[2].id)
             }
             .frame(width: columnWidth, height: columnHeight)
             
             AssetView(asset: assets[3], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
+                .id(assets[3].id)
         }
         .frame(width: proxy.size.width, height: columnHeight)
     }
@@ -430,6 +440,7 @@ struct MediaSharedActivityView: View {
                 ForEach(items.withDeletedItemsRemoved()) { item in
                     AssetView(asset: item, cornerRadius: itemSize / 2)
                         .frame(width: itemSize, height: itemSize)
+                        .id(item.id)
                 }
             }.padding(EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0))
 //            Text("File: \(fileName)")
@@ -469,17 +480,18 @@ struct ActivityView: View {
     let activity: Activity
     var proxy:GeometryProxy
     
-    var body: some View {
+    @ViewBuilder var body: some View {
         if let captured = activity.type as? ActivityTypeCaptured {
-            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items.reversed(), capturedItems: true))
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items.reversed(), capturedItems: true)
         } else if let imported = activity.type as? ActivityTypeImported {
-            return AnyView(MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items.reversed(), capturedItems: false))
+            MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items.reversed(), capturedItems: false)
         } else if let shared = activity.type as? ActivityTypeShared {
-            return AnyView(MediaSharedActivityView(proxy: proxy, items: shared.items.reversed(), fileName: shared.fileName))
+            MediaSharedActivityView(proxy: proxy, items: shared.items.reversed(), fileName: shared.fileName)
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
-            return AnyView(PublicKeySharedActivityView(proxy: proxy, publicKey: publicKeyShared.key))
+            PublicKeySharedActivityView(proxy: proxy, publicKey: publicKeyShared.key)
+        } else {
+            EmptyView()
         }
-        return AnyView(EmptyView())
     }
 }
 
@@ -490,9 +502,9 @@ struct ActivitiesView_Previews: PreviewProvider {
     }
 }
 
-struct ActivityDateView: View {
+struct ActivityDateView<MenuView: View>: View {
     var date: Date?
-    var menu: AnyView?
+    var menu: MenuView?
     
     var body: some View {
         HStack(alignment: .center) {
@@ -662,39 +674,38 @@ struct ActivitiesView : View {
         }.frame(width: proxy.size.width, height: proxy.size.height)
     }
     
-    private func activityMenu(activity: Activity) -> AnyView? {
+    @ViewBuilder private func activityMenu(activity: Activity) -> (some View)? {
         if let captured = activity.type as? ActivityTypeCaptured {
             let itemCount = captured.items.withDeletedItemsRemoved().count
             if itemCount > 0 {
-                return AnyView(Menu {
+                Menu {
                     Button("Share these \(itemCount) items", action: {
                         self.onBundleItems?(captured.items)
                     })
                 } label: {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
-                })
+                }
             }
         } else if let shared = activity.type as? ActivityTypeShared {
             let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent(shared.fileName)
             if url.exists {
-                return AnyView(Menu {
+                Menu {
                     Button("Re-share", action: {
                         self.onShareItem?(url, shared.items)
                     })
                 } label: {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
-                })
+                }
             }
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
-            return AnyView(Menu {
+            Menu {
                 Button("Re-share", action: {
                     self.onSharePublicKey?(publicKeyShared.key)
                 })
             } label: {
                 Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
-            })
+            }
         }
-        return nil
     }
 }
 

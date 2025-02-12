@@ -323,7 +323,7 @@ extension CodingUserInfoKey {
     static var fileVersion = CodingUserInfoKey(rawValue: "fileVersion")
 }
 
-class ActivitiesJSONDecoder: JSONDecoder {
+class ActivitiesJSONDecoder: JSONDecoder, @unchecked Sendable {
     override init() {
         super.init()
     }

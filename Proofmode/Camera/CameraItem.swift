@@ -96,6 +96,16 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
+    /**
+     Get proof info for the item, but no need to fetch the actual data if not already loaded.
+     */
+    public func getProofMetaData(done: @escaping ([String: String]?) -> Void) {
+        withData(onlyMeta: self.mediaItemHash != nil) { data in
+            self.data = data
+            done(Proof.shared.getProofData(mediaItem: self, withHash: self.mediaItemHash))
+        }
+    }
+    
     private func setProofFolder() {
         let documentsDirectory = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
              ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

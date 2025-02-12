@@ -146,12 +146,19 @@ struct HowItWorksView: View {
                 , including: .all)
             .navigationBarTitle(LocalizedStringKey(self.title), displayMode: .inline)
             .navigationBarBackButtonHidden(self.onboarding)
-            .navigationBarItems(leading: self.showBackButton ?
-                                AnyView(self.backButton) : AnyView(EmptyView()))
+            .navigationBarItems(leading: self.navigationBarLeadingButton)
             //.edgesIgnoringSafeArea(.all)
         }
         //.edgesIgnoringSafeArea(.all)
         //.background(Color("colorOnboardingBackground"))
+    }
+    
+    @ViewBuilder var navigationBarLeadingButton: some View {
+        if self.showBackButton {
+            self.backButton
+        } else {
+            EmptyView()
+        }
     }
     
     func handleDrag() {

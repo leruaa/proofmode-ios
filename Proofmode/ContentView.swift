@@ -101,6 +101,16 @@ struct NavigationContainer<Content: View>: View {
     }
 }
 
+extension View {
+    func animationsDisabled(_ disabled: Bool) -> some View {
+        transaction { (tx: inout Transaction) in
+            tx.animation = tx.animation
+            tx.disablesAnimations = disabled
+        }
+    }
+}
+
+
 struct MainView: View {
     @Environment(\.onNavigateToScreen) private var onNavigateToScreen
     @Environment(\.managedObjectContext) private var moc
@@ -124,6 +134,7 @@ struct MainView: View {
         .id("mainView")
         .frame(width: (cameraAvailable ? 2 : 1) * geo.size.width, height: geo.size.height)
         .offset(x: -geo.size.width * dragOffset)
+        .animationsDisabled(true)
         .if (cameraAvailable) { view in
             view.modifier(DragGestureViewModifier(
                 onUpdate: { val in
@@ -136,7 +147,7 @@ struct MainView: View {
                     } else if let val = maybeVal, val.translation.width > 50, showCamera {
                         showCamera = false
                     } else {
-                        withAnimation(.spring()) {
+                        withAnimation(.snappy()) {
                             dragOffset = showCamera ? 1 : 0
                         }
                     }
@@ -185,7 +196,7 @@ struct MainView: View {
                 // Start new session
                 cameraManager.startNewCaptureSession()
             }
-            withAnimation {
+            withAnimation(.snappy()) {
                 dragOffset = show ? 1 : 0
             }
         }
@@ -240,18 +251,6 @@ struct MainView: View {
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         }
         .zIndex(1)
-    }
-    
-    private func saveCameraItems() {
-//        if cameraManager.cameraItems.count > 0 {
-//            // Save to activity log
-//            DispatchQueue.main.async {
-//                let _ = Activities.createActivity(type: ActivityTypeCaptured(items: cameraManager.cameraItems.sorted(by: { left, right in
-//                    (left.creationDate?.timeIntervalSince1970 ?? 0) < (right.creationDate?.timeIntervalSince1970 ?? 0)
-//                })), startTime: Date.now)
-//                cameraManager.clear()
-//            }
-//        }
     }
 }
 
@@ -496,7 +495,7 @@ struct ContentView: View {
 struct ImportErrorModifier: ViewModifier {
     @Binding var importInfo: ImportInfo
     
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         let showAlert = Binding(
             get: { return true },
             set: { if !$0 {
@@ -505,7 +504,7 @@ struct ImportErrorModifier: ViewModifier {
         )
         switch importInfo {
         case .nothing, .importedAll(items: _):
-            return AnyView(content)
+            content
         case .importedNone( _, let authStatus), .importedSome(_, let authStatus):
             let onlySomeFailed: Bool = {
                 if case .importedSome(_,_) = importInfo {
@@ -516,7 +515,7 @@ struct ImportErrorModifier: ViewModifier {
             }()
             let settingsOption = [PHAuthorizationStatus.denied, PHAuthorizationStatus.limited].contains(authStatus)
             let pickOption = [PHAuthorizationStatus.limited].contains(authStatus)
-            return AnyView(content
+            content
                 .alert(
                     "Error",
                     isPresented: showAlert
@@ -540,7 +539,6 @@ struct ImportErrorModifier: ViewModifier {
                         pickOption ? " You need to give the app access to the selected photos." :
                             settingsOption ? " You need to give the app access to the photos library." : ""))
                 }
-            )
         }
     }
 }
