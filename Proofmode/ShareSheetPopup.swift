@@ -84,6 +84,10 @@ struct ShareSheetPopup: View {
             self.showingSystemShareSheet = false
         }
         UIWindow.getTopViewController()?.present(controller, animated: true, completion: nil)
+        if let top = UIWindow.getTopViewController(), let popView = controller.popoverPresentationController {
+            popView.sourceView = top.view
+            popView.sourceRect = top.view.bounds
+        }
     }
 }
 
