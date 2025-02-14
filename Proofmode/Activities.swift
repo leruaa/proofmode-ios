@@ -62,8 +62,22 @@ enum ActivityTypeEnum: Int16 {
 
 @objc
 class Activity: NSManagedObject, Codable {
-    
-    var type: ActivityType = ActivityType()
+    lazy var type: ActivityType = {
+        var t: ActivityType? = nil
+        if self.activityType == ActivityTypeEnum.captured.rawValue {
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
+            t = ActivityTypeCaptured(items: items.compactMap({ $0.cameraItem }))
+        } else if self.activityType == ActivityTypeEnum.imported.rawValue {
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
+            t = ActivityTypeImported(items: items.compactMap({ $0.cameraItem }))
+        } else if self.activityType == ActivityTypeEnum.shared.rawValue, let fileName = self.fileName {
+            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
+            t = ActivityTypeShared(items: items.compactMap({ $0.cameraItem }), fileName: fileName)
+        } else if self.activityType == ActivityTypeEnum.sharePublicKey.rawValue, let key = self.data {
+            t = ActivityTypePublicKeyShared(key: key)
+        }
+        return t ?? ActivityType()
+    }()
     
     enum CodingKeys: String, CodingKey {
         case id, type, startTime
@@ -74,18 +88,6 @@ class Activity: NSManagedObject, Codable {
     }
 
     private func initializeType() {
-        if self.activityType == ActivityTypeEnum.captured.rawValue {
-            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
-            self.type = ActivityTypeCaptured(items: items.compactMap({ $0.cameraItem }))
-        } else if self.activityType == ActivityTypeEnum.imported.rawValue {
-            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
-            self.type = ActivityTypeImported(items: items.compactMap({ $0.cameraItem }))
-        } else if self.activityType == ActivityTypeEnum.shared.rawValue, let fileName = self.fileName {
-            let items = (self.items?.sortedArray(using: [NSSortDescriptor(key: "date", ascending: true)]) as? [DbItem]) ?? []
-            self.type = ActivityTypeShared(items: items.compactMap({ $0.cameraItem }), fileName: fileName)
-        } else if self.activityType == ActivityTypeEnum.sharePublicKey.rawValue, let key = self.data {
-            self.type = ActivityTypePublicKeyShared(key: key)
-        }
     }
     
     private func toDb() -> Void {
@@ -182,6 +184,8 @@ class Activity: NSManagedObject, Codable {
         }
         self.toDb()
     }
+    
+    var linkedForDisplay: [Activity] = []
 }
 
 @objc
@@ -349,7 +353,6 @@ class Activities: ObservableObject {
 
     let container = NSPersistentContainer(name: "ActivityDataModel")
         
-    var groupedForDisplayMoc: NSManagedObjectContext
     var tempMoc: NSManagedObjectContext
     
     @Published var loaded = false
@@ -361,10 +364,6 @@ class Activities: ObservableObject {
     @Published var lastUpdated: Date = Date.now
         
     init() {
-        groupedForDisplayMoc = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-        groupedForDisplayMoc.parent = container.viewContext
-        groupedForDisplayMoc.automaticallyMergesChangesFromParent = false
-
         tempMoc = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
         tempMoc.parent = container.viewContext
         tempMoc.automaticallyMergesChangesFromParent = true
@@ -385,7 +384,7 @@ class Activities: ObservableObject {
             DispatchQueue.main.async {
                 self.loaded = true
                 self.migrateToDBObjects()
-                NotificationCenter.default.addObserver(self, selector: #selector(self.managedObjectContextUpdated(_:)), name: Notification.Name.NSManagedObjectContextDidSave, object: nil)
+                NotificationCenter.default.addObserver(self, selector: #selector(self.managedObjectContextUpdated(_:)), name: Notification.Name.NSManagedObjectContextDidSave, object: self.container.viewContext)
             }
         }
         
@@ -476,7 +475,7 @@ class Activities: ObservableObject {
 
     static func createTempActivity(type: ActivityType, startTime: Date, context: NSManagedObjectContext) -> Activity {
         let act = Activity(context: context, type: type, startTime: startTime)
-        Self.shared.updateActivitiesGroupedForDisplay()
+        Self.shared.activitiesGroupedForDisplay.insert(act, at: 0)
         Self.shared.updateAllCapturedAndImportedItems()
         Self.shared.lastUpdated = Date.now
         return act
@@ -490,13 +489,8 @@ class Activities: ObservableObject {
     @Published public var activitiesGroupedForDisplay: [Activity] = []
     
     func updateActivitiesGroupedForDisplay() {
-        // Reset the display context
-        groupedForDisplayMoc = NSManagedObjectContext(concurrencyType: .mainQueueConcurrencyType)
-        groupedForDisplayMoc.parent = container.viewContext
-        groupedForDisplayMoc.automaticallyMergesChangesFromParent = false
-        
         let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
-        request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: true)]
+        request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: false)]
         let activities = (try? tempMoc.fetch<Activity>(request)) ?? []
         
         var updatedActivities: [Activity] = []
@@ -510,24 +504,29 @@ class Activities: ObservableObject {
             }
         }
         
-        activities.forEach { activity in
-            var updatedActivity = activity
-            if let mediaCaptured = activity.type as? ActivityTypeCaptured {
-                if let previous = updatedActivities.last {
-                    if let previousCaptured = previous.type as? ActivityTypeCaptured {
-                        if let d1 = activity.startTime, let d2 = previous.startTime, isSameDay(date1: d1, date2: d2) {
-                            // Join them, but only if not from today (for today we keep items separated so you can easily find "photos you just captured".
-                            if !d1.isFromLatestDay() {
-                                updatedActivity = Activity(context: groupedForDisplayMoc, type: ActivityTypeCaptured(items: previousCaptured.items + mediaCaptured.items), startTime: d2, id: previous.id)
-                                let _ = updatedActivities.popLast()
-                            }
-                        }
-                    }
+        var index = 0
+        while index < activities.count {
+            let a = activities[index]
+            updatedActivities.append(a)
+            if a.activityType == ActivityTypeEnum.captured.rawValue, let t1 = a.startTime, !t1.isFromLatestDay() {
+                while index + 1 < activities.count, activities[index + 1].activityType == ActivityTypeEnum.captured.rawValue, let t2 = activities[index + 1].startTime, isSameDay(date1: t1, date2: t2) {
+                    a.linkedForDisplay.append(activities[index + 1])
+                    index += 1
                 }
             }
-            updatedActivities.append(updatedActivity)
+            index += 1
         }
-        self.activitiesGroupedForDisplay = updatedActivities.reversed()
+        
+        // TEMP TEMP TEMP TEMP
+//        let ac = activities.first { a in
+//            return a.type as? ActivityTypeCaptured != nil
+//        }
+//        if let ac = ac, let acType = ac.type as? ActivityTypeCaptured, let d = ac.startTime {
+//            for i in 0..<1000 {
+//                let _ = Activities.createActivity(type: ActivityTypeCaptured(items: acType.items), startTime: d.advanced(by: TimeInterval(-(370000 + (i+1) * 5 * 3600))))
+//            }
+//        }
+        self.activitiesGroupedForDisplay = updatedActivities
     }
     
     func updateAllCapturedAndImportedItems() {

@@ -28,6 +28,16 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
         }
     }
     
+    var isDeleted: Bool {
+        get {
+            if assetIdentifier != nil, asset == nil {
+                setState(.deleted(""))
+                return true
+            }
+            return false
+        }
+    }
+    
     override var isGeneratingProof: Bool {
         didSet {
             DispatchQueue.main.async {
@@ -48,13 +58,14 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     
     init(mediaItemHash: String?, assetIdentifier: String) {
         localAssetIdentifier = assetIdentifier
-        let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
-        if let first = results.firstObject {
-            super.init(asset: first)
-        } else {
-            state = .deleted(assetIdentifier)
-            super.init(mediaData: Data())
-        }
+        super.init(assetIdentifier: assetIdentifier)
+//        let results = PHAsset.fetchAssets(withLocalIdentifiers: [assetIdentifier], options: nil)
+//        if let first = results.firstObject {
+//            super.init(asset: first)
+//        } else {
+//            state = .deleted(assetIdentifier)
+//            super.init(mediaData: Data())
+//        }
         self.mediaItemHash = mediaItemHash
         setProofFolder()
     }

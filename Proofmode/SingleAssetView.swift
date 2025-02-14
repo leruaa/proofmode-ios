@@ -67,22 +67,18 @@ struct MetadataQueue {
     }()
     
     public static func getMetadata(asset: CameraItem, done: @escaping (MetaData) -> Void) {
-        print("Get metadata for \(asset.id)")
         if let meta = metaDataCache.object(forKey: asset.id as NSString) {
-            print("Get metadata for \(asset.id) - found cached")
             DispatchQueue.main.async {
                 done(meta)
             }
             return
         }
         queue.addOperation {
-            print("Get metadata for \(asset.id) - fetching...")
             asset.getProofMetaData { data in
                 let data = data ?? [:]
                 let meta = MetaData(assetId: asset.id, proof: data)
                 metaDataCache.setObject(meta, forKey: asset.id as NSString)
                 DispatchQueue.main.async {
-                    print("Get metadata for \(asset.id) - fetched")
                     done(meta)
                 }
             }
@@ -284,24 +280,49 @@ struct SingleAssetView: View {
         }
     }
     
+    private func nextValidItem(item: Int, count: Int) -> Int {
+        switch count {
+        case Int.min..<0:
+            let nextIndex = item - 1
+            if nextIndex >= 0, nextIndex < vm.allAssets.count { return nextValidItem(item: nextIndex, count: count + (vm.allAssets[nextIndex].isDeleted ? 0 : 1)) }
+            return item + count
+        case 1...Int.max:
+            let nextIndex = item + 1
+            if nextIndex >= 0, nextIndex < vm.allAssets.count { return nextValidItem(item: nextIndex, count: count - (vm.allAssets[nextIndex].isDeleted ? 0 : 1)) }
+            return item + count
+        default:
+            if item >= 0, item < vm.allAssets.count, vm.allAssets[item].isDeleted {
+                return nextValidItem(item: item - 1, count: count)
+            }
+            return item
+        }
+    }
+    
     private func itemView() -> some View {
         return GeometryReader { geo in
             let itemWidth: CGFloat = itemSizeMultiplier * geo.size.width
             let itemWidthPlusMargin: CGFloat = itemWidth + 20.0
             let numItems: Int = 5
             let idxSelected: Int = Int((numItems - 1) / 2)
-            let items: [(Int, Int, String)] = Array(0..<numItems).map { e in
-                return (e, e + vm.selectedIndex - idxSelected, itemId(e + vm.selectedIndex - idxSelected))
+            
+            let middle = nextValidItem(item: vm.selectedIndex, count: 0)
+            let left1 = nextValidItem(item: middle, count: -1)
+            let left2 = nextValidItem(item: left1, count: -1)
+            let right1 = nextValidItem(item: middle, count: 1)
+            let right2 = nextValidItem(item: right1, count: 1)
+
+            let items: [(Int, String)] = [left2, left1, middle, right1, right2].map { e in
+                return (e, itemId(e))
             }
+            
             let selectedItemOffset: CGFloat = (CGFloat(idxSelected) * itemWidthPlusMargin) - (geo.size.width - itemWidth) / 2
             let partialItem: CGFloat = CGFloat(vm.selectedIndex) - vm.selectedIndexAnimated
             let offsetX: CGFloat = itemWidthPlusMargin * partialItem - selectedItemOffset
             
             ZStack {
                 HStack(alignment: .top, spacing: 20) {
-                    ForEach(items, id: \.2) { tuple in
-                        let delta = idxSelected - tuple.0
-                        let idxThis = vm.selectedIndex - delta
+                    ForEach(items, id: \.1) { tuple in
+                        let idxThis = tuple.0
                         if idxThis >= 0 && idxThis < vm.allAssets.count {
                             let item = vm.allAssets[idxThis]
                             
@@ -351,10 +372,10 @@ struct SingleAssetView: View {
                             let partialIndex: CGFloat = offset / itemWidthPlusMargin
                             vm.selectedIndexAnimated = CGFloat(vm.selectedIndex) - partialIndex
                             
-                            if offset > 50 && vm.selectedIndex > 0 {
-                                vm.selectedIndex = vm.selectedIndex - 1
-                            } else if offset < -50 && vm.selectedIndex < (vm.allAssets.count - 1) {
-                                vm.selectedIndex = vm.selectedIndex + 1
+                            if offset > 50 && left1 >= 0 {
+                                vm.selectedIndex = left1
+                            } else if offset < -50 && right1 < vm.allAssets.count {
+                                vm.selectedIndex = right1
                             }
                             withAnimation(.easeOut(duration: 0.5)) {
                                 vm.selectedIndexAnimated = CGFloat(vm.selectedIndex)
@@ -397,21 +418,23 @@ struct SingleAssetView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
                     ForEach(Array(vm.allAssets.enumerated()), id: \.element.id) { index, item in
-                        HStack(spacing: 0) {
-                            if index == selectedIndex {
-                                Color.white.frame(width: 8)
-                            }
-                            AssetView(asset: item, corners: [])
-                                .frame(width: 40, height: 64)
-                                .id(item.id)
-                                .highPriorityGesture(TapGesture()
-                                    .onEnded {
-                                        self.vm.selectedIndex = index
-                                        self.vm.selectedIndexAnimated = CGFloat(index)
-                                    }
-                                )
-                            if index == selectedIndex {
-                                Color.white.frame(width: 8)
+                        if !item.isDeleted {
+                            HStack(spacing: 0) {
+                                if index == selectedIndex {
+                                    Color.white.frame(width: 8)
+                                }
+                                AssetView(asset: item, corners: [])
+                                    .frame(width: 40, height: 64)
+                                    .id(item.id)
+                                    .highPriorityGesture(TapGesture()
+                                        .onEnded {
+                                            self.vm.selectedIndex = index
+                                            self.vm.selectedIndexAnimated = CGFloat(index)
+                                        }
+                                    )
+                                if index == selectedIndex {
+                                    Color.white.frame(width: 8)
+                                }
                             }
                         }
                     }
@@ -563,7 +586,6 @@ struct AssetMetadataView: View {
             if self.metaData == nil, metadataOpacity > 0 {
                 MetadataQueue.getMetadata(asset: asset) { meta in
                     if meta.assetId == asset.id {
-                        print("eeee meta \(meta.assetId) \(asset.id)")
                         self.metaData = meta
                     }
                 }

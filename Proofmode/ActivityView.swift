@@ -109,13 +109,27 @@ struct AssetView: View {
         }
     }
     
+    func loadThumbnail(_ gr: GeometryProxy) -> UIImage? {
+        if let thumbnail = thumbnail {
+            return thumbnail
+        }
+        if !isSaving() {
+            thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
+                DispatchQueue.main.async {
+                    thumbnail = image
+                }
+         }
+        }
+        return nil
+    }
+    
     var body: some View {
         let isSelected = selectedAssets.contains(where: { a in
             a.uniqueIdentifier == self.asset.uniqueIdentifier
         })
         GeometryReader { gr in
             ZStack(alignment: .center) {
-                if let thumbnail = thumbnail {
+                if let thumbnail = loadThumbnail(gr) {
                     Image(uiImage: thumbnail)
                         .resizable()
                         .modifier(AssetViewScaleModifier(contain: contain))
@@ -183,31 +197,31 @@ struct AssetView: View {
                     .stroke(selectionVisualization == .border && isSelected ? .blue : .clear, lineWidth: 4)
                     .frame(width: max(0, gr.size.width - 4), height: max(0, gr.size.height - 4))
             }
-            .onAppear {
-                if thumbnail == nil, !isSaving() {
-                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
-                        thumbnail = image
-                    }
-                }
-            }
-            .onDisappear {
-                thumbnailManager.unload(item: asset, id: uniqueViewId)
-                self.thumbnail = nil
-            }
-            .task(id: asset.data) {
-                if thumbnail == nil {
-                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
-                        thumbnail = image
-                    }
-                }
-            }
-            .onChange(of: isSaving()) { newValue in
-                if thumbnail == nil, !newValue {
-                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
-                        thumbnail = image
-                    }
-                }
-            }
+//            .onAppear {
+//                if thumbnail == nil, !isSaving() {
+//                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
+//                        thumbnail = image
+//                    }
+//                }
+//            }
+//            .onDisappear {
+//                thumbnailManager.unload(item: asset, id: uniqueViewId)
+//                self.thumbnail = nil
+//            }
+//            .task(id: asset.data) {
+//                if thumbnail == nil {
+//                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
+//                        thumbnail = image
+//                    }
+//                }
+//            }
+//            .onChange(of: isSaving()) { newValue in
+//                if thumbnail == nil, !newValue {
+//                    thumbnailManager.load(item: asset, id: uniqueViewId, size: gr.size) { image in
+//                        thumbnail = image
+//                    }
+//                }
+//            }
         }
     }
 }
@@ -335,10 +349,53 @@ struct FourItemsAssetRowView: View {
 }
 
 struct MediaCapturedOrImportedActivityView: View {
+    @Environment(\.thumbnailManager) var thumbnailManager: ThumbnailManager
+
     @State var proxy:GeometryProxy
-    @State var items: [CameraItem]
+    @State var activity: Activity
     @State var capturedItems: Bool = true
-    @State var layoutedRows: [CapturedAssetRow] = []
+    @State var items: [CameraItem]
+    @State var layoutedRows: [CapturedAssetRow]
+    
+    init(proxy: GeometryProxy, activity: Activity, capturedItems: Bool) {
+        self.proxy = proxy
+        self.activity = activity
+        self.capturedItems = capturedItems
+        
+        var items: [CameraItem] = []
+        if let type = activity.type as? ActivityTypeCaptured {
+            items = type.items
+            for linked in activity.linkedForDisplay {
+                if let linkedType = linked.type as? ActivityTypeCaptured {
+                    items.append(contentsOf: linkedType.items)
+                }
+            }
+            items = items.reversed()
+        } else if let type = activity.type as? ActivityTypeImported {
+            items = type.items.reversed()
+        }
+        self.items = items
+        
+        var array = Array(items).withDeletedItemsRemoved()
+        var rows: [CapturedAssetRow] = []
+        while (array.count > 0) {
+            if array.count >= 7 {
+                rows.append(.threeItems(assets: [] + array[0...2]))
+                rows.append(.fourItems(assets: [] + array[3...6]))
+                array = [] + array.dropFirst(7)
+            } else if array.count >= 3 {
+                rows.append(.threeItems(assets: [] + array[0...2]))
+                array = [] + array.dropFirst(3)
+            } else if array.count >= 2 {
+                rows.append(.twoItems(assets: [] + array[0...1]))
+                array = [] + array.dropFirst(2)
+            } else {
+                rows.append(.oneItem(asset: array[0]))
+                array = [] + array.dropFirst(1)
+            }
+        }
+        self.layoutedRows = rows
+    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -376,34 +433,6 @@ struct MediaCapturedOrImportedActivityView: View {
                 }
             }
         }
-        .task(id: items) {
-            layoutedRows = layoutRows()
-        }
-        .onAppear {
-            layoutedRows = layoutRows()
-        }
-    }
-    
-    func layoutRows() -> [CapturedAssetRow] {
-        var array = Array(self.items).withDeletedItemsRemoved()
-        var rows: [CapturedAssetRow] = []
-        while (array.count > 0) {
-            if array.count >= 7 {
-                rows.append(.threeItems(assets: [] + array[0...2]))
-                rows.append(.fourItems(assets: [] + array[3...6]))
-                array = [] + array.dropFirst(7)
-            } else if array.count >= 3 {
-                rows.append(.threeItems(assets: [] + array[0...2]))
-                array = [] + array.dropFirst(3)
-            } else if array.count >= 2 {
-                rows.append(.twoItems(assets: [] + array[0...1]))
-                array = [] + array.dropFirst(2)
-            } else {
-                rows.append(.oneItem(asset: array[0]))
-                array = [] + array.dropFirst(1)
-            }
-        }
-        return rows
     }
 }
 
@@ -477,14 +506,14 @@ struct PublicKeySharedActivityView: View {
 
 
 struct ActivityView: View {
-    let activity: Activity
-    var proxy:GeometryProxy
-    
+    @State var activity: Activity
+    @State var proxy:GeometryProxy
+            
     @ViewBuilder var body: some View {
-        if let captured = activity.type as? ActivityTypeCaptured {
-            MediaCapturedOrImportedActivityView(proxy: proxy, items: captured.items.reversed(), capturedItems: true)
-        } else if let imported = activity.type as? ActivityTypeImported {
-            MediaCapturedOrImportedActivityView(proxy: proxy, items: imported.items.reversed(), capturedItems: false)
+        if activity.activityType == ActivityTypeEnum.captured.rawValue {
+            MediaCapturedOrImportedActivityView(proxy: proxy, activity: activity, capturedItems: true)
+        } else if activity.activityType == ActivityTypeEnum.captured.rawValue {
+            MediaCapturedOrImportedActivityView(proxy: proxy, activity: activity, capturedItems: false)
         } else if let shared = activity.type as? ActivityTypeShared {
             MediaSharedActivityView(proxy: proxy, items: shared.items.reversed(), fileName: shared.fileName)
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
@@ -582,7 +611,11 @@ struct ActivitiesView : View {
                                     Section(header: ActivityDateView(date: item.startTime,
                                                                      menu: activityMenu(activity: item)))
                                     {
-                                        ActivityView(activity: item, proxy: geometry)
+                                        if #available(iOS 17.0, *) {
+                                            ActivityView(activity: item, proxy: geometry).geometryGroup()
+                                        } else {
+                                            ActivityView(activity: item, proxy: geometry)
+                                        }
                                     }
                                     .onTapGesture {
                                     }
@@ -596,6 +629,7 @@ struct ActivitiesView : View {
                             self.scrollToTop = false
                         }
                     }
+
                 }
             }
             
