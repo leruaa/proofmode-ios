@@ -58,9 +58,9 @@ class ThumbnailManager {
 
 enum CapturedAssetRow {
     case oneItem(asset: CameraItem)
-    case twoItems(assets: [CameraItem])
-    case threeItems(assets: [CameraItem])
-    case fourItems(assets: [CameraItem])
+    case twoItems(assets: ArraySlice<CameraItem>)
+    case threeItems(assets: ArraySlice<CameraItem>)
+    case fourItems(assets: ArraySlice<CameraItem>)
 }
 
 public enum SelectionVisualization {
@@ -239,7 +239,7 @@ struct OneItemAssetRowView: View {
 }
 
 struct TwoItemsAssetRowView: View {
-    let assets: [CameraItem]
+    let assets: ArraySlice<CameraItem>
     var proxy:GeometryProxy
     var columnWidth: CGFloat {
         get {
@@ -254,13 +254,13 @@ struct TwoItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
+            AssetView(asset: assets[assets.startIndex], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-                .id(assets[0].id)
+                .id(assets[assets.startIndex].id)
 
-            AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
+            AssetView(asset: assets[assets.startIndex + 1], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-                .id(assets[1].id)
+                .id(assets[assets.startIndex + 1].id)
 
         }
         .frame(width: proxy.size.width, height: columnHeight)
@@ -268,7 +268,7 @@ struct TwoItemsAssetRowView: View {
 }
 
 struct ThreeItemsAssetRowView: View {
-    let assets: [CameraItem]
+    let assets: ArraySlice<CameraItem>
     
     var proxy:GeometryProxy
     var column1: CGFloat {
@@ -289,19 +289,19 @@ struct ThreeItemsAssetRowView: View {
     
     var body: some View {
         LazyHStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
+            AssetView(asset: assets[assets.startIndex], fileTypeIndicator: .bottomRight)
                 .frame(width: column1, height: column2Height)
-                .id(assets[0].id)
+                .id(assets[assets.startIndex].id)
 
             
             VStack() {
-                AssetView(asset: assets[1], fileTypeIndicator: .bottomRight)
+                AssetView(asset: assets[assets.startIndex + 1], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
-                    .id(assets[1].id)
+                    .id(assets[assets.startIndex + 1].id)
 
-                AssetView(asset: assets[2], fileTypeIndicator: .bottomRight)
+                AssetView(asset: assets[assets.startIndex + 2], fileTypeIndicator: .bottomRight)
                     .frame(height: column2Width)
-                    .id(assets[2].id)
+                    .id(assets[assets.startIndex + 2].id)
             }
             .frame(width: column2Width)
         }
@@ -310,7 +310,7 @@ struct ThreeItemsAssetRowView: View {
 }
 
 struct FourItemsAssetRowView: View {
-    @State var assets: [CameraItem]
+    @State var assets: ArraySlice<CameraItem>
     var proxy:GeometryProxy
     var columnWidth: CGFloat {
         get {
@@ -325,24 +325,24 @@ struct FourItemsAssetRowView: View {
     
     var body: some View {
         HStack(spacing: assetsGutterSize) {
-            AssetView(asset: assets[0], fileTypeIndicator: .bottomRight)
+            AssetView(asset: assets[assets.startIndex], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-                .id(assets[0].id)
+                .id(assets[assets.startIndex].id)
 
             VStack() {
-                AssetView(asset: assets[1], corners: [.topLeft, .topRight], fileTypeIndicator: .bottomRight)
+                AssetView(asset: assets[assets.startIndex + 1], corners: [.topLeft, .topRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
-                    .id(assets[1].id)
+                    .id(assets[assets.startIndex + 1].id)
 
-                AssetView(asset: assets[2], corners: [.bottomLeft, .bottomRight], fileTypeIndicator: .bottomRight)
+                AssetView(asset: assets[assets.startIndex + 2], corners: [.bottomLeft, .bottomRight], fileTypeIndicator: .bottomRight)
                     .frame(height: (columnHeight - assetsGutterSize) / 2)
-                    .id(assets[2].id)
+                    .id(assets[assets.startIndex + 2].id)
             }
             .frame(width: columnWidth, height: columnHeight)
             
-            AssetView(asset: assets[3], fileTypeIndicator: .bottomRight)
+            AssetView(asset: assets[assets.startIndex + 3], fileTypeIndicator: .bottomRight)
                 .frame(width: columnWidth, height: columnHeight)
-                .id(assets[3].id)
+                .id(assets[assets.startIndex + 3].id)
         }
         .frame(width: proxy.size.width, height: columnHeight)
     }
@@ -375,23 +375,24 @@ struct MediaCapturedOrImportedActivityView: View {
             items = type.items.reversed()
         }
         self.items = items
+        let filteredItems = Array(items).withDeletedItemsRemoved()
         
-        var array = Array(items).withDeletedItemsRemoved()
         var rows: [CapturedAssetRow] = []
-        while (array.count > 0) {
-            if array.count >= 7 {
-                rows.append(.threeItems(assets: [] + array[0...2]))
-                rows.append(.fourItems(assets: [] + array[3...6]))
-                array = [] + array.dropFirst(7)
-            } else if array.count >= 3 {
-                rows.append(.threeItems(assets: [] + array[0...2]))
-                array = [] + array.dropFirst(3)
-            } else if array.count >= 2 {
-                rows.append(.twoItems(assets: [] + array[0...1]))
-                array = [] + array.dropFirst(2)
+        var index = 0;
+        while (index < filteredItems.count) {
+            if filteredItems.count - index >= 7 {
+                rows.append(.threeItems(assets: filteredItems[index...index+2]))
+                rows.append(.fourItems(assets: filteredItems[(index+3)...(index+6)]))
+                index += 7
+            } else if filteredItems.count - index >= 3 {
+                rows.append(.threeItems(assets: filteredItems[index...index+2]))
+                index += 3
+            } else if filteredItems.count - index >= 2 {
+                rows.append(.twoItems(assets: filteredItems[index...index+1]))
+                index += 2
             } else {
-                rows.append(.oneItem(asset: array[0]))
-                array = [] + array.dropFirst(1)
+                rows.append(.oneItem(asset: filteredItems[0]))
+                index += 1
             }
         }
         self.layoutedRows = rows
@@ -782,6 +783,9 @@ extension [CameraItem] {
             if case .deleted = item.state {
                 return partialResult + 1
             }
+            if item.isDeleted {
+                return partialResult + 1
+            }
             return partialResult
         }
         if countDeleted > 0 {
@@ -793,7 +797,7 @@ extension [CameraItem] {
     func withDeletedItemsRemoved() -> [CameraItem] {
         return self.filter({ item in
             if case .deleted(_) = item.state { return false }
-            else { return true }
+            else { return !item.isDeleted }
         })
     }
 }
