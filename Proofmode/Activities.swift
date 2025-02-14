@@ -186,6 +186,21 @@ class Activity: NSManagedObject, Codable {
     }
     
     var linkedForDisplay: [Activity] = []
+    
+    var allLinkedItems: [CameraItem] {
+        var items: [CameraItem] = []
+        if let type = self.type as? ActivityTypeCaptured {
+            items = type.items
+        } else if let type = self.type as? ActivityTypeImported {
+            items = type.items
+        }
+        for linked in self.linkedForDisplay {
+            if let linkedType = linked.type as? ActivityTypeCaptured {
+                items.append(contentsOf: linkedType.items)
+            }
+        }
+        return items.reversed()
+    }
 }
 
 @objc

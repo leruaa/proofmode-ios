@@ -362,18 +362,7 @@ struct MediaCapturedOrImportedActivityView: View {
         self.activity = activity
         self.capturedItems = capturedItems
         
-        var items: [CameraItem] = []
-        if let type = activity.type as? ActivityTypeCaptured {
-            items = type.items
-            for linked in activity.linkedForDisplay {
-                if let linkedType = linked.type as? ActivityTypeCaptured {
-                    items.append(contentsOf: linkedType.items)
-                }
-            }
-            items = items.reversed()
-        } else if let type = activity.type as? ActivityTypeImported {
-            items = type.items.reversed()
-        }
+        var items = activity.allLinkedItems
         self.items = items
         let filteredItems = Array(items).withDeletedItemsRemoved()
         
@@ -513,7 +502,7 @@ struct ActivityView: View {
     @ViewBuilder var body: some View {
         if activity.activityType == ActivityTypeEnum.captured.rawValue {
             MediaCapturedOrImportedActivityView(proxy: proxy, activity: activity, capturedItems: true)
-        } else if activity.activityType == ActivityTypeEnum.captured.rawValue {
+        } else if activity.activityType == ActivityTypeEnum.imported.rawValue {
             MediaCapturedOrImportedActivityView(proxy: proxy, activity: activity, capturedItems: false)
         } else if let shared = activity.type as? ActivityTypeShared {
             MediaSharedActivityView(proxy: proxy, items: shared.items.reversed(), fileName: shared.fileName)
@@ -710,12 +699,13 @@ struct ActivitiesView : View {
     }
     
     @ViewBuilder private func activityMenu(activity: Activity) -> (some View)? {
-        if let captured = activity.type as? ActivityTypeCaptured {
-            let itemCount = captured.items.withDeletedItemsRemoved().count
+        let items =  activity.allLinkedItems
+        if  items.count > 0 {
+            let itemCount = items.withDeletedItemsRemoved().count
             if itemCount > 0 {
                 Menu {
                     Button("Share these \(itemCount) items", action: {
-                        self.onBundleItems?(captured.items)
+                        self.onBundleItems?(items)
                     })
                 } label: {
                     Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
