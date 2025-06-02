@@ -127,7 +127,7 @@ struct BundleItemsView: View {
         operationText = "Bundling files"
         statusText = ""
         DispatchQueue.global(qos: .userInitiated).async {
-            if let item = ProofZipHelper.createProofZip(fileName: fileName, assets: self.selectedAssets, addMedia: self.sendMedia) {
+            if let item = ProofZipHelper.createProofZip(fileName: name, assets: self.selectedAssets, addMedia: self.sendMedia) {
                 DispatchQueue.main.async {
                     self.onBundlingDone(item.0, item.0.lastPathComponent)
                 }
