@@ -113,7 +113,7 @@ class CameraItem: MediaItem, ObservableObject, Identifiable, Codable {
     public func getProofMetaData(done: @escaping ([String: String]?) -> Void) {
         withData(onlyMeta: self.mediaItemHash != nil) { data in
             self.data = data
-            done(Proof.shared.getProofData(mediaItem: self, withHash: self.mediaItemHash))
+            done(Proof.shared.getProofData(mediaItem: self))
         }
     }
     
