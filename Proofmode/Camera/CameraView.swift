@@ -314,6 +314,7 @@ struct CameraOverlayView: View {
                                 }
                             }
                             self.cameraManager.isRecording = false
+                            UIApplication.shared.isIdleTimerDisabled = false
                             self.cameraManager.update()
                         }) {
                             ZStack(alignment: .center) {
@@ -331,6 +332,7 @@ struct CameraOverlayView: View {
                         Button(action: {
                             self.cameraManager.cameraManager.startRecordingVideo()
                             self.cameraManager.isRecording = true
+                            UIApplication.shared.isIdleTimerDisabled = true
                             self.cameraManager.update()
                             AudioServicesPlaySystemSound(1113)
                         }) {
