@@ -347,12 +347,6 @@ struct ContentView: View {
                     // Fallback on earlier versions
                     GeometryReader { geo in
                         MainView(geo: geo, showCamera: $showCamera)
-                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
-                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
-                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "")
-                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "")
-                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "")
-                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "")
                             .preferredColorScheme(self.showCamera ? .dark : .light)
                             .environment(\.onAssetTapped, { asset in
                                 if self.selectedAssets.count > 0 {
@@ -366,6 +360,13 @@ struct ContentView: View {
                                 self.toggleAssetSelected(asset)
                             })
                             .environment(\.selectedAssets, self.selectedAssets)
+
+                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
+                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
+                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "")
+                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "")
+                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "")
+                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "")
                     }
                     .navigationBarHidden(true)
                     .navigationBarTitle("")
@@ -393,11 +394,7 @@ struct ContentView: View {
             }) {
                 PhotoPicker(parent: self, importInfo: self.$importInfoPending)
             }
-            .sheet(isPresented: $showShareSheet, onDismiss: {
-                itemToShare = .shareNothing
-            }) {
-                ShareSheetPopup(itemToShare: self.$itemToShare)
-            }
+            .shareSheetPopup(isPresented: $showShareSheet, itemToShare: $itemToShare)
             
             .modifier(ImportErrorModifier(importInfo: self.$importInfo))
         }

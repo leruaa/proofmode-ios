@@ -55,6 +55,7 @@
 		9296FA1F2970018300F268EE /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9296FA1D2970018300F268EE /* MainInterface.storyboard */; };
 		9296FA232970018300F268EE /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9296FA192970018300F268EE /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9296FA2A29700EA200F268EE /* Styles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E42B5224C1954B007332E4 /* Styles.swift */; };
+		929B6FB02DFC2495005E2CC4 /* TextFieldAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929B6FAF2DFC2486005E2CC4 /* TextFieldAlert.swift */; };
 		929E39692B232467003C7827 /* C2PAHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */; };
 		929E396D2B2325F9003C7827 /* SimpleC2PA in Frameworks */ = {isa = PBXBuildFile; productRef = 929E396C2B2325F9003C7827 /* SimpleC2PA */; };
 		92A4A3F32B07A6E900A9BDEA /* C2PAHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */; };
@@ -193,6 +194,7 @@
 		9296FA1B2970018300F268EE /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		9296FA1E2970018300F268EE /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
 		9296FA202970018300F268EE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		929B6FAF2DFC2486005E2CC4 /* TextFieldAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFieldAlert.swift; sourceTree = "<group>"; };
 		92A4A3F22B07A6E900A9BDEA /* C2PAHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = C2PAHelper.swift; sourceTree = "<group>"; };
 		92B2097229E991F9001FD5D8 /* BackButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackButton.swift; sourceTree = "<group>"; };
 		92BAB7D72B61B4CB006150CC /* CameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSession.swift; sourceTree = "<group>"; };
@@ -312,6 +314,7 @@
 		9210217D24BEFA7F006E597F /* Proofmode */ = {
 			isa = PBXGroup;
 			children = (
+				929B6FAF2DFC2486005E2CC4 /* TextFieldAlert.swift */,
 				9245B41229703DB200F2707B /* Proofmode.entitlements */,
 				9247A0C428DE147300230C47 /* HowToVerifyProofData.txt */,
 				9225881824C843EB000B2B53 /* Library */,
@@ -728,9 +731,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Proofmode/Pods-Proofmode-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Proofmode/Pods-Proofmode-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -767,9 +774,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -798,6 +809,7 @@
 				92BAB7D82B61B4CB006150CC /* CameraSession.swift in Sources */,
 				9263425C2A8EB377002556F9 /* C2PASignItemsView.swift in Sources */,
 				923D47BD289AC03700310497 /* QrCodeImage.swift in Sources */,
+				929B6FB02DFC2495005E2CC4 /* TextFieldAlert.swift in Sources */,
 				9210219324BF069F006E597F /* Settings.swift in Sources */,
 				92B2097329E991F9001FD5D8 /* BackButton.swift in Sources */,
 				928BCD522B234854003BDB69 /* ActivityDataModel.xcdatamodeld in Sources */,

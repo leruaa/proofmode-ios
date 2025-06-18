@@ -12,6 +12,7 @@ import LibProofMode
 import AppTrackingTransparency
 import ZIPFoundation
 
+
 struct BundleItemsView: View {
     @Environment(\.presentationMode) var mode: Binding<PresentationMode>
     @Environment(\.selectedAssets) var selectedAssets: [CameraItem]
@@ -20,8 +21,7 @@ struct BundleItemsView: View {
     @State var statusText: String = ""
 
     @State var sendMedia: Bool = true
-    @State private var fileName = ""
-    @State private var showOptionalBundleNameDialog: Bool = false
+    @State var fileName = ""
 
     var onBundlingDone: ((Any, String) -> Void)
     var onBundlingFailed: (() -> Void)
@@ -57,23 +57,9 @@ struct BundleItemsView: View {
                 
             }
             )
-            .alert(
-                "Optional Filename",
-                isPresented: self.$showOptionalBundleNameDialog
-            ) {
-                TextField("", text: $fileName)
-                Button("Cancel") {
-                    createZip(name: nil)
+                .onAppear {
+                    processItems()
                 }
-                Button("OK") {
-                    createZip(name: fileName)
-                }.disabled($fileName.wrappedValue.isEmpty)
-            } message: {
-                Text("Set a custom name for the proof zip")
-            }
-            .onAppear {
-                processItems()
-            }
     }
     
     func processItems() {
@@ -120,7 +106,7 @@ struct BundleItemsView: View {
     func proofBuilt() {
         operationText = ""
         statusText = ""
-        showOptionalBundleNameDialog = true
+        createZip(name: fileName.isEmpty ? nil : fileName)
     }
     
     func createZip(name: String?) {
