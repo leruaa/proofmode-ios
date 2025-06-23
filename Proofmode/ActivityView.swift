@@ -643,6 +643,29 @@ struct ActivitiesView : View {
                             .clipped()
                             .padding(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
                     }
+                    .confirmationDialog("", isPresented: $showShareOptions, titleVisibility: .hidden) {
+                        Button("Share Proof Zip") {
+                            withAnimation {
+                                self.onBundleItems?(selectedAssets)
+                            }
+                        }
+                        
+//                        Button("Add Content Credentials") {
+//                            self.showC2PAWarning = true
+//                        }
+                    }
+                    .confirmationDialog("Share with ProofSign cloud service to add Content Credentials (C2PA) to this photo?", isPresented: $showC2PAWarning, titleVisibility: .visible) {
+                        Button("OK") {
+                            withAnimation {
+                                self.onC2PAShareItems?(selectedAssets)
+                            }
+                        }
+                        
+                        Button("Cancel", role: .cancel) {
+                        }
+                    }
+
+                    
                     Button(action: {
                         let items = Array(self.selectedAssets)
                         items.forEach { item in
@@ -665,27 +688,6 @@ struct ActivitiesView : View {
         .padding()
         .onChange(of: selectedAssets) { selection in
             self.selectionMode = (selection.count > 0)
-        }
-        .confirmationDialog("", isPresented: $showShareOptions, titleVisibility: .hidden) {
-            Button("Share Proof Zip") {
-                withAnimation {
-                    self.onBundleItems?(selectedAssets)
-                }
-            }
-            
-            Button("Add Content Credentials") {
-                self.showC2PAWarning = true
-            }
-        }
-        .confirmationDialog("Share with ProofSign cloud service to add Content Credentials (C2PA) to this photo?", isPresented: $showC2PAWarning, titleVisibility: .visible) {
-            Button("OK") {
-                withAnimation {
-                    self.onC2PAShareItems?(selectedAssets)
-                }
-            }
-            
-            Button("Cancel", role: .cancel) {
-            }
         }
         .onChange(of: Activities.shared.lastUpdated) { _ in
             self.scrollToTop = true

@@ -397,6 +397,19 @@ struct ContentView: View {
             .shareSheetPopup(isPresented: $showShareSheet, itemToShare: $itemToShare)
             
             .modifier(ImportErrorModifier(importInfo: self.$importInfo))
+            .onChange(of: navigationPath) { (nav: [NavigationScreen]) in
+                if nav.last == .media {
+                    // Opening media screen. Update media!
+                    let assets = Activities.shared.allCapturedAndImportedItems
+                    var index = 0
+                    if let asset = self.selectedAsset {
+                        index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
+                            return (asset.localAssetIdentifier != nil && e.localAssetIdentifier == asset.localAssetIdentifier) || (asset.mediaUrl != nil && e.mediaUrl == asset.mediaUrl)
+                        }) ?? 0
+                    }
+                    _singleAssetView.update(assets: assets, index: index)
+                }
+            }
         }
     }
     
@@ -451,16 +464,6 @@ struct ContentView: View {
     private var singleAssetView: some View {
         get {
             return _singleAssetView
-                .onAppear {
-                    let assets = Activities.shared.allCapturedAndImportedItems
-                    var index = 0
-                    if let asset = self.selectedAsset {
-                        index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
-                            return (asset.localAssetIdentifier != nil && e.localAssetIdentifier == asset.localAssetIdentifier) || (asset.mediaUrl != nil && e.mediaUrl == asset.mediaUrl)
-                        }) ?? 0
-                    }
-                    _singleAssetView.update(assets: assets, index: index)
-                }
         }
     }
     

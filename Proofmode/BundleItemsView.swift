@@ -22,27 +22,69 @@ struct BundleItemsView: View {
 
     @State var sendMedia: Bool = true
     @State var fileName = ""
-
+    @State var promptForFilename: Bool = true
+    @State var settingFilename: Bool = false
+    @FocusState var filenameFieldIsFocused: Bool
+    
     var onBundlingDone: ((Any, String) -> Void)
     var onBundlingFailed: (() -> Void)
 
     var body: some View {
         VStack(alignment: .center, spacing: 15) {
-            Text(operationText)
-                .font(.custom(Font.titleFont, size: 21))
-                .fontWeight(.bold)
-                .foregroundColor(Color("colorDarkGray"))
-                .multilineTextAlignment(.center)
+            if settingFilename {
+                Text("Optional Filename")
+                    .font(.custom(Font.titleFont, size: 21))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.center)
+                    .padding()
+                Text("Set a custom name for the proof zip")
+                    .font(.custom(Font.bodyFont, size: 15))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.center)
+                    .padding()
+                TextField(
+                    "File prefix",
+                    text: $fileName
+                )
+                .focused($filenameFieldIsFocused)
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
                 .padding()
-            ProgressView()
-                .progressViewStyle(CircularProgressViewStyle())
-            Text(statusText)
-                .font(.custom(Font.bodyFont, size: 15))
-                .fontWeight(.bold)
-                .foregroundColor(Color("colorDarkGray"))
-                .multilineTextAlignment(.center)
-                .padding()
+                HStack {
+                    Button("Skip", role: .cancel) {
+                        createZip(name: nil)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle)
+                    .padding(8)
+                    
+                    Button("OK") {
+                        createZip(name: fileName)
+                    }.disabled(fileName.isEmpty)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle)
+                    .padding(8)
+                }
+            } else {
+                Text(operationText)
+                    .font(.custom(Font.titleFont, size: 21))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.center)
+                    .padding()
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle())
+                Text(statusText)
+                    .font(.custom(Font.bodyFont, size: 15))
+                    .fontWeight(.bold)
+                    .foregroundColor(Color("colorDarkGray"))
+                    .multilineTextAlignment(.center)
+                    .padding()
+            }
         }.padding(EdgeInsets(top: 10, leading: 0, bottom: 60, trailing: 0))
+            .textFieldStyle(.roundedBorder)
             .navigationBarBackButtonHidden(true)
             .navigationBarItems(trailing:
                                     HStack {
@@ -58,6 +100,7 @@ struct BundleItemsView: View {
             }
             )
                 .onAppear {
+                    fileName = ""
                     processItems()
                 }
     }
@@ -106,7 +149,12 @@ struct BundleItemsView: View {
     func proofBuilt() {
         operationText = ""
         statusText = ""
-        createZip(name: fileName.isEmpty ? nil : fileName)
+        if promptForFilename {
+            self.settingFilename = true
+            //self.filenameFieldIsFocused = true
+        } else {
+            createZip(name: fileName.isEmpty ? nil : fileName)
+        }
     }
     
     func createZip(name: String?) {

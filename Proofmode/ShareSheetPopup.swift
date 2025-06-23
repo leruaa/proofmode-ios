@@ -29,7 +29,6 @@ struct ShareSheetPopupViewModifier: ViewModifier {
     
     @State var assets: [CameraItem] = []
   
-    @State var showAlert: Bool = false
     @State var showBundling: Bool = false
     @State var showC2PASign: Bool = false
     @State var showSheet: Bool = false
@@ -39,15 +38,6 @@ struct ShareSheetPopupViewModifier: ViewModifier {
     func body(content: Content) -> some View {
         if isPresented {
             content
-                .textFieldAlert(
-                    isPresented: $showAlert,
-                    title: "Optional Filename",
-                    message: "Set a custom name for the proof zip",
-                    text: $fileName,
-                    placeholder: "",
-                    action: { name in
-                        bundleItems()
-                    })
                 .sheet(isPresented: $showBundling, onDismiss: {
                 }, content: {
                     BundleItemsView(fileName: fileName, onBundlingDone: { item, fileName in
@@ -64,6 +54,7 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                 })
                 .sheet(isPresented: $showSheet, content: {
                     SystemShareSheet(item: self.systemShareItem, activityType: self.systemShareActivityType, deleteFileOnCancel: self.systemShareDeleteOnDone)
+                    .withDetents()
                 })
                 .sheet(isPresented: $showC2PASign, content: {
                     C2PASignItemsView(assets: assets, onSigningDone: { urlSignedZip in
@@ -78,13 +69,9 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                 })
 
                 .onAppear() {
-                    self.showAlert = true
-                    self.showBundling = false
-                    self.showSheet = false
-                    self.systemShareItem = nil
-                    self.systemShareActivityType = nil
-                    self.systemShareDeleteOnDone = false
-                    self.fileName = ""
+                    if !self.showBundling, !self.showSheet, !self.showC2PASign {
+                        bundleItems()
+                    }
                 }
                 .onChange(of: showBundling) { updated in
                     if !updated, let _ = self.systemShareItem {
@@ -102,7 +89,16 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                         isPresented = false
                     }
                 }
-
+                .onDisappear() {
+                    // RESET
+                    self.showBundling = false
+                    self.showSheet = false
+                    self.showC2PASign = false
+                    self.systemShareItem = nil
+                    self.systemShareActivityType = nil
+                    self.systemShareDeleteOnDone = false
+                    self.fileName = ""
+                }
         } else {
             content
         }
