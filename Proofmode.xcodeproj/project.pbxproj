@@ -606,7 +606,7 @@
 			);
 			mainGroup = 9210217224BEFA7F006E597F;
 			packageReferences = (
-				92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */,
+				92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa.git" */,
 			);
 			productRefGroup = 9210217C24BEFA7F006E597F /* Products */;
 			projectDirPath = "";
@@ -731,13 +731,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Proofmode/Pods-Proofmode-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Proofmode/Pods-Proofmode-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -774,13 +770,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-ProofmodeTests/Pods-ProofmodeTests-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -1311,7 +1303,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */ = {
+		92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa.git" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://gitlab.com/guardianproject/proofmode/simple-c2pa.git";
 			requirement = {
@@ -1324,12 +1316,12 @@
 /* Begin XCSwiftPackageProductDependency section */
 		929E396C2B2325F9003C7827 /* SimpleC2PA */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */;
+			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa.git" */;
 			productName = SimpleC2PA;
 		};
 		92C5899F2B21C9FC00A7409A /* SimpleC2PA */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa" */;
+			package = 92C5899E2B21C9FC00A7409A /* XCRemoteSwiftPackageReference "simple-c2pa.git" */;
 			productName = SimpleC2PA;
 		};
 /* End XCSwiftPackageProductDependency section */
