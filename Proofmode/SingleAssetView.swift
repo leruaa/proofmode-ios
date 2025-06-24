@@ -482,6 +482,7 @@ struct AssetMetadataView: View {
             Group {
                 VStack(alignment: .leading) {
                     displayDate()
+                    imageDimensions()
                     metaLocation()
                     metaDevice()
                     metaConnection()
@@ -523,6 +524,16 @@ struct AssetMetadataView: View {
             if let asset = asset, let date = asset.creationDate {
                 Text(date.metadataDateTime())
                 Text(date.metadataDateDate()).fontWeight(.bold)
+            }
+        }
+    }
+
+    private func imageDimensions() -> some View {
+        return VStack {
+            if let asset = asset, let phasset = asset.asset {
+                Text("\(String(phasset.pixelWidth)) x \(String(phasset.pixelHeight))")
+                    .font(Font.custom(Font.bodyFont, size: 13))
+                    .fontWeight(.regular)
             }
         }
     }
