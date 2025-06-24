@@ -9,11 +9,28 @@ import SwiftUI
 import CameraManager
 import Photos
 import LibProofMode
+import CoreMotion
 
 open class OrientationFixedCameraManager: CameraManager {
     override open func resetOrientation() {
         super.resetOrientation()
     }
+}
+
+extension CaseIterable where Self: Equatable {
+    func next() -> Self {
+        let all = Self.allCases
+        let idx = all.firstIndex(of: self)!
+        let next = all.index(after: idx)
+        return all[next == all.endIndex ? all.startIndex : next]
+    }
+}
+
+enum ShutterDelay : Double, CaseIterable {
+    case None = 0
+    case Three = 3
+    case Five = 5
+    case Ten = 10
 }
 
 struct CameraView: View {
@@ -28,6 +45,65 @@ struct CameraView: View {
             if cameraAuthStatus == .authorized {
                 CameraManagerView(cameraManager: cameraManager, showCamera: $showCamera)
                 CameraOverlayView(cameraManager: cameraManager)
+                if cameraManager.showGrid {
+                    ZStack {
+                        HStack {
+                            Spacer()
+                            Divider().overlay(.yellow)
+                            Spacer()
+                            Divider().overlay(.yellow)
+                            Spacer()
+                        }
+                        VStack {
+                            Spacer()
+                            Divider().overlay(.yellow)
+                            Spacer()
+                            Divider().overlay(.yellow)
+                            Spacer()
+                        }
+                    }
+                }
+                
+                // Show level
+                if cameraManager.useHorizonLevel {
+                    HStack {
+                        Spacer()
+                        ZStack(alignment: .topTrailing) {
+                            VStack {
+                                Spacer()
+                                ZStack {
+                                    Divider().overlay(.white)
+                                        .shadow(color: .black, radius: 2, x: 1, y: 1)
+                                        .rotationEffect(.degrees(Double(-cameraManager.roll - cameraManager.deviceOrientationCompensation)))
+                                    Divider().overlay(.yellow)
+                                        .shadow(color: .black, radius: 2, x: 1, y: 1)
+                                        .rotationEffect(.degrees(Double(-cameraManager.roll - cameraManager.deviceOrientationCompensation)))
+                                        .offset(x: 0, y: cameraManager.pitchOffset)
+                                }
+                                Spacer()
+                            }
+                            Text("\(cameraManager.rollText)°")
+                                .shadow(color: .black, radius: 5, x: 2, y: 2)
+                        }
+                        .frame(width: 64, height: 64)
+                        .rotationEffect(.degrees(Double(cameraManager.deviceOrientationCompensation)))
+                    }.allowsHitTesting(false)
+                    .padding(EdgeInsets(top: 84, leading: 0, bottom: 0, trailing: 20))
+                }
+                
+                if let text = cameraManager.shutterDelayText {
+                    HStack {
+                        Spacer()
+                        VStack {
+                            Spacer()
+                            Text(text)
+                                .font(Font.system(size: 60))
+                                .foregroundColor(.white)
+                                .shadow(color: .black, radius: 5, x: 2, y: 2)
+                        }
+                    }.padding(EdgeInsets(top: 0, leading: 0, bottom: 120, trailing: 20))
+                }
+
             } else {
                 GeometryReader { geo in
                     ZStack(alignment: .center) {
@@ -56,7 +132,64 @@ struct CameraView: View {
             }
             VStack {
                 HStack(alignment: .center) {
+                    if cameraManager.cameraManager.hasFlash(for: cameraManager.cameraManager.cameraDevice) {
+                        Button(action: {
+                            cameraManager.changeFlashMode()
+                        }) {
+                            Image(systemName: cameraManager.flashMode == CameraFlashMode.auto ? "bolt.badge.a.fill" : cameraManager.flashMode == CameraFlashMode.on ? "bolt.fill" : "bolt.slash")
+                                .tint(.white)
+                        }.padding()
+                    }
+                    
+                    Button(action: {
+                        cameraManager.toggleQuality()
+                    }) {
+                        Text(cameraManager.quality)
+                            .font(Font.system(size: 14).smallCaps())
+                            .foregroundColor(.white)
+                    }
+                    .frame(width: 32)
+                    .padding()
+                    
+                    Button(action: {
+                        cameraManager.showGrid = !cameraManager.showGrid
+                    }) {
+                        Image(systemName: "grid")
+                            .tint(cameraManager.showGrid ? .white : .white.opacity(0.4))
+                    }.padding()
+
+                    if cameraManager.canUseHorizonLevel() {
+                        Button(action: {
+                            cameraManager.useHorizonLevel = !cameraManager.useHorizonLevel
+                        }) {
+                            Image(systemName: "level")
+                                .tint(cameraManager.useHorizonLevel ? .white : .white.opacity(0.4))
+                        }.padding()
+                    }
+
+                    if cameraManager.cameraManager.cameraOutputMode == .stillImage {
+                        Button(action: {
+                            cameraManager.changeShutterDelay()
+                        }) {
+                            if cameraManager.shutterDelay == .None {
+                                ZStack {
+                                    Image(systemName: "timer")
+                                        .tint(.white.opacity(0.4))
+                                    Rectangle()
+                                        .stroke(Color.clear, lineWidth: 0)
+                                        .background(.white.opacity(0.4))
+                                        .frame(width: 28, height: 2)
+                                        .rotationEffect(.degrees(50.0))
+                                }
+                            } else {
+                                Text("\(String(Int(cameraManager.shutterDelay.rawValue)))s")
+                            }
+                        }
+                        .padding()
+                    }
+
                     Spacer()
+                    
                     if cameraManager.isRecording {
                         Text(cameraManager.recordedDisplayTime ?? "").foregroundColor(.white)
                             .padding(20)
@@ -65,10 +198,13 @@ struct CameraView: View {
                         Button(action: {
                             onDone()
                         }) {
-                            Text("Done")
+                            Image(systemName: "xmark")
+                                .tint(.white)
                         }.padding(20)
                     }
-                }.background(Color.black.opacity(0.2)).tint(Color.white)
+                }
+                .background(Color.black.opacity(0.2)).tint(Color.white)
+                
                 if cameraAuthStatus == .authorized {
                     CameraLibraryWarningView()
                 }
@@ -81,6 +217,10 @@ struct CameraView: View {
                     self.cameraAuthStatus = AVCaptureDevice.authorizationStatus(for: .video)
                 }
             }
+        }
+        .onDisappear {
+            print("Stop motion updates!!")
+            cameraManager.useHorizonLevel = false
         }
     }
 }
@@ -173,6 +313,7 @@ struct CameraManagerView: UIViewControllerRepresentable {
 
 class CameraManagerObserver: ObservableObject {
     var timer: Timer? = nil
+    var motionManager: CMMotionManager = CMMotionManager()
     
     @Published var cameraManager: OrientationFixedCameraManager
     @Published var isRecording: Bool = false {
@@ -190,6 +331,20 @@ class CameraManagerObserver: ObservableObject {
     }
     @Published var recordedDisplayTime: String? = nil
     @Published var currentSession: CameraSession = CameraSession()
+    @Published var showGrid: Bool = false
+    @Published var shutterDelay: ShutterDelay = .None
+    @Published var roll: Int = 0
+    @Published var yaw: Int = 0
+    @Published var pitch: Int = 0
+    @Published var shutterTimerStart: Date? = nil
+
+    var shutterTimer: Timer? = nil
+    
+    var flashMode: CameraFlashMode {
+        get {
+            return cameraManager.flashMode
+        }
+    }
     
     init(cameraManager: OrientationFixedCameraManager) {
         self.cameraManager = cameraManager
@@ -207,6 +362,151 @@ class CameraManagerObserver: ObservableObject {
     
     public func startNewCaptureSession() {
         self.currentSession = CameraSession()
+    }
+    
+    public func changeFlashMode() {
+        let _ = cameraManager.changeFlashMode()
+        update()
+    }
+    
+    public func changeShutterDelay() {
+        shutterDelay = shutterDelay.next()
+        update()
+    }
+    
+    var quality: String {
+        get {
+            if cameraManager.cameraOutputQuality == .hd4K3840x2160 {
+                return "4K"
+            } else if cameraManager.cameraOutputQuality == .hd1920x1080 {
+                return "HD"
+            } else {
+                return "HIGH"
+            }
+        }
+    }
+    
+    public func toggleQuality() {
+        if cameraManager.cameraOutputQuality == .hd1920x1080, cameraManager.canSetPreset(preset: .hd4K3840x2160) ?? false {
+            cameraManager.cameraOutputQuality = .hd4K3840x2160
+        } else if [.high, .photo].contains(cameraManager.cameraOutputQuality), cameraManager.canSetPreset(preset: .hd1920x1080) ?? false {
+            cameraManager.cameraOutputQuality = .hd1920x1080
+        } else if [.high, .photo].contains(cameraManager.cameraOutputQuality), cameraManager.canSetPreset(preset: .hd4K3840x2160) ?? false {
+            cameraManager.cameraOutputQuality = .hd4K3840x2160
+        } else {
+            cameraManager.cameraOutputQuality = .high
+        }
+        update()
+    }
+    
+    public func canUseHorizonLevel() -> Bool {
+        return motionManager.isDeviceMotionAvailable
+    }
+        
+    var deviceOrientationCompensation: Int {
+        if self.cameraManager.deviceOrientation == .landscapeLeft {
+            return 90
+        } else if self.cameraManager.deviceOrientation == .landscapeRight {
+            return -90
+        } else if self.cameraManager.deviceOrientation == .portraitUpsideDown {
+            return 180
+        }
+        return 0
+    }
+    
+    var rollText: String {
+        get {
+            var roll = self.roll
+            if self.cameraManager.deviceOrientation == .landscapeLeft {
+                roll = (roll + 90) % 360
+            } else if self.cameraManager.deviceOrientation == .landscapeRight {
+                roll = (roll - 90) % 360
+            } else if self.cameraManager.deviceOrientation == .portraitUpsideDown {
+                roll = (roll + 180) % 360
+            }
+            if roll > 180 {
+                roll -= 360
+            }
+            return String(roll)
+        }
+    }
+    
+    var pitchOffset: Double {
+        get {
+            var pitch = (self.pitch + 270) % 360
+            if self.cameraManager.deviceOrientation == .landscapeLeft {
+                pitch = (-self.yaw % 360)
+            } else if self.cameraManager.deviceOrientation == .landscapeRight {
+                pitch = (self.yaw) % 360
+            } else if self.cameraManager.deviceOrientation == .portraitUpsideDown {
+                pitch = (self.pitch + 90) % 360
+            }
+            if pitch > 180 {
+                pitch -= 360
+            }
+            pitch = min(30, max(-30, pitch))
+            return 0.5 * Double(pitch)
+        }
+    }
+    
+    private func degrees(radians: Double) -> Double {
+        return 180 / Double.pi * radians
+    }
+    
+    var useHorizonLevel: Bool = false {
+        didSet {
+            if useHorizonLevel {
+                motionManager.deviceMotionUpdateInterval = 0.3
+                motionManager.startDeviceMotionUpdates(to: OperationQueue.current!) { (data: CMDeviceMotion?, error) in
+                    if let data = data {
+                        let quat = data.attitude.quaternion
+                        self.roll = Int(self.degrees(radians: (atan2(2*(quat.y*quat.w - quat.x*quat.z), 1 - 2*quat.y*quat.y - 2*quat.z*quat.z))))
+                        self.pitch = Int(self.degrees(radians: (atan2(2*(quat.x*quat.w + quat.y*quat.z), 1 - 2*quat.x*quat.x - 2*quat.z*quat.z))))
+                        self.yaw = Int(self.degrees(radians: (asin(2*quat.x*quat.y + 2*quat.w*quat.z))))
+                    }
+                }
+            } else {
+                motionManager.stopDeviceMotionUpdates()
+            }
+            update()
+        }
+    }
+    
+    var shutterDelayText: String? {
+        get {
+            if let timerStart = shutterTimerStart {
+                let elapsed = Date.now.timeIntervalSince(timerStart)
+                let left = ceil(max(0, shutterDelay.rawValue - elapsed))
+                return String(Int(left))
+            }
+            return nil
+        }
+    }
+    
+    func startShutterTimer(callback: @escaping () -> Void) {
+        guard shutterTimer == nil else { return }
+        shutterTimer = Timer(timeInterval: 0.1, repeats: true, block: { timer in
+            if let timerStart = self.shutterTimerStart {
+                let elapsed = Date.now.timeIntervalSince(timerStart)
+                if elapsed >= self.shutterDelay.rawValue {
+                    self.shutterTimer?.invalidate()
+                    self.shutterTimer = nil
+                    self.shutterTimerStart = nil
+                    callback()
+                }
+                self.update()
+            }
+        })
+        if let timer = shutterTimer {
+            shutterTimerStart = Date.now
+            RunLoop.current.add(timer, forMode: .default)
+        }
+    }
+    
+    func stopShutterTimer() {
+        shutterTimer?.invalidate()
+        shutterTimer = nil
+        shutterTimerStart = nil
     }
 }
 
@@ -282,6 +582,7 @@ struct CameraOverlayView: View {
                 if self.cameraManager.cameraManager.cameraOutputMode == .stillImage {
                     Button(action: {
                         self.cameraManager.cameraManager.cameraOutputMode = .videoWithMic
+                        self.cameraManager.stopShutterTimer()
                         self.cameraManager.update()
                     }) {
                         Image("ic_cam_video")
@@ -348,21 +649,38 @@ struct CameraOverlayView: View {
                         }.frame(maxWidth: .infinity)
                     }
                 } else {
+                    // Capture photos
                     Button(action: {
-                        let uniqueImageId = Date.millisecondsNowAsInt()
-                        self.cameraManager.currentSession.addItem(uniqueImageId, type: UTType.image)
-                        self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
-                            self.cameraManager.currentSession.setItemData(id: uniqueImageId, captureResult: result)
+                        if cameraManager.shutterDelay != .None {
+                            if cameraManager.shutterTimerStart != nil {
+                                // Cancel timer
+                                cameraManager.stopShutterTimer()
+                            } else {
+                                cameraManager.startShutterTimer {
+                                    capturePhoto()
+                                }
+                            }
+                        } else {
+                            capturePhoto()
                         }
                     }) {
                         ZStack(alignment: .center) {
                             RoundedRectangle(cornerRadius: 30)
                                 .stroke(Color.white, lineWidth: 2)
                                 .frame(width: 60, height: 60)
-                            RoundedRectangle(cornerRadius: 20)
-                                .stroke(Color.clear, lineWidth: 0)
-                                .background(.white).cornerRadius(20)
-                                .frame(width: 40, height: 40)
+                            if cameraManager.shutterTimerStart != nil {
+                                // Stop-the-timer button
+                                RoundedRectangle(cornerRadius: 4)
+                                    .stroke(Color.clear, lineWidth: 0)
+                                    .background(.white).cornerRadius(4)
+                                    .frame(width: 28, height: 28)
+                            } else {
+                                // Normal take-the-photo button
+                                RoundedRectangle(cornerRadius: 20)
+                                    .stroke(Color.clear, lineWidth: 0)
+                                    .background(.white).cornerRadius(20)
+                                    .frame(width: 40, height: 40)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -383,6 +701,14 @@ struct CameraOverlayView: View {
             .edgesIgnoringSafeArea([])
         }
         .edgesIgnoringSafeArea([])
+    }
+    
+    func capturePhoto() {
+        let uniqueImageId = Date.millisecondsNowAsInt()
+        self.cameraManager.currentSession.addItem(uniqueImageId, type: UTType.image)
+        self.cameraManager.cameraManager.capturePictureWithCompletion { (result:CaptureResult) in
+            self.cameraManager.currentSession.setItemData(id: uniqueImageId, captureResult: result)
+        }
     }
 }
 
