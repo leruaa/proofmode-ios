@@ -375,6 +375,7 @@ struct ContentView: View {
                 }
             }
             .id("mainNavigation")
+            .buttonStyle(.borderless)
             .environment(\.managedObjectContext, Activities.shared.tempMoc)
             .environment(\.onNavigateToScreen, self.onNavigateToScreen(screen:))
             .environment(\.onShareItem, onShareItem)
