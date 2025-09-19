@@ -113,19 +113,19 @@ extension View {
 
 struct MainView: View {
     @Environment(\.onNavigateToScreen) private var onNavigateToScreen
-    @Environment(\.managedObjectContext) private var moc
     @State var geo:GeometryProxy
     @State private var dragOffset: CGFloat = 0
     @Binding var showCamera:Bool
     @StateObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     
+    @State private var tempActivity: Activity? = nil
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
     
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             activitiesView
                 .frame(width: geo.size.width, height: geo.size.height)
-
+            
             if cameraAvailable {
                 cameraView
                     .frame(width: geo.size.width, height: geo.size.height)
@@ -158,47 +158,34 @@ struct MainView: View {
         .onChange(of: showCamera) { show in
             if !show {
                 let session = cameraManager.currentSession
-                var tempActivity: Activity? = nil
-                if session.itemsBeingProcessed {
+                if session.itemsBeingProcessed, self.tempActivity == nil {
                     // Insert temporary placeholder in UI, while
                     // we sign and save and get the correct assets identifiers.
                     let items = session.cameraItemsOrdered
-                    guard items.count > 0 else { return }
                     var startTime = Date.now
                     if let item = items.first, let startDate = item.modifiedDate {
                         startTime = startDate
                     }
                     DispatchQueue.main.async {
-                        tempActivity = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime, context: moc)
+                        self.tempActivity = Activities.createTempActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
                     }
                 }
-                session.whenSaved { items in
-                    guard items.count > 0 else { return }
-                    var startTime = Date.now                            
-                    if let item = items.first, let startDate = item.modifiedDate {
-                        startTime = startDate
-                    }
-                    DispatchQueue.main.async {
-                        if let tempActivity = tempActivity {
-                            moc.delete(tempActivity)
-                        }
-                        let _ = Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
-                        if tempActivity == nil {
-                            // If no temp was created, scroll to top now (since we did not do it earlier)
-                            Activities.shared.lastUpdated = Date.now
-                        }
-                        items.forEach { ci in
-                            ci.generateProof()
-                        }
-                    }
-                }
-            } else if show {
-                // Start new session
-                cameraManager.startNewCaptureSession()
             }
             withAnimation(.snappy()) {
                 dragOffset = show ? 1 : 0
             }
+        }
+        .onReceive(cameraManager.currentSession.sessionSaved) {
+            if let tempActivity = self.tempActivity {
+                DispatchQueue.main.async {
+                    Activities.deleteTempActivity(activity: tempActivity)
+                }
+                self.tempActivity = nil
+            } else {
+                // If no temp was created, scroll to top now (since we did not do it earlier)
+                Activities.shared.lastUpdated = Date.now
+            }
+
         }
     }
     
@@ -376,7 +363,6 @@ struct ContentView: View {
             }
             .id("mainNavigation")
             .buttonStyle(.borderless)
-            .environment(\.managedObjectContext, Activities.shared.tempMoc)
             .environment(\.onNavigateToScreen, self.onNavigateToScreen(screen:))
             .environment(\.onShareItem, onShareItem)
             .environment(\.onSharePublicKey, { publicKey in

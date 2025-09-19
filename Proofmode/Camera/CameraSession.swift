@@ -9,15 +9,20 @@ import SwiftUI
 import CameraManager
 import Photos
 import LegacyUTType
+import CoreData
+import Combine
 
 class CameraSession: ObservableObject {
     @Published var itemsBeingProcessed: Bool = false
     
+    let sessionSaved: AnyPublisher<Void, Never>
+    private let subjectSessionSaved = PassthroughSubject<Void, Never>()
+    
     private var processingItems: [Int64: CameraItem] = [:]
     private var cancellables = [AnyObject]()
-    private var whenSavedCallback: (([CameraItem]) -> Void)? = nil
     
     init() {
+        sessionSaved = subjectSessionSaved.eraseToAnyPublisher()
     }
     
     public var count: Int {
@@ -72,6 +77,7 @@ class CameraSession: ObservableObject {
                         }
                         self.updateItemsBeingProcessed()
                         cameraItem.objectWillChange.send()
+                        cameraItem.generateProof()
                     }
                 }
             }
@@ -107,7 +113,7 @@ class CameraSession: ObservableObject {
     }
     
     private func updateItemsBeingProcessed() {
-        self.itemsBeingProcessed = processingItems.values.contains(where: { ci in
+        self.itemsBeingProcessed = self.processingItems.values.contains(where: { ci in
             switch ci.state {
             case .initial:
                 return true
@@ -116,19 +122,17 @@ class CameraSession: ObservableObject {
             default: return false
             }
         })
-        if !self.itemsBeingProcessed, let callback = self.whenSavedCallback {
-            self.whenSavedCallback = nil
-            DispatchQueue.main.async {
-                callback(self.cameraItemsOrdered)
+        if !self.itemsBeingProcessed {
+            let items = self.cameraItemsOrdered
+            var startTime = Date.now
+            if let item = items.first, let startDate = item.modifiedDate {
+                startTime = startDate
             }
+            Activities.createActivity(type: ActivityTypeCaptured(items: items), startTime: startTime)
+            self.processingItems = [:]
+            self.cancellables = []
+            self.subjectSessionSaved.send()
         }
-    }
-    
-    /***
-     Wait until all items have been signed and saved, then call the given block! */
-    public func whenSaved(then: @escaping ([CameraItem]) -> Void) {
-        self.whenSavedCallback = then
-        self.updateItemsBeingProcessed()
     }
 }
 

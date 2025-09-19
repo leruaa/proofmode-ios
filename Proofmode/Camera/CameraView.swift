@@ -10,6 +10,7 @@ import CameraManager
 import Photos
 import LibProofMode
 import CoreMotion
+import CoreData
 
 open class OrientationFixedCameraManager: CameraManager {
     override open func resetOrientation() {
@@ -358,10 +359,6 @@ class CameraManagerObserver: ObservableObject {
         DispatchQueue.main.async {
             self.objectWillChange.send()
         }
-    }
-    
-    public func startNewCaptureSession() {
-        self.currentSession = CameraSession()
     }
     
     public func changeFlashMode() {

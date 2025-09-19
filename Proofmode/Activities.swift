@@ -488,14 +488,18 @@ class Activities: ObservableObject {
         }
     }
 
-    static func createTempActivity(type: ActivityType, startTime: Date, context: NSManagedObjectContext) -> Activity {
-        let act = Activity(context: context, type: type, startTime: startTime)
+    static func createTempActivity(type: ActivityType, startTime: Date) -> Activity {
+        let act = Activity(context: Activities.shared.tempMoc, type: type, startTime: startTime)
         Self.shared.activitiesGroupedForDisplay.insert(act, at: 0)
         Self.shared.updateAllCapturedAndImportedItems()
         Self.shared.lastUpdated = Date.now
         return act
     }
 
+    static func deleteTempActivity(activity: Activity) {
+        Activities.shared.tempMoc.delete(activity)
+    }
+    
     @Published public var allCapturedAndImportedItems: [CameraItem] = []
     
     /**
@@ -506,7 +510,7 @@ class Activities: ObservableObject {
     func updateActivitiesGroupedForDisplay() {
         let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
         request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: false)]
-        let activities = (try? tempMoc.fetch<Activity>(request)) ?? []
+        let activities = (try? tempMoc.fetch(request)) ?? []
         
         var updatedActivities: [Activity] = []
         
@@ -551,8 +555,8 @@ class Activities: ObservableObject {
         let request: NSFetchRequest<Activity> = NSFetchRequest(entityName: "Activity")
         request.sortDescriptors = [NSSortDescriptor(key: "startTime", ascending: true)]
         
-        let activities = (try? tempMoc.fetch<Activity>(request)) ?? []
-        let items:[CameraItem]? = try? activities.reduce<[CameraItem]>([], { partialResult, item in
+        let activities = (try? tempMoc.fetch(request)) ?? []
+        let items:[CameraItem]? = activities.reduce([], { partialResult, item in
             if let captured = item.type as? ActivityTypeCaptured {
                 return partialResult + captured.items
             } else if let imported = item.type as? ActivityTypeImported {
