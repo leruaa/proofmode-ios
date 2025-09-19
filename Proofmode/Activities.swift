@@ -394,7 +394,6 @@ class Activities: ObservableObject {
                 print("Core Data failed to load: \(error.localizedDescription)")
             }
             self.updateActivitiesGroupedForDisplay()
-            self.updateAllCapturedAndImportedItems()
 
             DispatchQueue.main.async {
                 self.loaded = true
@@ -418,7 +417,7 @@ class Activities: ObservableObject {
     @objc
     func managedObjectContextUpdated(_ notification: Notification) {
         self.updateActivitiesGroupedForDisplay()
-        self.updateAllCapturedAndImportedItems()
+        self.lastUpdated = Date.now
     }
     
     func getDocumentsDirectory() -> URL {
@@ -491,16 +490,15 @@ class Activities: ObservableObject {
     static func createTempActivity(type: ActivityType, startTime: Date) -> Activity {
         let act = Activity(context: Activities.shared.tempMoc, type: type, startTime: startTime)
         Self.shared.activitiesGroupedForDisplay.insert(act, at: 0)
-        Self.shared.updateAllCapturedAndImportedItems()
         Self.shared.lastUpdated = Date.now
         return act
     }
 
     static func deleteTempActivity(activity: Activity) {
-        Activities.shared.tempMoc.delete(activity)
+        Self.shared.tempMoc.delete(activity)
+        Self.shared.updateActivitiesGroupedForDisplay()
+        Self.shared.lastUpdated = Date.now
     }
-    
-    @Published public var allCapturedAndImportedItems: [CameraItem] = []
     
     /**
      Consolidate activities by grouping together consecutive "capture" activities that are taken on the same day.
@@ -548,7 +546,7 @@ class Activities: ObservableObject {
         self.activitiesGroupedForDisplay = updatedActivities
     }
     
-    func updateAllCapturedAndImportedItems() {
+    func getAllCapturedAndImportedItems() -> [CameraItem] {
         var seen: Set<String> = []
 
         // TODO - cache
@@ -565,7 +563,7 @@ class Activities: ObservableObject {
             return partialResult
         })
         // Return unique and remove deleted
-        self.allCapturedAndImportedItems = items?.filter({ item in
+        return items?.filter({ item in
             if case .deleted(_) = item.state { return false }
             else if let identifier = item.localAssetIdentifier { return seen.insert(identifier).inserted }
             else { return true }
