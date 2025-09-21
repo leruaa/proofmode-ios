@@ -31,7 +31,7 @@ struct SettingsView: View {
                         .fontWeight(.bold)
                         .foregroundColor(Color("colorDarkGray"))
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .frame(maxWidth: geometry.size.width, alignment: .center)
                         .padding()
                     
                     Text("Tap the icons to add or remove.")
@@ -39,35 +39,35 @@ struct SettingsView: View {
                         .fontWeight(.regular)
                         .foregroundColor(.black)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                        .frame(maxWidth: geometry.size.width, alignment: .center)
                         .padding()
                     
-                    HStack {
+                    HStack(alignment: .top) {
                         SettingsTileView(imageName: "ic_notary", title: "Notary", content: "Registration with a third party that your media exists", isSelected: self.$settings.optionNotary)
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2, )
                         SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$optionLocation)
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2, )
                     }
                     
-                    HStack {
+                    HStack(alignment: .top) {
                         SettingsTileView(imageName: "ic_phone", title: "Phone", content: "Identification number of your phone", isSelected: self.$optionPhone)
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2)
                         SettingsTileView(imageName: "ic_network", title: "Network", content: "Name of the network(s) you’re connected to", isSelected: self.$settings.optionNetwork)
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2)
                     }
                     
-                    HStack {
+                    HStack(alignment: .top) {
                         SettingsTileView(imageName: "ic_user", title: "Credentials", content: "Add Content Credentials (C2PA) to photos and videos", isSelected: self.$optionCredentials)
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2)
                         SettingsTileView(imageName: "ic_flag", title: "Block AI", content: "Flag to not be used for machine learning training", isSelected: self.$settings.optionBlockAI)
                             .allowsHitTesting(self.settings.optionCredentials) // Not .disabled, that'll make the icon gray
-                            .frame(width: geometry.size.width / 2, height: 200)
+                            .frame(width: geometry.size.width / 2)
                     }
 
                 }
                 .frame(width: geometry.size.width, alignment: .top)
             }
-            .content
+            .clipped()
             .frame(height: geometry.size.height, alignment: .top)
         }
         .navigationBarTitle("Choose your settings", displayMode: .inline)
@@ -209,6 +209,17 @@ struct SettingsTileView: View {
     var content: String
     @Binding var isSelected: Bool
     
+    @ScaledMetric(relativeTo: .body)
+    private var circleSize = 39
+    @ScaledMetric(relativeTo: .body)
+    private var imageSize = 20
+    @ScaledMetric(relativeTo: .body)
+    private var checkSize = 11
+    @ScaledMetric(relativeTo: .body)
+    private var offsetX = 17
+    @ScaledMetric(relativeTo: .body)
+    private var offsetY = 14
+
     var body: some View {
         VStack(alignment: .center, spacing: 10) {
             Button(action: {
@@ -216,39 +227,42 @@ struct SettingsTileView: View {
             }) {
                 ZStack {
                     Circle().stroke(isSelected ? Color("colorPrimary") : Color.gray, lineWidth: isSelected ? 2 : 0.65)
-                        .frame(width: 39, height: 39)
+                        .frame(width: circleSize, height: circleSize)
                     Image(imageName)
                         .resizable()
-                        .frame(width: 20, height: 20, alignment: .center)
+                        .frame(width: imageSize, height: imageSize, alignment: .center)
                         .accentColor(isSelected ? Color("colorPrimary") : Color.gray)
                     if isSelected {
                         Image("ic_selected")
                             .resizable()
-                            .frame(width: 11, height: 11, alignment: .center)
-                            .offset(x: 17, y: 14)
+                            .frame(width: checkSize, height: checkSize, alignment: .center)
+                            .offset(x: offsetX, y: offsetY)
                             .accentColor(Color("colorPrimary"))
                     }
                 }
             }
             Text(title)
-                .font(Font.system(size: 13).smallCaps())
+                .font(.custom(Font.bodyFont, size: 13).smallCaps())
                 .fontWeight(.regular)
                 .foregroundColor(.black)
                 .multilineTextAlignment(.center)
-                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
             
             Text(content)
-                .font(Font.system(size: 13))
+                .font(.custom(Font.bodyFont, size: 13))
                 .fontWeight(.regular)
                 .foregroundColor(.gray)
                 .multilineTextAlignment(.center)
-                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
         }.padding()
     }
 }
 
 struct SettingsView_Previews: PreviewProvider {
     static var previews: some View {
-        SettingsView()
+        let settings = Settings.shared
+        settings.onboarded = true
+        settings.isOn = true
+        return SettingsView().environmentObject(settings).environment(\.dynamicTypeSize, .xxxLarge)
     }
 }

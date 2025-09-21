@@ -119,6 +119,10 @@ struct MainView: View {
     @StateObject var cameraManager =  CameraManagerObserver(cameraManager: OrientationFixedCameraManager())
     
     @State private var tempActivity: Activity? = nil
+    
+    @ScaledMetric(relativeTo: .body)
+    private var iconSize = 32
+    
     let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
     
     var body: some View {
@@ -197,9 +201,7 @@ struct MainView: View {
                     onNavigateToScreen?(.more)
                 }) {
                     Image(systemName: "ellipsis")
-                        .frame(width: 32, height: 32)
                         .foregroundColor(Color.black)
-                        .clipped()
                 }.accessibilityIdentifier("menuButton")
             }
             .padding()

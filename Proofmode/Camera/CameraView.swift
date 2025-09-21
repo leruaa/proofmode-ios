@@ -138,8 +138,11 @@ struct CameraView: View {
                             cameraManager.changeFlashMode()
                         }) {
                             Image(systemName: cameraManager.flashMode == CameraFlashMode.auto ? "bolt.badge.a.fill" : cameraManager.flashMode == CameraFlashMode.on ? "bolt.fill" : "bolt.slash")
+                                .font(.system(size: 20))
                                 .tint(.white)
-                        }.padding()
+                        }
+                        .accessibilityShowsLargeContentViewer()
+                        .padding()
                     }
                     
                     Button(action: {
@@ -150,14 +153,18 @@ struct CameraView: View {
                             .foregroundColor(.white)
                     }
                     .frame(width: 32)
+                    .accessibilityShowsLargeContentViewer()
                     .padding()
                     
                     Button(action: {
                         cameraManager.showGrid = !cameraManager.showGrid
                     }) {
                         Image(systemName: "grid")
+                            .font(.system(size: 20))
                             .tint(cameraManager.showGrid ? .white : .white.opacity(0.4))
-                    }.padding()
+                    }
+                    .accessibilityShowsLargeContentViewer()
+                    .padding()
 
                     if cameraManager.canUseHorizonLevel() {
                         Button(action: {
@@ -165,7 +172,10 @@ struct CameraView: View {
                         }) {
                             Image(systemName: "level")
                                 .tint(cameraManager.useHorizonLevel ? .white : .white.opacity(0.4))
-                        }.padding()
+                        }
+                        .font(.system(size: 20))
+                        .accessibilityShowsLargeContentViewer()
+                        .padding()
                     }
 
                     if cameraManager.cameraManager.cameraOutputMode == .stillImage {
@@ -186,6 +196,8 @@ struct CameraView: View {
                                 Text("\(String(Int(cameraManager.shutterDelay.rawValue)))s")
                             }
                         }
+                        .font(.system(size: 20))
+                        .accessibilityShowsLargeContentViewer()
                         .padding()
                     }
 
@@ -201,7 +213,10 @@ struct CameraView: View {
                         }) {
                             Image(systemName: "xmark")
                                 .tint(.white)
-                        }.padding(20)
+                        }
+                        .font(.system(size: 20))
+                        .accessibilityShowsLargeContentViewer()
+                        .padding(20)
                     }
                 }
                 .background(Color.black.opacity(0.2)).tint(Color.white)
