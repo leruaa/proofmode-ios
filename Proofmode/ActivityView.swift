@@ -559,6 +559,9 @@ struct ActivitiesView : View {
     @State var showC2PAWarning: Bool = false
     @State var onCameraButton: (() -> Void)?
     
+    @ScaledMetric(relativeTo: .body)
+    private var iconSize = 32
+    
     var body: some View {
         VStack(spacing: 0) {
             GeometryReader { geometry in
@@ -579,7 +582,7 @@ struct ActivitiesView : View {
                                     }) {
                                         Image("ic_cam_photo")
                                             .resizable()
-                                            .frame(width: 32, height: 32)
+                                            .frame(width: iconSize, height: iconSize)
                                             .foregroundColor(Color.black)
                                             .clipped()
                                     }
@@ -710,7 +713,7 @@ struct ActivitiesView : View {
                         self.onBundleItems?(items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 }
             }
         } else if let shared = activity.type as? ActivityTypeShared {
@@ -721,7 +724,7 @@ struct ActivitiesView : View {
                         self.onShareItem?(url, shared.items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
                 }
             }
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
@@ -730,7 +733,7 @@ struct ActivitiesView : View {
                     self.onSharePublicKey?(publicKeyShared.key)
                 })
             } label: {
-                Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).frame(width: 26, height: 32).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
             }
         }
     }

@@ -25,6 +25,13 @@ struct SingleAssetView_Previews: PreviewProvider {
     }
 }
 class SingleAssetViewViewModel: ObservableObject {
+    var lastUpdated: Date = Date.now
+
+    @Published var isLoading: Bool = false {
+        didSet {
+            self.objectWillChange.send()
+        }
+    }
     @Published var allAssets: [CameraItem] = [] {
         didSet {
             self.objectWillChange.send()
@@ -106,10 +113,31 @@ struct SingleAssetView: View {
     @State var isSwiping: Bool = false
     @State var isSwipingY: Bool = false
     
-    public func update(assets: [CameraItem], index: Int) {
-        self.vm.allAssets = assets
-        self.vm.selectedIndex = index
-        self.vm.selectedIndexAnimated = CGFloat(index)
+    public func load(selectedAsset: CameraItem?) {
+        DispatchQueue.global(qos: .default).async {
+
+            var assets = self.vm.allAssets
+            
+            if self.vm.lastUpdated != Activities.shared.lastUpdated {
+                // Updated, need to reload
+                self.vm.isLoading = true
+                assets = Activities.shared.getAllCapturedAndImportedItems()
+            }
+            
+            var index = 0
+            if let asset = selectedAsset {
+                index = assets.firstIndex(of: asset) ?? assets.firstIndex(where: { e in
+                    return (asset.localAssetIdentifier != nil && e.localAssetIdentifier == asset.localAssetIdentifier) || (asset.mediaUrl != nil && e.mediaUrl == asset.mediaUrl)
+                }) ?? 0
+            }
+            DispatchQueue.main.async {
+                self.vm.lastUpdated = Activities.shared.lastUpdated
+                self.vm.allAssets = assets
+                self.vm.selectedIndex = index
+                self.vm.selectedIndexAnimated = CGFloat(index)
+                self.vm.isLoading = false
+            }
+        }
     }
     
     var body: some View {
@@ -147,7 +175,7 @@ struct SingleAssetView: View {
                                             isSwipingY = false
                                         }))
                             }
-
+                        
                         VStack {
                             Spacer()
                             AssetMetadataView(asset: $selectedAsset, metadataOpacity: $metadataOpacity)
@@ -162,10 +190,16 @@ struct SingleAssetView: View {
                                 .opacity(1 - metadataOpacity)
                                 .frame(height: 64)
                         }
-                        
+
                         if selectedAssets.count > 0 {
                             selectionHeaderView()
                         }
+
+                        // Load indicator
+                        if self.vm.isLoading {
+                            loadingView()
+                        }
+
                     }.frame(height: topHeight)
                     
                     HStack {
@@ -251,6 +285,18 @@ struct SingleAssetView: View {
             return "list_item_\(self.vm.allAssets[index].id)"
         }
         return "\(index)"
+    }
+    
+    private func loadingView() -> some View {
+        return GeometryReader { geo in
+            VStack {
+                Spacer()
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: .black))
+                    .frame(width: geo.size.width, height: 32)
+                Spacer()
+            }
+        }
     }
     
     private func selectionHeaderView() -> some View {

@@ -68,7 +68,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // Use this method to undo the changes made on entering the background.
         if Activities.shared.loaded {
             Activities.shared.updateActivitiesGroupedForDisplay()
-            Activities.shared.updateAllCapturedAndImportedItems()
             Activities.shared.lastUpdated = Date.now
         }
     }
