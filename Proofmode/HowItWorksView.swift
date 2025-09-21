@@ -27,11 +27,18 @@ struct HowItWorksView: View {
         return onboarding && currentIndex > 0
     }
     
-    var pages = [
-        Page(step: "Step 1", title: "Getting proof is easy. Once ProofMode is on, use your camera as usual.", imageName: "ill_tut01", content: "ProofMode works in the background to generate and save proof. You don\'t have to do anything special!"),
-        Page(step: "Step 2", title: "Once you’ve taken a photo or video, find it in your camera gallery to share it.", imageName: "ill_tut02", content: "Select a photo, tap the share icon and choose ‘Share Proof’."),
-        Page(step: "Step 3", title: "Before you send, choose what level of proof to share.", imageName: "ill_tut03", content: "You\'re always in control. Basic shares minimal info to prove your media exists. Robust shares everything captured."),
-        Page(step: "Step 4", title: "Then choose how to send it.", imageName: "ill_tut04", content: "You can share lots of ways, from email to messaging services like WhatsApp!"),
+    @ScaledMetric(relativeTo: .body)
+    private var buttonHeight = 30
+    @ScaledMetric(relativeTo: .body)
+    private var buttonPadding = 8
+    @ScaledMetric(relativeTo: .body)
+    private var scaled18 = 18
+
+    var pages: [Page] = [
+//        Page(step: "Step 1", title: "Getting proof is easy. Once ProofMode is on, use your camera as usual.", imageName: "ill_tut01", content: "ProofMode works in the background to generate and save proof. You don\'t have to do anything special!"),
+//        Page(step: "Step 2", title: "Once you’ve taken a photo or video, find it in your camera gallery to share it.", imageName: "ill_tut02", content: "Select a photo, tap the share icon and choose ‘Share Proof’."),
+//        Page(step: "Step 3", title: "Before you send, choose what level of proof to share.", imageName: "ill_tut03", content: "You\'re always in control. Basic shares minimal info to prove your media exists. Robust shares everything captured."),
+//        Page(step: "Step 4", title: "Then choose how to send it.", imageName: "ill_tut04", content: "You can share lots of ways, from email to messaging services like WhatsApp!"),
     ]
     
     var title:String {
@@ -92,42 +99,42 @@ struct HowItWorksView: View {
                 .offset(x: self.dragOffset + CGFloat(self.currentIndex) * -geometry.size.width, y: 0)
                 
                 // Indicator
-                if self.showIndicator {
-                    ZStack {
-                        HStack(spacing: 8) {
-                            ForEach(0..<self.pages.count) { index in
-                                PageIndicator(isSelected: Binding<Bool>(get: { self.currentDot.wrappedValue == index }, set: { _ in })) {
-                                    withAnimation {
-                                        self.currentDot.wrappedValue = index
-                                    }
-                                }
-                            }
-                        }
-                        
-                        HStack {
-                            Spacer()
-                            Button(action: {
-                                if self.currentIndex < (self.numPages - 1) {
-                                    withAnimation {
-                                        self.currentIndex += 1
-                                    }
-                                } else {
-                                    // Done
-                                    self.mode.wrappedValue.dismiss()
-                                }
-                            }) {
-                                Image(systemName: "chevron.right")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .accentColor(.black)
-                                    .frame(width: 24, height: 24)
-                                    .padding(.trailing, 10)
-                            }.accessibilityIdentifier("next")
-                        }
-                    }
-                    .frame(width: geometry.size.width, height: 60)
-                    .padding(.bottom, 10)
-                }
+//                if self.showIndicator {
+//                    ZStack {
+//                        HStack(spacing: 8) {
+//                            ForEach(0..<self.pages.count) { index in
+//                                PageIndicator(isSelected: Binding<Bool>(get: { self.currentDot.wrappedValue == index }, set: { _ in })) {
+//                                    withAnimation {
+//                                        self.currentDot.wrappedValue = index
+//                                    }
+//                                }
+//                            }
+//                        }
+//                        
+//                        HStack {
+//                            Spacer()
+//                            Button(action: {
+//                                if self.currentIndex < (self.numPages - 1) {
+//                                    withAnimation {
+//                                        self.currentIndex += 1
+//                                    }
+//                                } else {
+//                                    // Done
+//                                    self.mode.wrappedValue.dismiss()
+//                                }
+//                            }) {
+//                                Image(systemName: "chevron.right")
+//                                    .resizable()
+//                                    .scaledToFit()
+//                                    .accentColor(.black)
+//                                    .frame(width: 24, height: 24)
+//                                    .padding(.trailing, 10)
+//                            }.accessibilityIdentifier("next")
+//                        }
+//                    }
+//                    .frame(width: geometry.size.width, height: 60)
+//                    .padding(.bottom, 10)
+//                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
             .background(Color("colorOnboardingBackground").ignoresSafeArea())
@@ -203,65 +210,63 @@ struct HowItWorksView: View {
     }
     
     var setupView: some View {
-        VStack(alignment: .center, spacing: 0) {
-            ZStack {
-                GeometryReader { geometry in
-                    VStack {
-                        Spacer()
-                        Text("ProofMode activates multiple sensors on your phone to generate proof.")
-                            .font(Font.custom(Font.titleFont, size: 21))
-                            .foregroundColor(.black)
-                            .multilineTextAlignment(.center)
-                            .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
-                        
-                        Text("Learn about what ProofMode captures in our Data Legend.")
-                            .font(Font.custom(Font.bodyFont, size: 13))
-                            .foregroundColor(.black)
-                            .multilineTextAlignment(.center)
-                            .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
-                        
-                        Spacer()
-                        VStack(alignment: .center, spacing: 8) {
-                            Image(systemName: "heart.fill").resizable()
-                                .resizable()
-                                .foregroundColor(Color("colorAccent"))
-                                .frame(width: 18, height: 16, alignment: .center)
-                            Text("WE CARE ABOUT YOUR PRIVACY")
-                                .font(Font.custom(Font.titleFont, size: 13).smallCaps())
-                                .fontWeight(.bold)
-                                .foregroundColor(.black)
-                            Text("ProofMode captures your phone’s identity by default. If you’re not comfortable with this, go to settings to turn it off.")
-                                .font(Font.custom(Font.titleFont, size: 13))
-                                .fontWeight(.regular)
-                                .multilineTextAlignment(.center)
-                                .foregroundColor(.black)
-                        }.padding()
-                        
-                        Spacer()
-                        Spacer()
-                        VStack(alignment: .center, spacing: 15) {
-                            Button(action: {
-                                withAnimation {
-                                    self.checkPermissions()
-                                }
-                            }) {
-                                Text("Continue")
-                                    .font(Font.system(size: 13).smallCaps())
-                                    .foregroundColor(.white)
-                                    .padding(8)
-                            }.padding().frame(height: 30).background(Color.black).cornerRadius(15)
-                            
-                            NavigationLink(destination: SettingsView()) {
-                                Text("Settings")
-                                    .font(Font.system(size: 13).smallCaps())
-                                    .foregroundColor(.black)
-                                    .padding(8)
-                            }.padding().frame(height: 30).background(RoundedRectangle(cornerRadius: 15)
-                                .stroke(Color.black, lineWidth: 2))
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack {
+                Spacer()
+                Text("ProofMode activates multiple sensors on your phone to generate proof.")
+                    .font(Font.custom(Font.titleFont, size: 21))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundColor(.black)
+                    .multilineTextAlignment(.center)
+                    .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
+                
+                Text("Learn about what ProofMode captures in our Data Legend.")
+                    .font(Font.custom(Font.bodyFont, size: 13))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundColor(.black)
+                    .multilineTextAlignment(.center)
+                    .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
+                
+                Spacer()
+                VStack(alignment: .center, spacing: buttonPadding) {
+                    Image(systemName: "heart.fill").resizable()
+                        .resizable()
+                        .foregroundColor(Color("colorAccent"))
+                        .frame(width: scaled18, height: scaled18, alignment: .center)
+                    Text("WE CARE ABOUT YOUR PRIVACY")
+                        .font(Font.custom(Font.titleFont, size: 13).smallCaps().weight(.bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundColor(.black)
+                    Text("ProofMode captures your phone’s identity by default. If you’re not comfortable with this, go to settings to turn it off.")
+                        .font(Font.custom(Font.titleFont, size: 13).weight(.regular))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(.black)
+                }.padding()
+                
+                Spacer()
+                Spacer()
+                VStack(alignment: .center, spacing: scaled18) {
+                    Button(action: {
+                        withAnimation {
+                            self.checkPermissions()
                         }
-                        Spacer()
-                    }
+                    }) {
+                        Text("Continue")
+                            .font(Font.custom(Font.bodyFont, size: 13).smallCaps())
+                            .foregroundColor(.white)
+                            .padding(buttonPadding)
+                    }.padding().frame(height: buttonHeight).background(Color.black).cornerRadius(buttonHeight / 2)
+                    
+                    NavigationLink(destination: SettingsView()) {
+                        Text("Settings")
+                            .font(Font.custom(Font.bodyFont, size: 13).smallCaps())
+                            .foregroundColor(.black)
+                            .padding(buttonPadding)
+                    }.padding().frame(height: buttonHeight).background(RoundedRectangle(cornerRadius: buttonHeight / 2)
+                        .stroke(Color.black, lineWidth: 2))
                 }
+                Spacer()
             }
         }
     }
@@ -322,39 +327,53 @@ struct HowItWorksView: View {
 struct WelcomeView: View {
     @Binding var currentIndex: Int
     
+    @ScaledMetric(relativeTo: .body)
+    private var buttonHeight = 30
+    @ScaledMetric(relativeTo: .body)
+    private var buttonPadding = 8
+    
     var body: some View {
         GeometryReader { geometry in
             VStack {
-                VStack {
-                    Spacer()
-                    Text("ProofMode")
-                        .font(Font.custom(Font.titleFont, size: 13).smallCaps())
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
-                    
-                    Text("A picture may be worth a thousand words, but proof that it’s real is priceless.")
-                        .font(Font.custom(Font.titleFont, size: 21))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
-                    
-                    Text("ProofMode captures information that makes your media more trustworthy.")
-                        .font(Font.custom(Font.bodyFont, size: 13))
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
-                    
-                    NavigationLink(destination: DataLegendView()) {
-                        Text("Learn More")
-                            .font(Font.system(size: 13).smallCaps())
+                Spacer()
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack {
+                        Text("ProofMode")
+                            .font(Font.custom(Font.titleFont, size: 13).smallCaps())
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundColor(.white)
-                            .padding(8)
+                            .multilineTextAlignment(.center)
+                            .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
+                        
+                        Text("A picture may be worth a thousand words, but proof that it’s real is priceless.")
+                            .font(Font.custom(Font.titleFont, size: 21))
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
+                        
+                        Text("ProofMode captures information that makes your media more trustworthy.")
+                            .font(Font.custom(Font.bodyFont, size: 13))
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility4)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(EdgeInsets(top: 0, leading: 50, bottom: 20, trailing: 50))
+                        
+                        NavigationLink(destination: DataLegendView()) {
+                            Text("Learn More")
+                                .font(Font.custom(Font.bodyFont, size: 13).smallCaps())
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                                .foregroundColor(.white)
+                                .padding(8)
+                        }
                     }
                 }
-                .frame(width: geometry.size.width, height: geometry.size.height * 0.4)
+                .frame(width: geometry.size.width, height: geometry.size.height * 0.7)
+                    
                 
-                Spacer()
                 Spacer()
                 Button(action: {
                     withAnimation {
@@ -362,15 +381,15 @@ struct WelcomeView: View {
                     }
                 }) {
                     Text("Get Started")
-                        .font(Font.system(size: 13).smallCaps())
+                        .font(Font.custom(Font.bodyFont, size: 13).smallCaps())
                         .foregroundColor(.white)
-                        .padding(8)
+                        .padding(buttonPadding)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 15)
+                            RoundedRectangle(cornerRadius: buttonHeight / 2)
                                 .stroke(Color.white, lineWidth: 2)
-                                .frame(height: 30)
+                                .frame(height: buttonHeight)
                         )
-                }.frame(height: 30)
+                }.frame(height: buttonHeight)
                 Spacer()
             }
             .background(                            Image("img_home-off")
@@ -446,10 +465,12 @@ struct HowItWorksView_Previews: PreviewProvider {
     static var previews: some View {
         Group {
             HowItWorksView(onboarding: true)
-                .previewDevice("iPhone 8")
-                .previewInterfaceOrientation(.portrait)
+//                .previewDevice("iPhone 8")
+//                .previewInterfaceOrientation(.portrait)
+                .environment(\.dynamicTypeSize, .accessibility5)
             
             WelcomeView(currentIndex: $currentIndex)
+                .environment(\.dynamicTypeSize, .accessibility5)
         }
     }
 }

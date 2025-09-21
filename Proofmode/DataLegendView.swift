@@ -8,9 +8,13 @@
 import SwiftUI
 
 struct DataLegendView: View {
+    
+    let url = Bundle.main.url(forResource: "datalegend", withExtension: "html")
+    let bodySize = UIFont.preferredFont(forTextStyle: UIFont.TextStyle.body).pointSize
+    
     var body: some View {
         VStack {
-            WebView(url: Bundle.main.url(forResource: "datalegend", withExtension: "html"))
+            WebView(url: URL(string: "?size=\(bodySize)", relativeTo: url))
         }
         .navigationBarTitle("Data Legend", displayMode: .inline)
     }

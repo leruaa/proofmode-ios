@@ -97,21 +97,21 @@ struct MoreView: View {
                 }
                 .accessibilityIdentifier("more_settingsButton")
                 
-                Button(action: { onNavigateToScreen?(.howItWorks) }) {
-                    HStack {
-                        Image("ic_how-it-works")
-                            .resizable()
-                            .padding(2)
-                            .frame(width: imageWidth, height: imageHeight)
-                            .foregroundColor(.gray)
-                        Text("How It Works")
-                            .font(.custom(Font.bodyFont, size: 13))
-                            .fontWeight(.regular)
-                            .foregroundColor(.gray)
-                            .multilineTextAlignment(.leading)
-                    }
-                    .padding(.top, 48)
-                }
+//                Button(action: { onNavigateToScreen?(.howItWorks) }) {
+//                    HStack {
+//                        Image("ic_how-it-works")
+//                            .resizable()
+//                            .padding(2)
+//                            .frame(width: imageWidth, height: imageHeight)
+//                            .foregroundColor(.gray)
+//                        Text("How It Works")
+//                            .font(.custom(Font.bodyFont, size: 13))
+//                            .fontWeight(.regular)
+//                            .foregroundColor(.gray)
+//                            .multilineTextAlignment(.leading)
+//                    }
+//                    .padding(.top, 48)
+//                }
                 
                 Button(action: { onNavigateToScreen?(.dataLegend) }) {
                     HStack {
@@ -126,7 +126,7 @@ struct MoreView: View {
                             .foregroundColor(.gray)
                             .multilineTextAlignment(.leading)
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 48)
                 }
                 
                 Button(action: { onNavigateToScreen?(.digitalSignatures) }) {
