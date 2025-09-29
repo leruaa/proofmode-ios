@@ -44,9 +44,9 @@ struct SettingsView: View {
                     
                     HStack(alignment: .top) {
                         SettingsTileView(imageName: "ic_notary", title: "Notary", content: "Registration with a third party that your media exists", isSelected: self.$settings.optionNotary)
-                            .frame(width: geometry.size.width / 2, )
+                            .frame(width: geometry.size.width / 2)
                         SettingsTileView(imageName: "ic_location-pin", title: "Location", content: "GPS coordinates when media is taken", isSelected: self.$optionLocation)
-                            .frame(width: geometry.size.width / 2, )
+                            .frame(width: geometry.size.width / 2)
                     }
                     
                     HStack(alignment: .top) {

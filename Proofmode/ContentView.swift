@@ -602,20 +602,24 @@ struct PhotoPicker: UIViewControllerRepresentable {
                                 if let data = data {
                                     let fileName = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "imported"
                                     let fileExtension = PHAssetResource.assetResources(for: asset).first?.originalFilename.components(separatedBy: ".").last
-                                    let (_, signedData) = C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
-                                    let utType = UTType(PHAssetResource.assetResources(for: asset).first?.uniformTypeIdentifier ?? "image/heic")
-                                    if let signedData = signedData,
-                                        let mediaHash = Proof.shared.sha256(data: signedData),
-                                       let path = Proof.shared.proofFilePath(mediaItem: item, hash: mediaHash, fileExtension: (fileExtension != nil) ? String(fileExtension!) : "JPG", fileSuffix: "_c2pa") {
-                                        do {
-                                            try signedData.write(to: path, options: [.atomic])
-                                            let signedItem = CameraItem(mediaHash, mediaUrl: path, mediaType: utType, save: false, fileName: nil)
-                                            items.append(signedItem)
-                                        } catch {
+                                    Task.detached(priority: .userInitiated) {
+                                        let (_, signedData) = await C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
+                                        let utType = UTType(PHAssetResource.assetResources(for: asset).first?.uniformTypeIdentifier ?? "image/heic")
+                                        await MainActor.run {
+                                            if let signedData = signedData,
+                                               let mediaHash = Proof.shared.sha256(data: signedData),
+                                               let path = Proof.shared.proofFilePath(mediaItem: item, hash: mediaHash, fileExtension: (fileExtension != nil) ? String(fileExtension!) : "JPG", fileSuffix: "_c2pa") {
+                                                do {
+                                                    try signedData.write(to: path, options: [.atomic])
+                                                    let signedItem = CameraItem(mediaHash, mediaUrl: path, mediaType: utType, save: false, fileName: nil)
+                                                    items.append(signedItem)
+                                                } catch {
+                                                }
+                                                dispatchGroup.leave()
+                                            } else {
+                                                dispatchGroup.leave()
+                                            }
                                         }
-                                        dispatchGroup.leave()
-                                    } else {
-                                        dispatchGroup.leave()
                                     }
                                 }
                             }

@@ -22,17 +22,17 @@ struct ShareSheetPopupViewModifier: ViewModifier {
     @Binding var isPresented: Bool
     @Binding var itemToShare: ShareItemInfo
     @State var fileName: String = ""
-
+    
     @State var systemShareItem: Any? = nil
     @State var systemShareActivityType: ActivityType?
     @State var systemShareDeleteOnDone: Bool = false
     
     @State var assets: [CameraItem] = []
-  
+    
     @State var showBundling: Bool = false
     @State var showC2PASign: Bool = false
     @State var showSheet: Bool = false
-    
+    @State var showProofcheck: Bool = false
     
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -53,7 +53,9 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                     .environment(\.selectedAssets, assets)
                 })
                 .sheet(isPresented: $showSheet, content: {
-                    SystemShareSheet(item: self.systemShareItem, activityType: self.systemShareActivityType, deleteFileOnCancel: self.systemShareDeleteOnDone)
+                    SystemShareSheet(item: self.systemShareItem, activityType: self.systemShareActivityType, deleteFileOnCancel: self.systemShareDeleteOnDone
+                                     , proofcheckHandler: shareToProofcheck
+                    )
                     .withDetents()
                 })
                 .sheet(isPresented: $showC2PASign, content: {
@@ -67,9 +69,12 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                         isPresented = false
                     })
                 })
-
+                .sheet(isPresented: $showProofcheck, content: {
+                    ProofcheckWebView(dataURL: systemShareItem as? URL)
+                })
+            
                 .onAppear() {
-                    if !self.showBundling, !self.showSheet, !self.showC2PASign {
+                    if !self.showBundling, !self.showSheet, !self.showC2PASign, !self.showProofcheck {
                         bundleItems()
                     }
                 }
@@ -84,7 +89,7 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                     }
                 }
                 .onChange(of: showSheet) { newValue in
-                    if !newValue {
+                    if !newValue, !self.showProofcheck {
                         // When sheet closed, close this view too
                         isPresented = false
                     }
@@ -94,6 +99,7 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                     self.showBundling = false
                     self.showSheet = false
                     self.showC2PASign = false
+                    self.showProofcheck = false
                     self.systemShareItem = nil
                     self.systemShareActivityType = nil
                     self.systemShareDeleteOnDone = false
@@ -103,7 +109,12 @@ struct ShareSheetPopupViewModifier: ViewModifier {
             content
         }
     }
-        
+    
+    func shareToProofcheck() {
+        self.showSheet = false
+        self.showProofcheck = true
+    }
+    
     func bundleItems() {
         switch itemToShare {
         case .shareNothing:
@@ -120,7 +131,7 @@ struct ShareSheetPopupViewModifier: ViewModifier {
             } else {
                 showBundling = true
             }
-        
+            
         case .shareC2PASignedMedia(assets: let assets):
             self.assets = assets
             showC2PASign = true
@@ -138,13 +149,22 @@ struct SystemShareSheet: UIViewControllerRepresentable {
     @State var item: Any?
     @State var activityType: ActivityType?
     @State var deleteFileOnCancel: Bool
+    @State var proofcheckHandler: (() -> Void)?
     
     func makeCoordinator() -> SystemShareSheet.Coordinator {
         return Coordinator()
     }
     
+    func applicationActivities() -> [UIActivity]? {
+        if let handler = self.proofcheckHandler {
+            let a = ProofcheckActivity(title: "Open with Proofcheck", imageName: "", handler: handler)
+            return [a]
+        }
+        return nil
+    }
+    
     func makeUIViewController(context: UIViewControllerRepresentableContext<SystemShareSheet>) -> UIViewController {
-        let controller = UIActivityViewController(activityItems: item != nil ? [item!] : [], applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: item != nil ? [item!] : [], applicationActivities: applicationActivities())
         controller.excludedActivityTypes = nil
         controller.completionWithItemsHandler = { chosenActivityType, success, returnedItems, error in
             if success, let activityType = activityType {

@@ -66,8 +66,8 @@ class CameraSession: ObservableObject {
             }
             
             // Sign and save
-            DispatchQueue.global(qos: .utility).async {
-                let (signedUrl, signedData) = Settings.shared.optionCredentials ? C2PAHelper.shared.signData(data: data, filename: cameraItem.filenameOrDefault, isCapture: true) : (nil, data)
+            Task.detached(priority: .utility) {
+                let (signedUrl, signedData) = Settings.shared.optionCredentials ? await C2PAHelper.shared.signData(data: data, filename: cameraItem.filenameOrDefault, isCapture: true) : (nil, data)
                 cameraItem.mediaUrl = signedUrl
                 cameraItem.data = signedData
                 cameraItem.save { _ in
@@ -92,8 +92,8 @@ class CameraSession: ObservableObject {
     
     public func setItemUrl(id: Int64, url: URL) {
         guard let cameraItem = self.processingItems[id] else { return }
-        DispatchQueue.global(qos: .userInitiated).async {
-            let signedUrl = Settings.shared.optionCredentials ? C2PAHelper.shared.signUrl(url: url, filename: cameraItem.filenameOrDefault, isCapture: true) : url
+        Task.detached(priority: .utility) {
+            let signedUrl = Settings.shared.optionCredentials ? await C2PAHelper.shared.signUrl(url: url, filename: cameraItem.filenameOrDefault, isCapture: true) : url
             cameraItem.mediaUrl = signedUrl
             cameraItem.save { _ in
                 DispatchQueue.main.async {
