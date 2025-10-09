@@ -13,7 +13,8 @@ import WebKit
 struct ProofcheckWebView: UIViewRepresentable {
     static let schemeProofcheckApp = "proofcheckapp"
     static let schemeProofcheckData = "proofcheckdata"
-    static let urlProofCheck = schemeProofcheckApp + "://" + schemeProofcheckData + "://data"
+    
+    static let urlProofCheck = schemeProofcheckApp + "://check.proofmode.org/#" + schemeProofcheckData + "://data"
     
     @State var dataURL: URL?
     
@@ -27,6 +28,10 @@ struct ProofcheckWebView: UIViewRepresentable {
         
         let wkwebView = WKWebView(frame: CGRect.zero, configuration: config)
         
+        let cssString = ".MuiContainer-root > .MuiGrid-root:first-child > .MuiGrid-root:last-child { display: none; }"
+        let jsString = "var style = document.createElement('style'); style.innerHTML = '\(cssString)'; document.head.appendChild(style);"
+        wkwebView.configuration.userContentController.addUserScript(WKUserScript(source: jsString, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
         // Uncomment the following to get console output
         //        let source = "function captureLog(msg) { window.webkit.messageHandlers.logHandler.postMessage(msg); } window.console.log = captureLog;"
         //        let script = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: false)

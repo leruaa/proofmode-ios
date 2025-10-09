@@ -8,6 +8,8 @@
 import UIKit
 
 class ProofcheckActivity: UIActivity {
+    static let activityTypeName = "org.proofmode.proofcheckactivity"
+    
     var activityTitleString: String
     var activityImageName: String?
     var actionHandler: (() -> Void)?
@@ -22,7 +24,7 @@ class ProofcheckActivity: UIActivity {
     // MARK: - UIActivity Overrides
     
     override var activityType: UIActivity.ActivityType? {
-        return UIActivity.ActivityType("org.proofmode.proofcheckactivity")
+        return UIActivity.ActivityType(Self.activityTypeName)
     }
     
     override var activityTitle: String? {

@@ -72,7 +72,6 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                 .sheet(isPresented: $showProofcheck, content: {
                     ProofcheckWebView(dataURL: systemShareItem as? URL)
                 })
-            
                 .onAppear() {
                     if !self.showBundling, !self.showSheet, !self.showC2PASign, !self.showProofcheck {
                         bundleItems()
@@ -91,6 +90,11 @@ struct ShareSheetPopupViewModifier: ViewModifier {
                 .onChange(of: showSheet) { newValue in
                     if !newValue, !self.showProofcheck {
                         // When sheet closed, close this view too
+                        isPresented = false
+                    }
+                }
+                .onChange(of: showProofcheck) { updated in
+                    if !updated, !showSheet {
                         isPresented = false
                     }
                 }
@@ -168,8 +172,10 @@ struct SystemShareSheet: UIViewControllerRepresentable {
         controller.excludedActivityTypes = nil
         controller.completionWithItemsHandler = { chosenActivityType, success, returnedItems, error in
             if success, let activityType = activityType {
-                // Store the share activity to the log
-                let _ = Activities.createActivity(type: activityType, startTime: Date.now)
+                if chosenActivityType?.rawValue != ProofcheckActivity.activityTypeName {
+                    // Store the share activity to the log
+                    let _ = Activities.createActivity(type: activityType, startTime: Date.now)
+                }
             }
             else if !success, deleteFileOnCancel, let url = item as? URL, url.exists {
                 // Delete the zip file, it was never used

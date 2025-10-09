@@ -713,7 +713,12 @@ struct ActivitiesView : View {
                         self.onBundleItems?(items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                    ZStack(alignment: .center) {
+                        Image(systemName: "ellipsis").foregroundColor(.gray)
+                            .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0))
+                    }
+                    .contentShape(Rectangle())
+                    .frame(width: 32, height: 32)
                 }
             }
         } else if let shared = activity.type as? ActivityTypeShared {
@@ -724,7 +729,12 @@ struct ActivitiesView : View {
                         self.onShareItem?(url, shared.items)
                     })
                 } label: {
-                    Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                    ZStack(alignment: .center) {
+                        Image(systemName: "ellipsis").foregroundColor(.gray)
+                            .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0))
+                    }
+                    .contentShape(Rectangle())
+                    .frame(width: 32, height: 32)
                 }
             }
         } else if let publicKeyShared = activity.type as? ActivityTypePublicKeyShared {
@@ -733,7 +743,12 @@ struct ActivitiesView : View {
                     self.onSharePublicKey?(publicKeyShared.key)
                 })
             } label: {
-                Label("Options", systemImage: "ellipsis").foregroundColor(.gray).labelStyle(.iconOnly).padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0)).contentShape(Rectangle())
+                ZStack(alignment: .center) {
+                    Image(systemName: "ellipsis").foregroundColor(.gray)
+                        .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 0))
+                }
+                .contentShape(Rectangle())
+                .frame(width: 32, height: 32)
             }
         }
     }
