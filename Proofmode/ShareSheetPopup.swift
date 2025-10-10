@@ -36,81 +36,79 @@ struct ShareSheetPopupViewModifier: ViewModifier {
     
     @ViewBuilder
     func body(content: Content) -> some View {
-        if isPresented {
-            content
-                .sheet(isPresented: $showBundling, onDismiss: {
-                }, content: {
-                    BundleItemsView(fileName: fileName, onBundlingDone: { item, fileName in
-                        self.systemShareItem = item
-                        self.systemShareActivityType = ActivityTypeShared(items: assets, fileName: fileName)
-                        self.systemShareDeleteOnDone = true
-                        showBundling = false
-                    }, onBundlingFailed: {
-                        showBundling = false
-                        isPresented = false
-                    })
-                    .withDetents()
-                    .environment(\.selectedAssets, assets)
-                })
-                .sheet(isPresented: $showSheet, content: {
-                    SystemShareSheet(item: self.systemShareItem, activityType: self.systemShareActivityType, deleteFileOnCancel: self.systemShareDeleteOnDone
-                                     , proofcheckHandler: shareToProofcheck
-                    )
-                    .withDetents()
-                })
-                .sheet(isPresented: $showC2PASign, content: {
-                    C2PASignItemsView(assets: assets, onSigningDone: { urlSignedZip in
-                        self.systemShareItem = urlSignedZip
-                        self.systemShareActivityType = nil
-                        self.systemShareDeleteOnDone = true
-                        self.showC2PASign = false
-                    }, onSigningFailed: {
-                        self.showC2PASign = false
-                        isPresented = false
-                    })
-                })
-                .sheet(isPresented: $showProofcheck, content: {
-                    ProofcheckWebView(dataURL: systemShareItem as? URL)
-                })
-                .onAppear() {
-                    if !self.showBundling, !self.showSheet, !self.showC2PASign, !self.showProofcheck {
-                        bundleItems()
-                    }
-                }
-                .onChange(of: showBundling) { updated in
-                    if !updated, let _ = self.systemShareItem {
-                        showSheet = true
-                    }
-                }
-                .onChange(of: showC2PASign) { updated in
-                    if !updated, let _ = self.systemShareItem {
-                        showSheet = true
-                    }
-                }
-                .onChange(of: showSheet) { newValue in
-                    if !newValue, !self.showProofcheck {
-                        // When sheet closed, close this view too
-                        isPresented = false
-                    }
-                }
-                .onChange(of: showProofcheck) { updated in
-                    if !updated, !showSheet {
-                        isPresented = false
-                    }
-                }
-                .onDisappear() {
-                    // RESET
-                    self.showBundling = false
-                    self.showSheet = false
-                    self.showC2PASign = false
-                    self.showProofcheck = false
-                    self.systemShareItem = nil
-                    self.systemShareActivityType = nil
-                    self.systemShareDeleteOnDone = false
-                    self.fileName = ""
-                }
-        } else {
-            content
+        content.sheet(isPresented: $showBundling, onDismiss: {
+            if self.systemShareItem == nil { // Canceled
+                isPresented = false
+            }
+        }, content: {
+            BundleItemsView(fileName: fileName, onBundlingDone: { item, fileName in
+                self.systemShareItem = item
+                self.systemShareActivityType = ActivityTypeShared(items: assets, fileName: fileName)
+                self.systemShareDeleteOnDone = true
+                showBundling = false
+            }, onBundlingFailed: {
+                showBundling = false
+                isPresented = false
+            })
+            .withDetents()
+            .environment(\.selectedAssets, assets)
+        })
+        .sheet(isPresented: $showSheet, content: {
+            SystemShareSheet(item: self.systemShareItem, activityType: self.systemShareActivityType, deleteFileOnCancel: self.systemShareDeleteOnDone
+                             , proofcheckHandler: shareToProofcheck
+            )
+            .withDetents()
+        })
+        .sheet(isPresented: $showC2PASign, content: {
+            C2PASignItemsView(assets: assets, onSigningDone: { urlSignedZip in
+                self.systemShareItem = urlSignedZip
+                self.systemShareActivityType = nil
+                self.systemShareDeleteOnDone = true
+                self.showC2PASign = false
+            }, onSigningFailed: {
+                self.showC2PASign = false
+                isPresented = false
+            })
+        })
+        .sheet(isPresented: $showProofcheck, content: {
+            ProofcheckWebView(dataURL: systemShareItem as? URL)
+        })
+        .onChange(of: showBundling) { updated in
+            if !updated, let _ = self.systemShareItem {
+                showSheet = true
+            }
+        }
+        .onChange(of: showC2PASign) { updated in
+            if !updated, let _ = self.systemShareItem {
+                showSheet = true
+            }
+        }
+        .onChange(of: showSheet) { newValue in
+            if !newValue, !self.showProofcheck {
+                // When sheet closed, close this view too
+                isPresented = false
+            }
+        }
+        .onChange(of: showProofcheck) { updated in
+            if !updated, !showSheet {
+                isPresented = false
+            }
+        }
+        .onChange(of: isPresented) { presented in
+            if presented, !self.showBundling, !self.showSheet, !self.showC2PASign, !self.showProofcheck {
+                bundleItems()
+            }
+        }
+        .onDisappear() {
+            // RESET
+            self.showBundling = false
+            self.showSheet = false
+            self.showC2PASign = false
+            self.showProofcheck = false
+            self.systemShareItem = nil
+            self.systemShareActivityType = nil
+            self.systemShareDeleteOnDone = false
+            self.fileName = ""
         }
     }
     
