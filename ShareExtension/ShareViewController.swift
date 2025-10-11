@@ -46,7 +46,7 @@ class ShareViewController: UIViewController {
                                 let fileName = shareURL.lastPathComponent
                                 let fileExtension = fileName.components(separatedBy: ".").last
                                 Task.detached(priority: .userInitiated) {
-                                    let signedUrl = await C2PAHelper.shared.signUrl(url: shareURL, filename: fileName, isCapture: false)
+                                    let signedUrl = await C2PAHelper.shared.signUrl(url: shareURL, filename: fileName, options: C2PASigningOptions(isCapture: false, mime: type.preferredMIMEType))
                                     if let signedData = try? Data(contentsOf: signedUrl),
                                        let mediaHash = Proof.shared.sha256(data: signedData),
                                        let emptyUrl = URL(string: "about:empty"),

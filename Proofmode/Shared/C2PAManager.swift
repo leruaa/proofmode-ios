@@ -1,5 +1,9 @@
 import C2PA
+import CryptoKit
 import OSLog
+import Security
+import SwiftASN1
+import X509
 
 enum Logger {
     private static let subsystem = "org.witness.proofmode.ios"
@@ -23,53 +27,39 @@ final class C2PAManager: ObservableObject {
 
     // MARK: - Keychain Signer
 
-    public func createKeychainSigner(keyTag: String) async throws -> Signer {
-        let certChainKey = keyTag + ".certchain"
-
+    public func createKeychainSigner() async throws -> Signer {
         // Try to get existing certificate chain
-        let certChainPEM = try await getOrCreateKeychainCertificate(keyTag: keyTag, certChainKey: certChainKey)
-
-        os_log("Creating keychain signer with tag: %{public}@", log: Logger.signing, type: .info, keyTag)
+        let certChainPEM = try await getOrCreateKeychainCertificate()
+        let timeStampServer = Settings.shared.c2paTSAServer.isEmpty ? Constants.Signing.tsaUrl : Settings.shared.c2paTSAServer
+        os_log("Creating keychain signer with tag: %{public}@", log: Logger.signing, type: .info, Constants.KeyChain.keyTag)
 
         return try Signer(
             algorithm: .es256,
             certificateChainPEM: certChainPEM,
-            tsaURL: Constants.Signing.tsaUrl,
-            keychainKeyTag: keyTag
+            tsaURL: timeStampServer,
+            keychainKeyTag: Constants.KeyChain.keyTag
         )
     }
 
-    private func getOrCreateKeychainCertificate(keyTag: String, certChainKey: String) async throws -> String {
+    private func getOrCreateKeychainCertificate() async throws -> String {
         // Check if certificate chain already exists
-        let certQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: certChainKey,
-            kSecReturnData as String: true
-        ]
-
-        var certItem: CFTypeRef?
-        let certStatus = SecItemCopyMatching(certQuery as CFDictionary, &certItem)
-
-        if certStatus == errSecSuccess,
-            let certData = certItem as? Data,
-            let certString = String(data: certData, encoding: .utf8)
-        {
+        if let certChainString = KeyChain.shared.get(account: Constants.KeyChain.certChainTag) {
             os_log("Found existing certificate chain for keychain key", log: Logger.certificate, type: .info)
-            return certString
+            return certChainString
         }
 
         // Certificate doesn't exist, create new one
         os_log("Creating new certificate chain for keychain key", log: Logger.certificate, type: .info)
 
         // First ensure the key exists or create it
-        let privateKey = try ensureKeychainKey(tag: keyTag)
+        let privateKey = try ensureKeychainKey()
 
         guard let publicKey = SecKeyCopyPublicKey(privateKey) else {
             throw C2PAManagerError.privateKeyExportFailed
         }
 
         let config = CertificateManager.CertificateConfig(
-            commonName: "C2PA Keychain User",
+            commonName: "C2PA Keychain User", // TODO - change
             organization: "C2PA Example",
             organizationalUnit: "Mobile",
             country: "US",
@@ -84,30 +74,20 @@ final class C2PAManager: ObservableObject {
         )
 
         // Save certificate chain for future use
-        let certChainData = certChain.data(using: .utf8)!
-        let saveQuery: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: certChainKey,
-            kSecValueData as String: certChainData
-        ]
-
-        SecItemDelete(saveQuery as CFDictionary)
-        let saveStatus = SecItemAdd(saveQuery as CFDictionary, nil)
-
-        if saveStatus != errSecSuccess {
+        let success = KeyChain.shared.set(val: certChain, account: Constants.KeyChain.certChainTag)
+        if !success {
             os_log(
-                "Warning: Could not cache certificate chain: %d", log: Logger.certificate,
-                type: .error, saveStatus)
+                "Warning: Could not cache certificate chain: %d", log: Logger.certificate, type: .error)
         }
 
         return certChain
     }
 
-    private func ensureKeychainKey(tag: String) throws -> SecKey {
+    private func ensureKeychainKey() throws -> SecKey {
         // Try to get existing key
         let query: [String: Any] = [
             kSecClass as String: kSecClassKey,
-            kSecAttrApplicationTag as String: tag.data(using: .utf8)!,
+            kSecAttrApplicationTag as String: Constants.KeyChain.keyTag.data(using: .utf8)!,
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
             kSecReturnRef as String: true
         ]
@@ -128,7 +108,7 @@ final class C2PAManager: ObservableObject {
             kSecAttrKeySizeInBits as String: 256,
             kSecPrivateKeyAttrs as String: [
                 kSecAttrIsPermanent as String: true,
-                kSecAttrApplicationTag as String: tag.data(using: .utf8)!
+                kSecAttrApplicationTag as String: Constants.KeyChain.keyTag.data(using: .utf8)!
             ]
         ]
 
@@ -143,11 +123,114 @@ final class C2PAManager: ObservableObject {
         return privateKey
     }
 
+    private func importPrivateKeyToKeychain(pemKey: String, keyTag: String) throws {
+        // Import as EC private key
+        let keyDict: [String: Any] = [
+            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+            kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+            kSecAttrKeySizeInBits as String: 256
+        ]
+        
+        let privateKeyCK = try P256.Signing.PrivateKey(pemRepresentation: pemKey)
+        let x963Data = privateKeyCK.x963Representation
+        
+        var error: Unmanaged<CFError>?
+        guard let privateKey = SecKeyCreateWithData(x963Data as CFData, keyDict as CFDictionary, &error) else {
+            if let error = error?.takeRetainedValue() {
+                throw C2PAManagerError.keychainKeyCreationFailed("Failed to import key: \(error)")
+            }
+            throw C2PAManagerError.keychainKeyCreationFailed("Failed to import private key")
+        }
+
+        // Store in keychain
+        let addQuery: [String: Any] = [
+            kSecClass as String: kSecClassKey,
+            kSecAttrApplicationTag as String: keyTag.data(using: .utf8)!,
+            kSecValueRef as String: privateKey,
+            kSecAttrIsPermanent as String: true
+        ]
+
+        // Delete any existing key
+        let deleteQuery: [String: Any] = [
+            kSecClass as String: kSecClassKey,
+            kSecAttrApplicationTag as String: keyTag.data(using: .utf8)!
+        ]
+        SecItemDelete(deleteQuery as CFDictionary)
+
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        if addStatus != errSecSuccess {
+            throw C2PAManagerError.keychainKeyCreationFailed("Failed to store key in keychain: \(addStatus)")
+        }
+
+        os_log("Successfully imported custom private key to keychain", log: Logger.signing, type: .info)
+    }
+    
+    func getDocumentsDirectory() -> URL {
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.org.witness.proofmode.ios")
+         ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    func migrateC2PACertsToKeychain() throws -> Void {
+        let documentsURL = getDocumentsDirectory()
+        
+        let certPath = documentsURL.appendingPathComponent("cr.cert")
+        let keyPath = documentsURL.appendingPathComponent("cr.key")
+        let parentCertPath = documentsURL.appendingPathComponent("crp.cert")
+        let parentKeyPath = documentsURL.appendingPathComponent("crp.key")
+        
+        // If all the files exist
+        let fm = FileManager.default
+        
+        if
+            fm.fileExists(atPath: parentCertPath.path),
+            fm.fileExists(atPath: parentKeyPath.path),
+            let parentKeyData = try? Data(contentsOf: parentKeyPath),
+            let parentKeyString = String(data: parentKeyData, encoding: .utf8),
+            let parentCertData = try? Data(contentsOf: parentCertPath),
+            let parentCertString = String(data: parentCertData, encoding: .utf8),
+            fm.fileExists(atPath: certPath.path),
+            fm.fileExists(atPath: keyPath.path),
+            let keyData = try? Data(contentsOf: keyPath),
+            let keyString = String(data: keyData, encoding: .utf8),
+            let certData = try? Data(contentsOf: certPath),
+            let certString = String(data: certData, encoding: .utf8)
+        {
+            let certPEM = "\(certString)\(parentCertString)"
+            try importPrivateKeyToKeychain(pemKey: keyString, keyTag: Constants.KeyChain.keyTag)
+            try importPrivateKeyToKeychain(pemKey: parentKeyString, keyTag: Constants.KeyChain.oldRootKeyTag)
+            if KeyChain.shared.set(val: certPEM, account: Constants.KeyChain.certChainTag) {
+                // All imported, we can delete the old files now
+                try fm.removeItem(atPath: parentCertPath.path)
+                try fm.removeItem(atPath: parentKeyPath.path)
+                try fm.removeItem(atPath: certPath.path)
+                try fm.removeItem(atPath: keyPath.path)
+                
+                // Default to use these instead of remote
+                Settings.shared.c2paUseRemoteSigning = false
+            }
+        }
+    }
+
+    //    /**
+//     Get the signing identity stored in settings, or default to the public key fingerprint.
+//     */
+//    private func getSigningIdentity() -> (email: String?, emailDisplay: String?, pgpFingerprint: String?, webLink: String?) {
+//        var identity = Settings.shared.credentialsPrimary
+//        if let i = identity {
+//            identity = i.replacingOccurrences(of: "@", with: " at ").addingPercentEncoding(withAllowedCharacters: .alphanumerics)! + "@mailto:" + i.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+//        } else {
+//            let pubKey = Proof.shared.publicKeyFingerprint() ?? ""
+//            identity = "0x" + pubKey + "@https://keys.openpgp.org/search?q=" + pubKey
+//        }
+//        return (email: identity, emailDisplay: identity, pgpFingerprint: Proof.shared.publicKeyFingerprint(), nil)
+//    }
+    
+    
     // MARK: - Remote Service Signer
 
     public func createRemoteSigner() async throws -> Signer {
-        let remoteURL = Constants.RemoteSigning.remoteSigningURL
-        let bearerToken = Constants.RemoteSigning.remoteBearerToken
+        let remoteURL = Settings.shared.c2paRemoteSigningServer.isEmpty ? Constants.RemoteSigning.remoteSigningURL : Settings.shared.c2paRemoteSigningServer
+        let bearerToken = Settings.shared.c2paRemoteSigningServerToken.isEmpty ? Constants.RemoteSigning.remoteBearerToken : Settings.shared.c2paRemoteSigningServerToken
 
         guard !remoteURL.isEmpty else {
             throw C2PAManagerError.remoteSigningNotConfigured

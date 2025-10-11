@@ -17,18 +17,18 @@ class Settings: ObservableObject {
     static let defaults = UserDefaults(suiteName: "group.org.witness.proofmode.ios") ?? UserDefaults.standard
         
     // MARK: -
-    @Published var onboarded: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) {
-        didSet { Settings.defaults.set(self.onboarded, forKey: UserDefaults.PREF_ONBOARDED) }
+    @Published var onboarded: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.onboarded, defaultValue: false) {
+        didSet { Settings.defaults.set(self.onboarded, forKey: Constants.SettingsKey.onboarded) }
     }
-    @Published var isOn: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false) {
-        didSet { Settings.defaults.set(self.isOn, forKey: UserDefaults.PREF_OPTION_ON) }
+    @Published var isOn: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.backgroundModeIsOn, defaultValue: false) {
+        didSet { Settings.defaults.set(self.isOn, forKey: Constants.SettingsKey.backgroundModeIsOn) }
     }
-    @Published var optionNotary: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NOTARY, defaultValue: UserDefaults.PREF_OPTION_NOTARY_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionNotary, forKey: UserDefaults.PREF_OPTION_NOTARY) }
+    @Published var optionNotary: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.notarization, defaultValue: Constants.SettingsDefault.notarization) {
+        didSet { Settings.defaults.set(self.optionNotary, forKey: Constants.SettingsKey.notarization) }
     }
-    @Published var optionLocation: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT) {
+    @Published var optionLocation: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.location, defaultValue: Constants.SettingsDefault.location) {
         didSet {
-            Settings.defaults.set(self.optionLocation, forKey: UserDefaults.PREF_OPTION_LOCATION)
+            Settings.defaults.set(self.optionLocation, forKey: Constants.SettingsKey.location)
             if self.optionLocation {
                 let cll = CLLocationManager()
                 let authStatus = cll.authorizationStatus
@@ -46,9 +46,9 @@ class Settings: ObservableObject {
             }
         }
     }
-    @Published var optionPhone: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT) {
+    @Published var optionPhone: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.phone, defaultValue: Constants.SettingsDefault.phone) {
         didSet {
-            Settings.defaults.set(self.optionPhone, forKey: UserDefaults.PREF_OPTION_PHONE)
+            Settings.defaults.set(self.optionPhone, forKey: Constants.SettingsKey.phone)
             if self.optionPhone {
                 let authStatus = ATTrackingManager.trackingAuthorizationStatus
                 if authStatus == .notDetermined {
@@ -65,18 +65,31 @@ class Settings: ObservableObject {
             }
         }
     }
-    @Published var optionNetwork: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionNetwork, forKey: UserDefaults.PREF_OPTION_NETWORK) }
+    @Published var optionNetwork: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.network, defaultValue: Constants.SettingsDefault.network) {
+        didSet { Settings.defaults.set(self.optionNetwork, forKey: Constants.SettingsKey.network) }
     }
-    @Published var appIntegrityKey: String? = Settings.defaults.string(forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) {
-        didSet { Settings.defaults.set(self.appIntegrityKey, forKey: UserDefaults.PREF_APP_INTEGRITY_KEY) }
+    @Published var appIntegrityKey: String? = Settings.defaults.string(forKey: Constants.SettingsKey.appIntegrityKey) {
+        didSet { Settings.defaults.set(self.appIntegrityKey, forKey: Constants.SettingsKey.appIntegrityKey) }
     }
-    @Published var optionCredentials: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_CREDENTIALS, defaultValue: UserDefaults.PREF_OPTION_CREDENTIALS_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionCredentials, forKey: UserDefaults.PREF_OPTION_CREDENTIALS) }
+    @Published var c2paEnabled: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.c2paEnabled, defaultValue: Constants.SettingsDefault.c2paEnabled) {
+        didSet { Settings.defaults.set(self.c2paEnabled, forKey: Constants.SettingsKey.c2paEnabled) }
     }
-    @Published var optionBlockAI: Bool = Settings.defaults.boolWithDefault(UserDefaults.PREF_OPTION_AI, defaultValue: UserDefaults.PREF_OPTION_AI_DEFAULT) {
-        didSet { Settings.defaults.set(self.optionBlockAI, forKey: UserDefaults.PREF_OPTION_AI) }
+    @Published var c2paBlockAI: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.c2paBlockAI, defaultValue: Constants.SettingsDefault.c2paBlockAI) {
+        didSet { Settings.defaults.set(self.c2paBlockAI, forKey: Constants.SettingsKey.c2paBlockAI) }
     }
+    @Published var c2paUseRemoteSigning: Bool = Settings.defaults.boolWithDefault(Constants.SettingsKey.c2paUseRemoteSigning, defaultValue: Constants.SettingsDefault.c2paUseRemoteSigning) {
+        didSet { Settings.defaults.set(self.c2paUseRemoteSigning, forKey: Constants.SettingsKey.c2paUseRemoteSigning) }
+    }
+    @Published var c2paRemoteSigningServer: String = Settings.defaults.string(forKey: Constants.SettingsKey.c2paRemoteSigningServer) ?? "" {
+        didSet { Settings.defaults.set(self.c2paRemoteSigningServer, forKey: Constants.SettingsKey.c2paRemoteSigningServer) }
+    }
+    @Published var c2paRemoteSigningServerToken: String = Settings.defaults.string(forKey: Constants.SettingsKey.c2paRemoteSigningServerToken) ?? "" {
+        didSet { Settings.defaults.set(self.c2paRemoteSigningServerToken, forKey: Constants.SettingsKey.c2paRemoteSigningServerToken) }
+    }
+    @Published var c2paTSAServer: String = Settings.defaults.string(forKey: Constants.SettingsKey.c2paTSAServer) ?? "" {
+        didSet { Settings.defaults.set(self.c2paTSAServer, forKey: Constants.SettingsKey.c2paTSAServer) }
+    }
+    
     var credentialsPrimary: String? {
         get {
             var prefCredsPrimary: String? = nil
@@ -108,13 +121,13 @@ class Settings: ObservableObject {
     // Initialization
     private init() {
         // Need to migrate to shared settings?
-        if !onboarded && UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false) == true {
-            onboarded = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_ONBOARDED, defaultValue: false)
-            isOn = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_ON, defaultValue: false)
-            optionNotary = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NOTARY, defaultValue: UserDefaults.PREF_OPTION_NOTARY_DEFAULT)
-            optionLocation = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_LOCATION, defaultValue: UserDefaults.PREF_OPTION_LOCATION_DEFAULT)
-            optionPhone = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_PHONE, defaultValue: UserDefaults.PREF_OPTION_PHONE_DEFAULT)
-            optionNetwork = UserDefaults.standard.boolWithDefault(UserDefaults.PREF_OPTION_NETWORK, defaultValue: UserDefaults.PREF_OPTION_NETWORK_DEFAULT)
+        if !onboarded && UserDefaults.standard.boolWithDefault(Constants.SettingsKey.onboarded, defaultValue: false) == true {
+            onboarded = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.onboarded, defaultValue: false)
+            isOn = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.backgroundModeIsOn, defaultValue: false)
+            optionNotary = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.notarization, defaultValue: Constants.SettingsDefault.notarization)
+            optionLocation = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.location, defaultValue: Constants.SettingsDefault.location)
+            optionPhone = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.phone, defaultValue: Constants.SettingsDefault.phone)
+            optionNetwork = UserDefaults.standard.boolWithDefault(Constants.SettingsKey.network, defaultValue: Constants.SettingsDefault.network)
         }
         
         // Need an apple integrity key? Can be generated only if not running in extension.
@@ -150,23 +163,6 @@ extension EnvironmentValues {
 }
 
 extension UserDefaults {
-    static let PREF_ONBOARDED = "onboarded"
-    static let PREF_OPTION_ON = "isOn"
-    static let PREF_OPTION_NOTARY = "autoNotarize"
-    static let PREF_OPTION_LOCATION = "trackLocation"
-    static let PREF_OPTION_PHONE = "trackDeviceId"
-    static let PREF_OPTION_NETWORK = "trackMobileNetwork"
-    static let PREF_APP_INTEGRITY_KEY = "appIntegrityKey"
-    static let PREF_OPTION_CREDENTIALS = "addCR"
-    static let PREF_OPTION_AI = "blockAI"
-    
-    static let PREF_OPTION_NOTARY_DEFAULT = true
-    static let PREF_OPTION_LOCATION_DEFAULT = false
-    static let PREF_OPTION_PHONE_DEFAULT = true
-    static let PREF_OPTION_NETWORK_DEFAULT = true
-    static let PREF_OPTION_CREDENTIALS_DEFAULT = true
-    static let PREF_OPTION_AI_DEFAULT = true
-
     func boolWithDefault(_ key:String, defaultValue:Bool) -> Bool {
         if object(forKey: key) == nil {
             return defaultValue
@@ -175,14 +171,14 @@ extension UserDefaults {
     }
     
     func reset() {
-        removeObject(forKey: UserDefaults.PREF_ONBOARDED)
-        removeObject(forKey: UserDefaults.PREF_OPTION_ON)
-        removeObject(forKey: UserDefaults.PREF_OPTION_NOTARY)
-        removeObject(forKey: UserDefaults.PREF_OPTION_LOCATION)
-        removeObject(forKey: UserDefaults.PREF_OPTION_PHONE)
-        removeObject(forKey: UserDefaults.PREF_OPTION_NETWORK)
-        removeObject(forKey: UserDefaults.PREF_APP_INTEGRITY_KEY)
-        removeObject(forKey: UserDefaults.PREF_OPTION_CREDENTIALS)
-        removeObject(forKey: UserDefaults.PREF_OPTION_AI)
+        removeObject(forKey: Constants.SettingsKey.onboarded)
+        removeObject(forKey: Constants.SettingsKey.backgroundModeIsOn)
+        removeObject(forKey: Constants.SettingsKey.notarization)
+        removeObject(forKey: Constants.SettingsKey.location)
+        removeObject(forKey: Constants.SettingsKey.phone)
+        removeObject(forKey: Constants.SettingsKey.network)
+        removeObject(forKey: Constants.SettingsKey.appIntegrityKey)
+        removeObject(forKey: Constants.SettingsKey.c2paEnabled)
+        removeObject(forKey: Constants.SettingsKey.c2paBlockAI)
     }
 }

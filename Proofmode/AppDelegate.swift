@@ -27,6 +27,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         #endif
         
         // Override point for customization after application launch.
+        try? C2PAManager.shared.migrateC2PACertsToKeychain()
         Proof.shared.initializeWithDefaultKeys()
         Proof.shared.synchronousNotarization = false
         

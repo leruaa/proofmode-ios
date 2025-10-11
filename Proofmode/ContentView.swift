@@ -33,29 +33,33 @@ public extension ShapeStyle where Self == Color {
     }
 }
 
-enum NavigationScreen {
-    case home
+enum NavigationScreen { //}: Hashable, Equatable {
     case media
     case more
     case settings
     case howItWorks
     case dataLegend
     case digitalSignatures
-    
-    static func getBinding(navigationPath:Binding<[NavigationScreen]>, screen:NavigationScreen) -> Binding<Bool> {
-        return Binding(get: {
-            return navigationPath.wrappedValue.last == screen
-        }, set: { val in
-            if (!val && navigationPath.wrappedValue.last == screen) {
-                let _ = navigationPath.wrappedValue.popLast()
-            }
-            else if (val && !navigationPath.wrappedValue.contains(where: { s in
-                s == screen
-            })) {
-                navigationPath.wrappedValue.append(screen)
-            }
-        })
-    }
+    case c2paSettings
+//    
+//    // MARK: Equatable
+//    public static func == (lhs: Self, rhs: Self) -> Bool {
+//        switch (lhs,rhs) {
+//        case (.media, .media): return true
+//        case (.more, .more): return true
+//        case (.settings, .settings): return true
+//        case (.howItWorks, .howItWorks): return true
+//        case (.dataLegend, .dataLegend): return true
+//        case (.digitalSignatures, .digitalSignatures): return true
+//        case (.c2paSettings, .c2paSettings): return true
+//        default: return false
+//        }
+//    }
+//    
+//    // MARK: Hashable
+//    public func hash(into hasher: inout Hasher) {
+//        hasher.combine(self)
+//    }
 }
 
 public class MediaItemCollection: ObservableObject {
@@ -82,23 +86,6 @@ enum ImportInfo {
     case importedAll(items: [CameraItem])
     case importedNone(items: [CameraItem], authStatus: PHAuthorizationStatus)
     case importedSome(items: [CameraItem], authStatus: PHAuthorizationStatus)
-}
-
-struct NavigationContainer<Content: View>: View {
-    var content: () -> Content
-
-    init(@ViewBuilder content: @escaping () -> Content) {
-        self.content = content
-    }
-
-    var body: some View {
-        if #available(iOS 16.0, *) {
-            NavigationStack(root: content)
-        } else {
-            // Fallback on earlier versions
-            NavigationView(content: content).navigationViewStyle(.stack)
-        }
-    }
 }
 
 extension View {
@@ -249,7 +236,7 @@ struct ContentView: View {
     
     @Environment(\.isPreview) var isPreview
     
-    @State private var navigationPath: [NavigationScreen] = [.home]
+    @State private var navigationPath: [NavigationScreen] = []
     
     @State var showCamera:Bool = false {
         didSet {
@@ -288,79 +275,48 @@ struct ContentView: View {
     
     var body: some View {
         if !self.settings.onboarded {
-            NavigationContainer {
+            NavigationStack {
                 HowItWorksView(onboarding: true)
             }
         } else {
-            NavigationContainer {
-                if #available(iOS 16.0, *) {
-                    GeometryReader { geo in
-                        MainView(geo: geo, showCamera: $showCamera)
-                            .preferredColorScheme(self.showCamera ? .dark : .light)
-                            .environment(\.onAssetTapped, { asset in
-                                if self.selectedAssets.count > 0 {
-                                    self.toggleAssetSelected(asset)
-                                } else {
-                                    self.selectedAsset = asset
-                                    self.navigationPath.append(.media)
-                                }
-                            })
-                            .environment(\.onAssetLongTapped, { asset in
+            NavigationStack(path: $navigationPath) {
+                GeometryReader { geo in
+                    MainView(geo: geo, showCamera: $showCamera)
+                        .preferredColorScheme(self.showCamera ? .dark : .light)
+                        .environment(\.onAssetTapped, { asset in
+                            if self.selectedAssets.count > 0 {
                                 self.toggleAssetSelected(asset)
-                            })
-                            .environment(\.selectedAssets, self.selectedAssets)
-                    }
-                    .navigationBarHidden(true)
-                    .navigationBarTitle("")
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .media)) {
-                        self.singleAssetView
-                    }
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .more)) {
+                            } else {
+                                self.selectedAsset = asset
+                                self.navigationPath.append(.media)
+                            }
+                        })
+                        .environment(\.onAssetLongTapped, { asset in
+                            self.toggleAssetSelected(asset)
+                        })
+                        .environment(\.selectedAssets, self.selectedAssets)
+                }
+                .navigationBarHidden(true)
+                .navigationBarTitle("")
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(for: NavigationScreen.self) { screen in
+                    switch screen {
+                    case NavigationScreen.more:
                         MoreView().customBackButton(title: "")
-                    }
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .settings)) {
+                    case NavigationScreen.settings:
                         SettingsView().customBackButton(title: "More")
-                    }
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .howItWorks)) {
+                    case NavigationScreen.media:
+                        self.singleAssetView
+                    case NavigationScreen.howItWorks:
                         HowItWorksView(onboarding: false).customBackButton(title: "More")
-                    }
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .dataLegend)) {
+                    case NavigationScreen.dataLegend:
                         DataLegendView().customBackButton(title: "More")
-                    }
-                    .navigationDestination(isPresented: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: .digitalSignatures)) {
+                    case NavigationScreen.digitalSignatures:
                         DigitalSignaturesView().customBackButton(title: "More")
+                    case NavigationScreen.c2paSettings:
+                        C2PASettingsView().customBackButton(title: "Settings")
                     }
-                } else {
-                    // Fallback on earlier versions
-                    GeometryReader { geo in
-                        MainView(geo: geo, showCamera: $showCamera)
-                            .preferredColorScheme(self.showCamera ? .dark : .light)
-                            .environment(\.onAssetTapped, { asset in
-                                if self.selectedAssets.count > 0 {
-                                    self.toggleAssetSelected(asset)
-                                } else {
-                                    self.selectedAsset = asset
-                                    self.navigationPath.append(.media)
-                                }
-                            })
-                            .environment(\.onAssetLongTapped, { asset in
-                                self.toggleAssetSelected(asset)
-                            })
-                            .environment(\.selectedAssets, self.selectedAssets)
-
-                        navigationScreen(screen: .media, destination: self.singleAssetView, backButtonTitle: "")
-                        navigationScreen(screen: .more, destination: MoreView(), backButtonTitle: "")
-                        navigationScreen(screen: .settings, destination: SettingsView(), backButtonTitle: "")
-                        navigationScreen(screen: .howItWorks, destination: HowItWorksView(onboarding: false), backButtonTitle: "")
-                        navigationScreen(screen: .dataLegend, destination: DataLegendView(), backButtonTitle: "")
-                        navigationScreen(screen: .digitalSignatures, destination: DigitalSignaturesView(), backButtonTitle: "")
-                    }
-                    .navigationBarHidden(true)
-                    .navigationBarTitle("")
-                    .navigationTitle("")
-                    .navigationBarTitleDisplayMode(.inline)
                 }
             }
             .id("mainNavigation")
@@ -406,12 +362,6 @@ struct ContentView: View {
             navigationPath = [screen]
         }
     }
-    
-    private func navigationScreen(screen: NavigationScreen, destination: some View, backButtonTitle: String) -> some View {
-        NavigationLink(destination: destination.customBackButton(title: backButtonTitle), isActive: NavigationScreen.getBinding(navigationPath: $navigationPath, screen: screen)) {
-            EmptyView()
-        }
-   }
     
     private func clearSelectedAssets() {
         self.selectedAssets.removeAll()
@@ -603,8 +553,8 @@ struct PhotoPicker: UIViewControllerRepresentable {
                                     let fileName = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "imported"
                                     let fileExtension = PHAssetResource.assetResources(for: asset).first?.originalFilename.components(separatedBy: ".").last
                                     Task.detached(priority: .userInitiated) {
-                                        let (_, signedData) = await C2PAHelper.shared.signData(data: data, filename: fileName, isCapture: false)
                                         let utType = UTType(PHAssetResource.assetResources(for: asset).first?.uniformTypeIdentifier ?? "image/heic")
+                                        let (_, signedData) = await C2PAHelper.shared.signData(data: data, filename: fileName, options: C2PASigningOptions(isCapture: false, mime: utType?.preferredMIMEType))
                                         await MainActor.run {
                                             if let signedData = signedData,
                                                let mediaHash = Proof.shared.sha256(data: signedData),

@@ -11,17 +11,41 @@ import CryptoKit
 import LibProofMode
 import OSLog
 
+public struct C2PASigningOptions {
+    
+    public init(isCapture: Bool, mime: String?) {
+        self.isCapture = isCapture
+        self.mime = mime ?? "image/jpeg"
+        self.blockAI = Constants.SettingsDefault.c2paBlockAI
+    }
+    
+    public init(isCapture: Bool, mime: String? = "image/jpeg", blockAI: Bool) {
+        self.isCapture = isCapture
+        self.mime = mime ?? "image/jpeg"
+        self.blockAI = blockAI
+    }
+    
+    var isCapture: Bool
+    var mime: String
+    var blockAI: Bool
+    
+    fileprivate static func defaultOptions() -> C2PASigningOptions {
+        return C2PASigningOptions(isCapture: true, mime: "image/jpeg", blockAI: Constants.SettingsDefault.c2paBlockAI)
+    }
+}
+
+
 open class C2PAHelper: NSObject {
     public static let shared = C2PAHelper()
     
-    public func signData(data: Data, filename: String, isCapture: Bool) async -> (URL?, Data?) {
+    public func signData(data: Data, filename: String, options: C2PASigningOptions?) async -> (URL?, Data?) {
         let tempDirectoryURL = FileManager.default.temporaryDirectory
         let imagePath = tempDirectoryURL.appendingPathComponent(filename)
         let outputPath = imagePath.deletingPathExtension().deletingLastPathComponent().appendingPathComponent(imagePath.deletingPathExtension().lastPathComponent + "_c2pa", isDirectory: false).appendingPathExtension(imagePath.pathExtension)
         do {
             try? FileManager.default.removeItem(at: outputPath)
             try data.write(to: imagePath, options: [.atomic])
-            if await signFile(inputPath: imagePath, inputData: data, outputPath: outputPath, isCapture: isCapture) {
+            if await signFile(inputPath: imagePath, inputData: data, outputPath: outputPath, options: options) {
                 let output = try? Data(contentsOf: outputPath, options: [.uncached])
                 return (outputPath, output ?? data)
             }
@@ -29,24 +53,25 @@ open class C2PAHelper: NSObject {
         return (nil, data)
     }
     
-    public func signUrl(url: URL, filename: String, isCapture: Bool) async -> URL {
+    public func signUrl(url: URL, filename: String, options: C2PASigningOptions?) async -> URL {
         let tempDirectoryURL = FileManager.default.temporaryDirectory
         let inputPath = tempDirectoryURL.appendingPathComponent(filename)
         let outputPath = inputPath.deletingPathExtension().deletingLastPathComponent().appendingPathComponent(inputPath.deletingPathExtension().lastPathComponent + "_c2pa", isDirectory: false).appendingPathExtension(inputPath.pathExtension)
         do {
             try? FileManager.default.removeItem(at: outputPath)
             try FileManager.default.copyItem(at: url, to: inputPath)
-            if await signFile(inputPath: inputPath, inputData: nil, outputPath: outputPath, isCapture: isCapture) {
+            if await signFile(inputPath: inputPath, inputData: nil, outputPath: outputPath, options: options) {
                 return outputPath
             }
         } catch {}
         return url
     }
     
-    private func signFile(inputPath: URL, inputData: Data?, outputPath: URL, isCapture: Bool) async -> Bool {
+    private func signFile(inputPath: URL, inputData: Data?, outputPath: URL, options: C2PASigningOptions?) async -> Bool {
         do {
-//            let signer = try await C2PAManager.shared.createRemoteSigner()
-            let signer = try await C2PAManager.shared.createKeychainSigner(keyTag: "proofmode")
+            let opts = options ?? C2PASigningOptions.defaultOptions()
+            
+            let signer = Settings.shared.c2paUseRemoteSigning ? try await C2PAManager.shared.createRemoteSigner() : try await C2PAManager.shared.createKeychainSigner()
             
             let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "ProofMode"
             let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
@@ -82,7 +107,7 @@ open class C2PAHelper: NSObject {
                 "label": "c2pa.actions",
                 "data": [
                     "actions": [
-                        isCapture ? [
+                        opts.isCapture ? [
                             "action": "c2pa.created",
                             "when": ISO8601DateFormatter().string(from: Date()),
                             "softwareAgent": appName + " " + appVersion,
@@ -99,6 +124,29 @@ open class C2PAHelper: NSObject {
             ]
             assertions.append(creationAssertion)
             
+            // Block AI
+            if opts.blockAI {
+                let trainingAssertion: [String: Any] = [
+                    "label": "cawg.training-mining",
+                    "data": [
+                        "entries": [
+                            "cawg.ai_training": [
+                                "use": "notAllowed"
+                            ],
+                            "cawg.ai_generative_training": [
+                                "use": "notAllowed"
+                            ],
+                            "cawg.data_mining": [
+                                "use": "notAllowed"
+                            ],
+                            "cawg.ai_inference": [
+                                "use": "notAllowed"
+                            ]
+                        ]
+                    ]
+                ]
+                assertions.append(trainingAssertion)
+            }
             
             let manifest: [String: Any] = [
                 "claim_generator": appName + " " + appVersion,
@@ -116,13 +164,13 @@ open class C2PAHelper: NSObject {
             let destStream = try Stream(fileURL: outputPath, truncate: true)
             
             os_log("Starting builder.sign operation", log: Logger.signing, type: .info)
-            os_log("  Format: image/jpeg", log: Logger.signing, type: .debug)
+            os_log("  Format: %{mime}@", log: Logger.signing, type: .debug, opts.mime)
             os_log("  Input: %{public}@", log: Logger.signing, type: .debug, inputPath.lastPathComponent)
             os_log("  Output: %{public}@", log: Logger.signing, type: .debug,outputPath.lastPathComponent)
             
             do {
                 try builder.sign(
-                    format: "image/jpeg",
+                    format: opts.mime,
                     source: sourceStream,
                     destination: destStream,
                     signer: signer
